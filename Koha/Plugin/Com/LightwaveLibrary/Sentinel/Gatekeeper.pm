@@ -30,6 +30,7 @@ sub new {
         plack_sock => $args{plack_sock} // "/var/run/koha/$instance/plack.sock",
         bundle_dir => $args{bundle_dir},    # plugin folder holding bin/<arch>/koha-sentinel
         unix_user  => $args{unix_user} // "$instance-koha",
+        sites_dir  => $args{sites_dir},
     }, $class;
     return $self;
 }
@@ -323,12 +324,21 @@ sub apache_enabled {
     return $site =~ /^\s*Include\s+\S*koha-sentinel-opac\.conf/m ? 1 : 0;
 }
 
+sub instance_listed {
+    my ($self) = @_;
+    my $sites = $self->{sites_dir} // '/etc/koha/sites';
+    return undef unless -d $sites;
+    return -e "$sites/$self->{instance}/koha-conf.xml" ? 1 : 0;
+}
+
 sub status {
     my ($self) = @_;
     my $running = $self->is_running;
     my $live    = $running ? $self->admin( 'GET', '/api/v1/status' ) : undef;
     return {
         instance          => $self->{instance},
+        # koha-list lists an instance when /etc/koha/sites/<name>/koha-conf.xml exists.
+        instance_listed   => $self->instance_listed,
         state_dir         => $self->{state_dir},
         arch              => arch(),
         bundled_version   => $self->bundled_version,

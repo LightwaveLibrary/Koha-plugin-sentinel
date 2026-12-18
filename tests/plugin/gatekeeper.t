@@ -124,4 +124,15 @@ like( $cmds, qr/apachectl configtest/,                             'test Apache 
 like( $gk->apache_config, qr{ProxyPass /cgi-bin/koha "unix:\Q$tmp\E/state/gate\.sock\|http://localhost/cgi-bin/koha"}, 'Apache snippet targets this instance socket' );
 unlike( $gk->apache_config, qr/sip|:6001/i, 'nothing but HTTP paths are touched' );
 
+# koha-list check: an instance is listed when its koha-conf.xml exists.
+{
+    my $sites = "$tmp/sites";
+    mkdir $sites; mkdir "$sites/demo";
+    my $g = $class->new( instance => 'demo', state_dir => "$tmp/state", sites_dir => $sites );
+    is( $g->instance_listed, 0, 'not listed without koha-conf.xml' );
+    open my $fh, '>', "$sites/demo/koha-conf.xml"; close $fh;
+    is( $g->instance_listed, 1, 'listed with koha-conf.xml' );
+    is( $class->new( instance => 'demo', sites_dir => "$tmp/none" )->instance_listed, undef, 'unknown when the sites folder cannot be read' );
+}
+
 done_testing;

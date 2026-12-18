@@ -4526,8 +4526,8 @@ tf([
 	"change"
 ]);
 // src/Setup.svelte
-var sy = /* @__PURE__ */ K("<div class=\"ks-empty\"> </div>"), cy = /* @__PURE__ */ K("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), ly = /* @__PURE__ */ K("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), uy = /* @__PURE__ */ K("<p class=\"bad svelte-1wxc8fs\"> </p>"), dy = /* @__PURE__ */ K("<p> <code class=\"ks-code\"> </code></p>"), fy = /* @__PURE__ */ K("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), py = /* @__PURE__ */ K("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), my = /* @__PURE__ */ K("<button type=\"button\" class=\"ks-btn primary\"> </button>"), hy = /* @__PURE__ */ K("<button type=\"button\" class=\"ks-btn\"> </button>"), gy = /* @__PURE__ */ K("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), _y = /* @__PURE__ */ K("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), e2 = /* @__PURE__ */ K("<p class=\"ks-sub\"> </p>"), t2 = /* @__PURE__ */ K("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
-function n2(e, t) {
+var sy = /* @__PURE__ */ K("<div class=\"ks-empty\"> </div>"), cy = /* @__PURE__ */ K("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), ly = /* @__PURE__ */ K("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), uy = /* @__PURE__ */ K("<p class=\"bad svelte-1wxc8fs\"> </p>"), dy = /* @__PURE__ */ K("<p> <code class=\"ks-code\"> </code></p>"), fy = /* @__PURE__ */ K("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), py = /* @__PURE__ */ K("<span class=\"ks-badge ok\"> </span>"), my = /* @__PURE__ */ K("<span class=\"ks-badge stop\"> </span>"), hy = /* @__PURE__ */ K("<p class=\"target svelte-1wxc8fs\"> <!></p> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), gy = /* @__PURE__ */ K("<button type=\"button\" class=\"ks-btn primary\"> </button>"), _y = /* @__PURE__ */ K("<button type=\"button\" class=\"ks-btn\"> </button>"), e2 = /* @__PURE__ */ K("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), t2 = /* @__PURE__ */ K("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), n2 = /* @__PURE__ */ K("<p class=\"ks-sub\"> </p>"), r2 = /* @__PURE__ */ K("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
+function i2(e, t) {
 	_t(t, !0);
 	let n = mh(t, "version", 3, ""), r = /* @__PURE__ */ I(""), i = /* @__PURE__ */ I(""), a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(""), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ j(() => t.setup?.status), l = /* @__PURE__ */ j(() => W(c) && W(c).bundled_version && W(c).installed_version && W(c).bundled_version !== W(c).installed_version), u = /* @__PURE__ */ j(() => W(c) && W(c).running && W(c).running_version && W(c).installed_version && W(c).running_version !== W(c).installed_version);
 	async function d(e, n, o) {
@@ -4556,7 +4556,7 @@ function n2(e, t) {
 		var t = sy(), n = z(t, !0);
 		V((e) => J(n, e), [() => Q("checking_server")]), q(e, t);
 	}, b = (e) => {
-		var d = t2(), _ = pa(d), v = (e) => {
+		var d = r2(), _ = pa(d), v = (e) => {
 			var t = cy(), n = z(t, !0);
 			V(() => J(n, W(i))), q(e, t);
 		};
@@ -4621,16 +4621,27 @@ function n2(e, t) {
 		var ft = z(ut, !0);
 		A(rt);
 		var pt = B(rt, 2), mt = (e) => {
-			var n = py(), r = pa(n), i = z(r, !0), a = B(r, 2), s = R(a), c = z(s, !0), l = z(B(s, 2), !0);
-			A(a);
-			var u = z(B(a, 2), !0);
-			V((e, n, r) => {
-				J(i, e), J(c, n), J(l, t.setup.setup_commands), J(u, r);
+			var n = hy(), r = pa(n), i = R(r), a = B(i), s = (e) => {
+				var t = py(), n = z(t, !0);
+				V((e) => J(n, e), [() => Q("in_koha_list")]), q(e, t);
+			}, l = (e) => {
+				var t = my(), n = z(t, !0);
+				V((e) => J(n, e), [() => Q("not_in_koha_list")]), q(e, t);
+			};
+			Y(a, (e) => {
+				W(c).instance_listed === 1 ? e(s) : W(c).instance_listed === 0 && e(l, 1);
+			}), A(r);
+			var u = B(r, 2), d = z(u, !0), f = B(u, 2), p = R(f), m = z(p, !0), h = z(B(p, 2), !0);
+			A(f);
+			var _ = z(B(f, 2), !0);
+			V((e, n, r, a) => {
+				J(i, `${e ?? ""} `), J(d, n), J(m, r), J(h, t.setup.setup_commands), J(_, a);
 			}, [
+				() => Q("commands_for", { instance: W(c).instance }),
 				() => Q("ask_admin"),
 				() => W(o) === "setup" ? Q("copied") : Q("copy"),
 				() => Q("then_check")
-			]), G("click", s, () => g("setup", t.setup.setup_commands)), q(e, n);
+			]), G("click", p, () => g("setup", t.setup.setup_commands)), q(e, n);
 		};
 		Y(pt, (e) => {
 			W(c).running && W(c).apache_enabled === 1 || e(mt);
@@ -4650,7 +4661,7 @@ function n2(e, t) {
 		var F = B(_n), nr = R(F), rr = z(nr, !0), ir = z(B(nr), !0);
 		A(F), A(un), A(ln);
 		var ar = B(ln, 2), or = R(ar), sr = (e) => {
-			var t = my(), n = z(t, !0);
+			var t = gy(), n = z(t, !0);
 			V((e) => {
 				t.disabled = W(r) !== "", J(n, e);
 			}, [() => W(r) === "deploy" ? Q("updating") : Q("update_to", { version: W(c).bundled_version })]), G("click", t, f), q(e, t);
@@ -4659,7 +4670,7 @@ function n2(e, t) {
 			W(l) && e(sr);
 		});
 		var cr = B(or, 2), lr = (e) => {
-			var t = hy(), n = z(t, !0);
+			var t = _y(), n = z(t, !0);
 			V((e) => {
 				t.disabled = W(r) !== "", J(n, e);
 			}, [() => W(r) === "restart" ? Q("restarting") : Q("restart")]), G("click", t, m), q(e, t);
@@ -4668,7 +4679,7 @@ function n2(e, t) {
 			W(c).running && e(lr);
 		});
 		var ur = B(cr, 2), dr = (e) => {
-			var t = hy(), n = z(t, !0);
+			var t = _y(), n = z(t, !0);
 			V((e) => {
 				t.disabled = W(r) !== "", J(n, e);
 			}, [() => W(r) === "rollback" ? Q("going_back") : Q("go_back_to", { version: W(c).previous_version })]), G("click", t, p), q(e, t);
@@ -4677,7 +4688,7 @@ function n2(e, t) {
 			W(c).previous_version && e(dr);
 		}), A(ar);
 		var fr = B(ar, 2), pr = (e) => {
-			var t = gy(), n = z(t);
+			var t = e2(), n = z(t);
 			V((e, t) => J(n, `${e ?? ""} ${t ?? ""}`), [() => Q("running_old", {
 				installed: W(c).installed_version,
 				running: W(c).running_version
@@ -4703,12 +4714,12 @@ function n2(e, t) {
 		var ci = B(hr, 2), li = R(ci), ui = R(li), di = z(ui, !0), I = B(ui, 2), fi = z(I, !0);
 		A(li);
 		var pi = B(li, 2), mi = (e) => {
-			var n = _y(), r = pa(n), i = z(r, !0), a = B(r, 2), s = R(a), c = z(s, !0), l = z(B(s, 2), !0);
+			var n = t2(), r = pa(n), i = z(r, !0), a = B(r, 2), s = R(a), c = z(s, !0), l = z(B(s, 2), !0);
 			A(a), V((e, n) => {
 				J(i, e), J(c, n), J(l, t.setup.removal_commands);
 			}, [() => Q("removal_text"), () => W(o) === "remove" ? Q("copied") : Q("copy")]), G("click", s, () => g("remove", t.setup.removal_commands)), q(e, n);
 		}, hi = (e) => {
-			var t = e2(), n = z(t, !0);
+			var t = n2(), n = z(t, !0);
 			V((e) => J(n, e), [() => Q("removal_note")]), q(e, t);
 		};
 		Y(pi, (e) => {
@@ -4751,11 +4762,11 @@ function n2(e, t) {
 }
 tf(["click"]);
 // src/assets/mascot.svg
-var r2 = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", i2 = /* @__PURE__ */ K("<button type=\"button\" role=\"tab\"> </button>"), a2 = /* @__PURE__ */ K("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), o2 = /* @__PURE__ */ K("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), s2 = /* @__PURE__ */ K("<div class=\"ks-empty\"> </div>"), c2 = /* @__PURE__ */ K("<span class=\"err svelte-1n46o8q\"> </span>"), l2 = /* @__PURE__ */ K("<span class=\"good svelte-1n46o8q\"> </span>"), u2 = /* @__PURE__ */ K("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), d2 = /* @__PURE__ */ K("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
+var a2 = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", o2 = /* @__PURE__ */ K("<button type=\"button\" role=\"tab\"> </button>"), s2 = /* @__PURE__ */ K("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), c2 = /* @__PURE__ */ K("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), l2 = /* @__PURE__ */ K("<div class=\"ks-empty\"> </div>"), u2 = /* @__PURE__ */ K("<span class=\"err svelte-1n46o8q\"> </span>"), d2 = /* @__PURE__ */ K("<span class=\"good svelte-1n46o8q\"> </span>"), f2 = /* @__PURE__ */ K("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), p2 = /* @__PURE__ */ K("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
 tf(["keydown", "click"]);
 // src/main.js
-var f2 = document.getElementById("koha-sentinel");
-f2 && (f2.replaceChildren(), function(e, t) {
+var m2 = document.getElementById("koha-sentinel");
+m2 && (m2.replaceChildren(), function(e, t) {
 	return function(e, t) {
 		return _f(e, t);
 	}(e, t);
@@ -4849,13 +4860,13 @@ f2 && (f2.replaceChildren(), function(e, t) {
 			text: Q("state_off")
 		};
 	});
-	var x = d2(), S = pa(x), C = R(S), w = R(C), T = B(w, 2), E = z(B(R(T), 2), !0);
+	var x = p2(), S = pa(x), C = R(S), w = R(C), T = B(w, 2), E = z(B(R(T), 2), !0);
 	A(T), A(C);
 	var ee = B(C, 2), te = z(ee, !0);
 	A(S);
 	var ne = B(S, 2);
 	hp(ne, 21, () => a, (e) => e.id, (e, t) => {
-		var n = i2();
+		var n = o2();
 		let r;
 		var i = z(n, !0);
 		V(() => {
@@ -4870,7 +4881,7 @@ f2 && (f2.replaceChildren(), function(e, t) {
 			goSetup: () => L(o, "setup")
 		});
 	}, oe = (e) => {
-		n2(e, {
+		i2(e, {
 			get version() {
 				return r();
 			},
@@ -4883,17 +4894,17 @@ f2 && (f2.replaceChildren(), function(e, t) {
 			}
 		});
 	}, se = (e) => {
-		var t = a2(), n = R(t), r = B(n), i = z(r, !0);
+		var t = s2(), n = R(t), r = B(n), i = z(r, !0);
 		A(t), V((e, t) => {
 			J(n, `${e ?? ""} `), J(i, t);
 		}, [() => Q("install_first"), () => Q("open_setup")]), G("click", r, () => L(o, "setup")), q(e, t);
 	}, ce = (e) => {
-		var t = o2(), n = R(t), r = B(n), i = z(r, !0);
+		var t = c2(), n = R(t), r = B(n), i = z(r, !0);
 		A(t), V((e) => {
 			J(n, `${W(l) ?? ""} `), J(i, e);
 		}, [() => Q("try_again")]), G("click", r, h), q(e, t);
 	}, le = (e) => {
-		var t = s2(), n = z(t, !0);
+		var t = l2(), n = z(t, !0);
 		V((e) => J(n, e), [() => Q("loading_settings")]), q(e, t);
 	}, D = (e) => {
 		ev(e, {
@@ -4919,13 +4930,13 @@ f2 && (f2.replaceChildren(), function(e, t) {
 		W(o) === "live" ? e(ae) : W(o) === "setup" ? e(oe, 1) : W(l) && W(p)?.status && !W(p).status.installed_version ? e(se, 2) : W(l) ? e(ce, 3) : W(c) ? W(o) === "settings" ? e(D, 5) : e(ue, -1) : e(le, 4);
 	}), A(re);
 	var de = B(re, 2), O = (e) => {
-		var t = u2();
+		var t = f2();
 		let n;
 		var r = R(t), i = R(r), a = (e) => {
-			var t = c2(), n = z(t, !0);
+			var t = u2(), n = z(t, !0);
 			V((e) => J(n, e), [() => Q("not_saved", { reason: W(u) })]), q(e, t);
 		}, o = (e) => {
-			var t = l2(), n = z(t, !0);
+			var t = d2(), n = z(t, !0);
 			V(() => J(n, W(f))), q(e, t);
 		}, s = (e) => {
 			var t = pf();
@@ -4945,7 +4956,7 @@ f2 && (f2.replaceChildren(), function(e, t) {
 	Y(de, (e) => {
 		(W(o) === "settings" || W(o) === "advanced") && W(c) && e(O);
 	}), V((e, t) => {
-		Z(w, "src", r2), J(E, e), im(ee, 1, `ks-badge ${W(b).tone ?? ""}`, "svelte-1n46o8q"), J(te, W(b).text), Z(ne, "aria-label", t), Z(re, "aria-labelledby", `ks-tab-${W(o) ?? ""}`);
+		Z(w, "src", a2), J(E, e), im(ee, 1, `ks-badge ${W(b).tone ?? ""}`, "svelte-1n46o8q"), J(te, W(b).text), Z(ne, "aria-label", t), Z(re, "aria-labelledby", `ks-tab-${W(o) ?? ""}`);
 	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), G("keydown", ne, function(e) {
 		let t = a.findIndex((e) => e.id === W(o));
 		if (e.key === "ArrowRight") L(o, a[(t + 1) % a.length].id, !0);
@@ -4954,11 +4965,11 @@ f2 && (f2.replaceChildren(), function(e, t) {
 		document.getElementById("ks-tab-" + W(o))?.focus();
 	}), q(e, x), en();
 }, {
-	target: f2,
+	target: m2,
 	props: {
-		view: f2.dataset.view || "live",
-		api: f2.dataset.api || "/api/v1/contrib/sentinel",
-		version: f2.dataset.version || "",
-		instance: f2.dataset.instance || ""
+		view: m2.dataset.view || "live",
+		api: m2.dataset.api || "/api/v1/contrib/sentinel",
+		version: m2.dataset.version || "",
+		instance: m2.dataset.instance || ""
 	}
 }));

@@ -147,7 +147,7 @@
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 12px; }
   .top h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ks-line-strong); margin-bottom: 18px; overflow-x: auto; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ks-line-strong); margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .tabs button {
     padding: 9px 16px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none;
     font: 600 14px/1.3 inherit; color: var(--ks-muted); cursor: pointer; white-space: nowrap;

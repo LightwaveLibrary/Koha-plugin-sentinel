@@ -67,6 +67,7 @@ console.log("Setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));
 await tab("Setup & updates"); await clickButton("Check again"); await wait(800);
 check("unfinished setup shows the commands to paste", (await text(".steps .cmd pre")).includes("KOHA_SENTINEL_SETUP"));
+check("it names the detected instance, confirmed by koha-list", (await text(".steps .target")).includes("lightwave") && (await text(".steps .target")).includes("koha-list"));
 check("the emergency switch is always shown", (await text(".emergency pre")).includes("emergency-off"));
 check("status pill explains", (await text(".top .ks-badge")).startsWith("Running, not yet"));
 await shot("setup");

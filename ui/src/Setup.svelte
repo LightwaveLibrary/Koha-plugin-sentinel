@@ -77,6 +77,9 @@
             </li>
           </ul>
           {#if !(s.running && s.apache_enabled === 1)}
+            <p class="target">{T("commands_for", { instance: s.instance })}
+              {#if s.instance_listed === 1}<span class="ks-badge ok">{T("in_koha_list")}</span>{:else if s.instance_listed === 0}<span class="ks-badge stop">{T("not_in_koha_list")}</span>{/if}
+            </p>
             <p>{T("ask_admin")}</p>
             <div class="cmd">
               <button type="button" class="ks-btn small" onclick={() => copy("setup", setup.setup_commands)}>{copied === "setup" ? T("copied") : T("copy")}</button>
@@ -152,6 +155,7 @@
 
 <style>
   .emergency { border-color: #f0c4b9; }
+  .target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
   .steps { list-style: none; margin: 0; padding: 0; }
   .steps > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--ks-line); }
   .steps > li:first-child { border-top: 0; }

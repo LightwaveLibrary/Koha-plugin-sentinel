@@ -35,7 +35,7 @@ async function status() {
   return {
     instance: settings.instance, state_dir: stateDir, arch: "x86_64", bundled_version: version,
     installed_version: fake.installed ? version : null, previous_version: null, running_version: live.json?.version ?? null,
-    has_config: 1, running: live.ok ? 1 : 0, plack_socket: 1, apache_enabled: fake.apache, live: live.json ?? null,
+    instance_listed: 1, has_config: 1, running: live.ok ? 1 : 0, plack_socket: 1, apache_enabled: fake.apache, live: live.json ?? null,
   };
 }
 
