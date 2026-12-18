@@ -1,0 +1,100 @@
+/* Koha Sentinel interface. Everything is scoped to #koha-sentinel so it
+   neither inherits surprises from Koha's staff styles nor leaks into them. */
+#koha-sentinel {
+  --ks-ink: #1c2b2d;
+  --ks-muted: #5b6b6e;
+  --ks-line: #e4e8e6;
+  --ks-line-strong: #c3ccc9;
+  --ks-bg: #f5f7f6;
+  --ks-surface: #ffffff;
+  --ks-accent: #1d6f5c;
+  --ks-accent-ink: #14503f;
+  --ks-accent-soft: #e6f2ee;
+  --ks-ok: #1d6f5c;
+  --ks-ok-soft: #e6f2ee;
+  --ks-check: #8a5a00;
+  --ks-check-soft: #fdf1d8;
+  --ks-stop: #a4321d;
+  --ks-stop-soft: #fbe9e4;
+  --ks-series-allowed: #257de0;
+  --ks-series-blocked: #f47230;
+  --ks-series-check: #00b894;
+  color: var(--ks-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 4px 0 48px;
+}
+#koha-sentinel *, #koha-sentinel *::before, #koha-sentinel *::after { box-sizing: border-box; }
+#koha-sentinel h1, #koha-sentinel h2, #koha-sentinel h3, #koha-sentinel p { margin: 0; }
+#koha-sentinel h2 { font-size: 16px; font-weight: 650; color: var(--ks-ink); }
+#koha-sentinel h3 { font-size: 14px; font-weight: 650; color: var(--ks-ink); }
+
+#koha-sentinel .ks-card { background: var(--ks-surface); border: 1px solid var(--ks-line); border-radius: 10px; padding: 18px 20px; }
+#koha-sentinel .ks-card + .ks-card { margin-top: 16px; }
+#koha-sentinel .ks-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+#koha-sentinel .ks-sub { color: var(--ks-muted); font-size: 13px; }
+#koha-sentinel .ks-grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+#koha-sentinel .ks-grid2 > .ks-card { margin-top: 0; }
+@media (max-width: 980px) { #koha-sentinel .ks-grid2 { grid-template-columns: 1fr; } }
+
+#koha-sentinel .ks-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px;
+  border: 1px solid var(--ks-line-strong); background: var(--ks-surface); color: var(--ks-ink);
+  font: 600 13px/1.3 inherit; cursor: pointer; text-decoration: none; white-space: nowrap; box-shadow: none; text-shadow: none;
+}
+#koha-sentinel .ks-btn:hover { border-color: var(--ks-accent); color: var(--ks-accent-ink); background: var(--ks-surface); }
+#koha-sentinel .ks-btn:focus-visible { outline: 2px solid var(--ks-accent); outline-offset: 2px; }
+#koha-sentinel .ks-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+#koha-sentinel .ks-btn.primary { background: var(--ks-accent); border-color: var(--ks-accent); color: #fff; }
+#koha-sentinel .ks-btn.primary:hover { background: var(--ks-accent-ink); border-color: var(--ks-accent-ink); color: #fff; }
+#koha-sentinel .ks-btn.danger { color: var(--ks-stop); }
+#koha-sentinel .ks-btn.danger:hover { border-color: var(--ks-stop); background: var(--ks-stop-soft); color: var(--ks-stop); }
+#koha-sentinel .ks-btn.small { padding: 3px 9px; font-size: 12px; }
+#koha-sentinel .ks-btn.link { border: 0; background: none; padding: 0; color: var(--ks-accent); font-weight: 600; }
+#koha-sentinel .ks-btn.link:hover { text-decoration: underline; }
+
+#koha-sentinel .ks-input, #koha-sentinel .ks-select, #koha-sentinel .ks-textarea {
+  width: 100%; max-width: 420px; padding: 7px 10px; border: 1px solid var(--ks-line-strong); border-radius: 7px;
+  background: var(--ks-surface); color: var(--ks-ink); font: inherit; box-shadow: none; height: auto; margin: 0;
+}
+#koha-sentinel .ks-input.num { max-width: 120px; }
+#koha-sentinel .ks-input.mono, #koha-sentinel .ks-textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+#koha-sentinel .ks-textarea { max-width: 520px; min-height: 84px; resize: vertical; }
+#koha-sentinel .ks-input:focus, #koha-sentinel .ks-select:focus, #koha-sentinel .ks-textarea:focus { outline: 2px solid var(--ks-accent); outline-offset: 1px; border-color: var(--ks-accent); }
+#koha-sentinel .ks-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+#koha-sentinel .ks-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 400; margin: 0; }
+#koha-sentinel .ks-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+#koha-sentinel .ks-switch .track { width: 38px; height: 22px; border-radius: 99px; background: var(--ks-line-strong); position: relative; transition: background 0.15s; flex: none; }
+#koha-sentinel .ks-switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+#koha-sentinel .ks-switch input:checked + .track { background: var(--ks-accent); }
+#koha-sentinel .ks-switch input:checked + .track::after { transform: translateX(16px); }
+#koha-sentinel .ks-switch input:focus-visible + .track { outline: 2px solid var(--ks-accent); outline-offset: 2px; }
+
+#koha-sentinel table.ks-table { width: 100%; border-collapse: collapse; border: 0; background: none; font-size: 13px; margin: 0; }
+#koha-sentinel table.ks-table th {
+  text-align: left; font-weight: 600; color: var(--ks-muted); font-size: 12px; padding: 6px 10px; background: none;
+  border: 0; border-bottom: 1px solid var(--ks-line-strong); white-space: nowrap;
+}
+#koha-sentinel table.ks-table td { padding: 7px 10px; border: 0; border-bottom: 1px solid var(--ks-line); vertical-align: top; background: none; }
+#koha-sentinel table.ks-table tr:last-child td { border-bottom: 0; }
+#koha-sentinel table.ks-table td.r, #koha-sentinel table.ks-table th.r { text-align: right; font-variant-numeric: tabular-nums; }
+#koha-sentinel .ks-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+#koha-sentinel .ks-clip { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#koha-sentinel .ks-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+#koha-sentinel .ks-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#koha-sentinel .ks-badge.ok { background: var(--ks-ok-soft); color: var(--ks-ok); }
+#koha-sentinel .ks-badge.check { background: var(--ks-check-soft); color: var(--ks-check); }
+#koha-sentinel .ks-badge.stop { background: var(--ks-stop-soft); color: var(--ks-stop); }
+#koha-sentinel .ks-badge.idle { background: var(--ks-bg); color: var(--ks-muted); }
+
+#koha-sentinel .ks-note { padding: 10px 14px; border-radius: 8px; font-size: 13px; background: var(--ks-bg); border: 1px solid var(--ks-line); }
+#koha-sentinel .ks-note.error { background: var(--ks-stop-soft); border-color: #f0c4b9; color: var(--ks-stop); }
+#koha-sentinel .ks-note.good { background: var(--ks-ok-soft); border-color: #bfdfd5; color: var(--ks-accent-ink); }
+#koha-sentinel .ks-note.warn { background: var(--ks-check-soft); border-color: #f0d9a4; color: #6b4600; }
+#koha-sentinel .ks-empty { padding: 26px 10px; text-align: center; color: var(--ks-muted); }
+#koha-sentinel code.ks-code { background: var(--ks-bg); border: 1px solid var(--ks-line); border-radius: 5px; padding: 1px 5px; font-size: 12.5px; color: var(--ks-ink); }
+@media (prefers-reduced-motion: reduce) { #koha-sentinel * { transition: none !important; } }

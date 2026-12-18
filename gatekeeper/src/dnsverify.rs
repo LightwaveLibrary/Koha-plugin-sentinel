@@ -23,7 +23,6 @@ impl DnsVerifier {
         Self { resolver, cache: DashMap::new(), ttl_secs }
     }
 
-    #[cfg(test)]
     pub fn disabled() -> Self {
         Self { resolver: None, cache: DashMap::new(), ttl_secs: 0 }
     }
@@ -31,6 +30,9 @@ impl DnsVerifier {
     /// True when `ip` reverse-resolves to a name under one of `suffixes`
     /// (each starting with a dot) and that name resolves back to `ip`.
     pub async fn verify(&self, ip: IpAddr, suffixes: &[String]) -> bool {
+        if self.resolver.is_none() {
+            return false;
+        }
         let now = crate::util::now_secs();
         let host = match self.cache.get(&ip) {
             Some(e) if e.1 > now => e.0.clone(),

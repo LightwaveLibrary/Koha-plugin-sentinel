@@ -17,3 +17,9 @@ No Anubis source code, templates, images or policy files have been copied.
 |------|----------------|------|
 | Route table | Mirrors the ProxyPass mappings in `debian/templates/apache-shared-opac-plack.conf` | Behavioural compatibility, re-expressed as config |
 | Hot path list | The OPAC scripts named in `apache-shared-opac-antibot.conf` | List of script names |
+
+## Mascot
+
+The Sentinel hedgehog (`art/`) is an original character drawn for this
+project from code (`art/make_mascot.py`). It is not derived from any existing
+character's artwork.

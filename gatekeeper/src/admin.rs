@@ -275,6 +275,7 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
                 Err(e) => bad(e),
             }
         }
+        (&Method::DELETE, "/api/v1/bans/all") => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.clear() })),
         // {"on": true, "secs": 3600}  (secs 0 = until switched off)
         (&Method::POST, "/api/v1/attack") => {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };

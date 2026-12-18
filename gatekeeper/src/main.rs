@@ -12,6 +12,7 @@ mod events;
 mod policy;
 mod proxy;
 mod ratelimit;
+mod safety;
 mod server;
 mod util;
 
@@ -41,6 +42,13 @@ enum Cmd {
         #[arg(short, long)]
         config: PathBuf,
     },
+    /// Break-glass: switch protection off (everything passes straight
+    /// through) and drop all manual blocks. Works on a running gatekeeper
+    /// and also changes the saved settings so it stays off after a restart.
+    EmergencyOff {
+        #[arg(short, long)]
+        config: PathBuf,
+    },
     /// Print the recommended starting config for a Koha instance (JSON).
     DefaultConfig {
         #[arg(short, long)]
@@ -61,12 +69,23 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Cmd::EmergencyOff { config } => match emergency_off(&config) {
+            Ok(msg) => println!("{msg}"),
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        },
         Cmd::DefaultConfig { instance } => {
             if instance.is_empty() || !instance.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
                 eprintln!("error: {instance:?} is not a valid Koha instance name");
                 std::process::exit(1);
             }
-            print!("{}", include_str!("../assets/default-config.json").replace("{{INSTANCE}}", &instance));
+            // Parse and re-serialise so every option is spelled out with its default.
+            let text = include_str!("../assets/default-config.json").replace("{{INSTANCE}}", &instance);
+            let mut cfg = config::Config::parse(&text).expect("built-in default config is valid");
+            cfg.routes.clear();
+            println!("{}", serde_json::to_string_pretty(&cfg).expect("serialise config"));
         }
         Cmd::Run { config } => {
             tracing_subscriber::fmt()
@@ -174,5 +193,67 @@ async fn run(config: PathBuf) -> i32 {
     } else {
         tracing::info!("stopped");
         0
+    }
+}
+
+/// Sets `server.mode = "off"` in the settings file, empties the ban list and
+/// tells a running gatekeeper to pick both up. Deliberately does not
+/// validate the rest of the file: this must work when the settings are the
+/// problem.
+fn emergency_off(path: &std::path::Path) -> Result<String, String> {
+    use std::io::{Read, Write};
+    let text = std::fs::read_to_string(path).map_err(|e| format!("reading {}: {e}", path.display()))?;
+    let mut doc: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|e| format!("{} is not JSON ({e}). Edit it by hand and set server.mode to \"off\".", path.display()))?;
+    let server = doc
+        .as_object_mut()
+        .ok_or("settings file is not a JSON object")?
+        .entry("server")
+        .or_insert_with(|| serde_json::json!({}));
+    server["mode"] = serde_json::json!("off");
+    let listen = server["admin_listen"].as_str().unwrap_or("127.0.0.1:7879").to_string();
+    let token_file = server["admin_token_file"].as_str().unwrap_or("admin.token").to_string();
+    let dir = path.parent().unwrap_or(std::path::Path::new("."));
+
+    let tmp = path.with_extension("emergency.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&doc).map_err(|e| e.to_string())?)
+        .and_then(|_| std::fs::rename(&tmp, path))
+        .map_err(|e| format!("writing {}: {e}", path.display()))?;
+    let bans = dir.join("bans.json");
+    if bans.exists() {
+        std::fs::write(&bans, "[]").map_err(|e| format!("clearing {}: {e}", bans.display()))?;
+    }
+
+    // Tell the running service, if there is one.
+    let token = std::fs::read_to_string(dir.join(&token_file)).unwrap_or_default();
+    let call = |method: &str, target: &str| -> Result<u16, String> {
+        let req = format!(
+            "{method} {target} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer {}\r\nContent-Length: 0\r\n\r\n",
+            token.trim()
+        );
+        let mut answer = String::new();
+        let timeout = Some(Duration::from_secs(5));
+        if let Some(sock) = listen.strip_prefix("unix:") {
+            let mut s = std::os::unix::net::UnixStream::connect(sock).map_err(|e| e.to_string())?;
+            s.set_read_timeout(timeout).ok();
+            s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+            s.read_to_string(&mut answer).map_err(|e| e.to_string())?;
+        } else {
+            let mut s = std::net::TcpStream::connect(&listen).map_err(|e| e.to_string())?;
+            s.set_read_timeout(timeout).ok();
+            s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+            s.read_to_string(&mut answer).map_err(|e| e.to_string())?;
+        }
+        answer.split_whitespace().nth(1).and_then(|c| c.parse().ok()).ok_or_else(|| "unreadable answer".to_string())
+    };
+    match call("POST", "/api/v1/reload") {
+        Ok(200) => {
+            let _ = call("DELETE", "/api/v1/bans/all");
+            Ok("Koha Sentinel is OFF: every request now passes straight through, and manual blocks were cleared.\nSwitch it back on from the plugin's Settings page.".into())
+        }
+        Ok(code) => Err(format!(
+            "The settings file now says off, but the running gatekeeper refused to reload (HTTP {code}). Restart it: systemctl restart koha-sentinel@<instance>"
+        )),
+        Err(_) => Ok("The settings file now says off. The gatekeeper is not running, so it applies when it next starts.".into()),
     }
 }

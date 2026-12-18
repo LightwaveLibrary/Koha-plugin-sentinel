@@ -1,0 +1,127 @@
+#!/usr/bin/env perl
+# Exercises the plugin's Gatekeeper module against a real gatekeeper binary.
+#   SENTINEL_BIN=target/debug/koha-sentinel prove tests/plugin/gatekeeper.t
+use strict;
+use warnings;
+use Test::More;
+use File::Temp qw( tempdir );
+use File::Path qw( make_path );
+use File::Copy qw( copy );
+use FindBin;
+use lib "$FindBin::Bin/../..";
+use POSIX ();
+
+use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
+my $class = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper';
+
+my $bin = $ENV{SENTINEL_BIN} // "$FindBin::Bin/../../target/debug/koha-sentinel";
+plan skip_all => "no gatekeeper binary at $bin" unless -x $bin;
+
+my $tmp    = tempdir( CLEANUP => 1 );
+my $arch   = $class->arch;
+my $bundle = "$tmp/bundle";
+make_path("$bundle/bin/$arch");
+copy( $bin, "$bundle/bin/$arch/koha-sentinel" ) or die $!;    # copy() drops the execute bit, like unzip may
+
+eval { $class->new( instance => '../etc' ) };
+like( $@, qr/Invalid Koha instance/, 'instance names are validated' );
+
+my $site = "$tmp/site.conf";
+my $gk = $class->new( instance => 'demo', state_dir => "$tmp/state", plack_sock => "$tmp/plack.sock", bundle_dir => $bundle );
+$gk->{apache_site_file} = $site;
+
+is( $gk->installed_version, undef, 'nothing installed at first' );
+like( $gk->bundled_version, qr/^\d+\.\d+\.\d+/, 'bundled version is readable even without the execute bit' );
+ok( !$gk->is_running, 'not running' );
+is( $gk->apache_enabled, undef, 'unreadable Apache file reports unknown' );
+
+my $version = $gk->install_binary;
+is( $gk->installed_version, $version, "installed $version" );
+ok( -l $gk->current_bin, 'bin/current is a symlink' );
+is( readlink( $gk->current_bin ), "koha-sentinel-$version", 'pointing at the versioned binary' );
+is( $gk->install_binary, $version, 'installing again is harmless' );
+
+my $config = $gk->default_config;
+is( $config->{instance},       'demo',                        'default config is for this instance' );
+is( $config->{server}{listen}, "unix:$tmp/state/gate.sock",   'socket path is forced into this instance folder' );
+is( $config->{server}{mode},   'monitor',                     'starts in watch-only mode' );
+ok( scalar @{ $config->{rules} } > 5, 'has rules' );
+ok( !exists $config->{routes}, 'route table is left to the gatekeeper' );
+
+is( $gk->validate_config($config), undef, 'default config validates' );
+{
+    my %bad = ( %$config, rules => [ { name => 'broken', action => 'deny', path_regex => '(' } ] );
+    like( $gk->validate_config( \%bad ), qr/broken/, 'a broken rule is reported by name' );
+    eval { $gk->apply_config( \%bad ) };
+    like( $@, qr/broken/, 'and cannot be applied' );
+}
+{
+    # An administrator's settings cannot redirect the gatekeeper elsewhere.
+    my %evil = ( %$config, instance => 'other', server => { %{ $config->{server} }, listen => '0.0.0.0:80', upstream => 'http://evil:1' } );
+    $gk->_force_server_section( \%evil );
+    is( $evil{instance},         'demo',                     'instance cannot be overridden' );
+    is( $evil{server}{listen},   "unix:$tmp/state/gate.sock", 'listen cannot be overridden' );
+    is( $evil{server}{upstream}, "unix:$tmp/plack.sock",      'upstream cannot be overridden' );
+}
+
+is_deeply( $gk->apply_config($config), { live => 0 }, 'config written to disk while stopped' );
+ok( $gk->has_config, 'config file exists' );
+
+# Start it the way systemd would.
+my $pid = fork();
+if ( !$pid ) {
+    open STDERR, '>', "$tmp/gate.log";
+    exec $gk->current_bin, 'run', '--config', $gk->config_path;
+    POSIX::_exit(1);
+}
+for ( 1 .. 100 ) { last if $gk->is_running; select undef, undef, undef, 0.05 }
+ok( $gk->is_running, 'gatekeeper answers on its admin socket' );
+
+my $status = $gk->status;
+is( $status->{running_version}, $version, 'status reports the running version' );
+is( $status->{live}{mode},      'monitor', 'and the mode' );
+is( $status->{plack_socket},    0,         'and that Plack is missing here' );
+
+$config->{server}{mode} = 'enforce';
+$config->{challenge}{difficulty} = 18;
+is_deeply( $gk->apply_config($config), { live => 1 }, 'settings pushed to the running service' );
+is( $gk->admin( 'GET', '/api/v1/status' )->{json}{mode}, 'enforce', 'took effect at once' );
+
+my $ban = $gk->admin( 'POST', '/api/v1/bans', '{"target":"203.0.113.9","ttl_secs":60}' );
+ok( $ban->{ok}, 'ban through the admin socket' );
+my $dash = $gk->admin( 'GET', '/api/v1/dashboard?since=0' );
+is( scalar @{ $dash->{json}{bans} }, 1, 'dashboard lists it' );
+is( $gk->admin( 'POST', '/api/v1/bans', '{"target":"nonsense"}' )->{status}, 400, 'bad input is a 400' );
+
+{
+    # Token file gone: the service must refuse us.
+    rename "$tmp/state/admin.token", "$tmp/state/admin.token.bak";
+    is( $gk->admin( 'GET', '/api/v1/status' )->{status}, 401, 'no token, no access' );
+    rename "$tmp/state/admin.token.bak", "$tmp/state/admin.token";
+}
+
+ok( $gk->request_restart, 'restart requested' );
+waitpid( $pid, 0 );
+is( $? >> 8, 75, 'service exits with the restart code for systemd' );
+ok( !$gk->is_running, 'stopped' );
+
+# Apache detection.
+open my $fh, '>', $site or die $!;
+print {$fh} "<VirtualHost *:80>\n   Include /etc/koha/apache-shared-opac-plack.conf\n</VirtualHost>\n";
+close $fh;
+is( $gk->apache_enabled, 0, 'Apache not routed yet' );
+open $fh, '>', $site or die $!;
+print {$fh} "<VirtualHost *:80>\n   Include /etc/koha/sites/demo/koha-sentinel-opac.conf\n   Include /etc/koha/apache-shared-opac-plack.conf\n</VirtualHost>\n";
+close $fh;
+is( $gk->apache_enabled, 1, 'Apache routed' );
+
+# Generated root commands.
+my $cmds = $gk->setup_commands;
+like( $cmds, qr/INSTANCE='demo'/,                                  'setup commands name this instance only' );
+like( $cmds, qr/koha-sentinel\@\.service/,                         'install the unit' );
+like( $cmds, qr/ExecReload=\/bin\/kill -HUP \$MAINPID/,            'unit text survives quoting' );
+like( $cmds, qr/apachectl configtest/,                             'test Apache before reloading' );
+like( $gk->apache_config, qr{ProxyPass /cgi-bin/koha "unix:\Q$tmp\E/state/gate\.sock\|http://localhost/cgi-bin/koha"}, 'Apache snippet targets this instance socket' );
+unlike( $gk->apache_config, qr/sip|:6001/i, 'nothing but HTTP paths are touched' );
+
+done_testing;

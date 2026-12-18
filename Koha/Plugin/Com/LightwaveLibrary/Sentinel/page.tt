@@ -1,0 +1,40 @@
+[% USE raw %]
+[% SET footerjs = 1 %]
+[% INCLUDE 'doc-head-open.inc' %]
+<title>Koha Sentinel &rsaquo; Plugins &rsaquo; Koha</title>
+[% INCLUDE 'doc-head-close.inc' %]
+<link rel="stylesheet" href="[% sentinel_api | html %]/static/ui/sentinel.css?v=[% sentinel_version | uri %]" />
+</head>
+
+<body id="plugins_koha_sentinel" class="plugins">
+[% WRAPPER 'header.inc' %]
+    [% INCLUDE 'prefs-admin-search.inc' %]
+[% END %]
+
+[% WRAPPER 'sub-header.inc' %]
+    [% WRAPPER breadcrumbs %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">Plugins</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item bc_active= 1 %]
+            <span>Koha Sentinel</span>
+        [% END %]
+    [% END %]
+[% END %]
+
+<div class="main container-fluid">
+    <div
+        id="koha-sentinel"
+        data-view="[% sentinel_view | html %]"
+        data-api="[% sentinel_api | html %]"
+        data-version="[% sentinel_version | html %]"
+        data-instance="[% sentinel_instance | html %]"
+    >
+        <noscript>Koha Sentinel needs JavaScript.</noscript>
+    </div>
+</div>
+
+[% MACRO jsinclude BLOCK %]
+    <script type="module" src="[% sentinel_api | html %]/static/ui/sentinel.js?v=[% sentinel_version | uri %]"></script>
+[% END %]
+[% INCLUDE 'intranet-bottom.inc' %]

@@ -1,0 +1,78 @@
+// Drives the built interface in headless Chrome against the dev bridge and
+// a real gatekeeper.  Run:  node ui/test/check.mjs [screenshot dir]
+import puppeteer from "puppeteer-core";
+const shots = process.argv[2];
+const URL = "http://127.0.0.1:8088/";
+let failed = 0;
+const check = (name, cond, detail = "") => { console.log(`  ${cond ? "ok   " : "FAIL "} ${name}${cond ? "" : "  " + detail}`); if (!cond) failed++; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+const page = await browser.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.setViewport({ width: 1320, height: 900 });
+const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
+const tab = async (name) => { await page.evaluate((n) => [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.trim() === n).click(), name); await wait(300); };
+const clickButton = (label) => page.evaluate((l) => { const b = [...document.querySelectorAll("#koha-sentinel button")].find((x) => x.textContent.trim() === l); if (!b) return false; b.click(); return true; }, label);
+const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); };
+
+console.log("Live");
+await page.goto(URL + "?view=live", { waitUntil: "networkidle0" });
+await wait(4500);
+check("status pill says Protecting", (await text(".top .ks-badge")) === "Protecting");
+check("stat tiles show numbers", Number((await text(".tile .v")).replace(/\D/g, "")) > 0);
+check("chart has columns", (await page.$$eval("svg path", (p) => p.length)) > 3);
+check("feed lists stopped requests", (await page.$$eval(".feed tbody tr", (r) => r.length)) > 5);
+check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
+const ip = await text(".ks-grid2 .ks-card:first-child tbody tr .ks-mono");
+await clickButton("Block 24 h"); await wait(1200);
+check(`blocking ${ip} lists it under "Blocked by you"`, (await text(".ks-grid2 .ks-card:nth-child(2)")).includes(ip));
+await shot("live");
+await clickButton("Unblock"); await wait(1200);
+check("unblocking removes it", (await text(".ks-grid2 .ks-card:nth-child(2)")).includes("No manual blocks"));
+await clickButton("Turn on now"); await wait(2500);
+check("under-attack mode can be forced on", (await text(".tile.attack .v")) === "On");
+await clickButton("Turn off"); await wait(2500);
+check("and off again", (await text(".tile.attack .v")) === "Off");
+await page.focus(".tile.attack .q"); await wait(100);
+check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]', (t) => t.length)) === 1);
+
+console.log("Settings");
+await tab("Settings");
+check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("nothing to save at first", (await text(".savebar .msg")) === "All changes are saved.");
+await page.$eval('.mode input[value="monitor"]', (e) => e.click()); await wait(200);
+check("changing mode marks the page unsaved", (await text(".savebar .msg")).startsWith("You have changes"));
+await shot("settings");
+await clickButton("Save changes"); await wait(1500);
+check("saving reports success", (await text(".savebar .msg")).startsWith("Saved."), await text(".savebar .msg"));
+check("status pill follows: Watching only", (await text(".top .ks-badge")) === "Watching only");
+await page.$eval('.mode input[value="enforce"]', (e) => e.click()); await clickButton("Save changes"); await wait(1500);
+check("back to Protecting", (await text(".top .ks-badge")) === "Protecting");
+
+console.log("Advanced");
+await tab("Advanced");
+check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 14);
+await page.$eval(".rule:nth-child(2) .name", (e) => e.click()); await wait(200);
+const input = await page.$('.rule.open input[placeholder="Any"]');
+await input.click({ clickCount: 3 }); await input.type("(");
+await clickButton("Save changes"); await wait(1500);
+check("a broken pattern is refused with the reason", /Not saved: .*ai-crawlers/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+await shot("advanced");
+await clickButton("Discard changes"); await wait(300);
+check("discard restores the saved settings", (await text(".savebar .msg")) === "All changes are saved.");
+
+console.log("Setup");
+await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));
+await tab("Setup & updates"); await clickButton("Check again"); await wait(800);
+check("unfinished setup shows the commands to paste", (await text(".steps .cmd pre")).includes("KOHA_SENTINEL_SETUP"));
+check("the emergency switch is always shown", (await text(".emergency pre")).includes("emergency-off"));
+check("status pill explains", (await text(".top .ks-badge")).startsWith("Running, not yet"));
+await shot("setup");
+await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 1 }) }));
+
+check("no JavaScript errors", errors.length === 0, errors.join(" | "));
+await browser.close();
+console.log(failed ? `\n${failed} failed` : "\nall passed");
+process.exit(failed ? 1 : 0);

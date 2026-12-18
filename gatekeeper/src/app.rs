@@ -29,6 +29,7 @@ static CHALLENGE_JS: &str = include_str!("../assets/challenge.js");
 static CHALLENGE_CSS: &str = include_str!("../assets/challenge.css");
 static WORKER_JS: &str = include_str!("../assets/worker.js");
 static POW_WASM: &[u8] = include_bytes!("../assets/pow.wasm");
+static MASCOT_SVG: &str = include_str!("../assets/mascot.svg");
 
 /// Everything derived from one config file. Swapped atomically on reload.
 pub struct Runtime {
@@ -58,8 +59,10 @@ impl Runtime {
             return Err("challenge.cookie_name may only hold letters, digits, - and _".into());
         }
         u32::from_str_radix(&cfg.server.socket_mode, 8).map_err(|_| "server.socket_mode must be octal, e.g. \"0660\"")?;
+        let policy = Policy::compile(&cfg)?;
+        crate::safety::check(&cfg, &policy)?;
         Ok(Runtime {
-            policy: Policy::compile(&cfg)?,
+            policy,
             ips: ClientIpResolver::new(&cfg.client_ip)?,
             upstream: Upstream::new(&cfg.server.upstream, cfg.routes.clone(), cfg.server.upstream_timeout_secs)?,
             loaded_at: now_secs(),
@@ -124,6 +127,15 @@ impl Bans {
             self.save();
         }
         removed
+    }
+
+    /// Drops every ban (emergency switch).
+    pub fn clear(&self) -> usize {
+        let n = self.exact.len() + self.nets.read().unwrap().len();
+        self.exact.clear();
+        self.nets.write().unwrap().clear();
+        self.save();
+        n
     }
 
     pub fn find(&self, ip: &IpAddr, now: u64) -> Option<String> {
@@ -469,6 +481,7 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
         "challenge.css" => asset("text/css; charset=utf-8", CHALLENGE_CSS.as_bytes()),
         "worker.js" => asset("text/javascript; charset=utf-8", WORKER_JS.as_bytes()),
         "pow.wasm" => asset("application/wasm", POW_WASM),
+        "mascot.svg" => asset("image/svg+xml", MASCOT_SVG.as_bytes()),
         "verify" if req.method() == Method::GET => {
             let now = now_secs();
             let c = util::query_param(&ctx.query, "c").unwrap_or_default();
@@ -534,7 +547,7 @@ pub fn plain(status: StatusCode, msg: &'static str) -> Response<Body> {
 
 fn text_page(status: StatusCode, rt: &Runtime, title: &str, text: &str) -> Response<Body> {
     let html = format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">Protected by Koha Sentinel</p></main></body></html>",
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><img class=\"mascot\" src=\"/koha-sentinel/mascot.svg?v={VERSION}\" alt=\"\" width=\"84\" height=\"105\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">Protected by Koha Sentinel</p></main></body></html>",
         brand = util::html_escape(&rt.cfg.challenge.brand),
     );
     let mut r = Response::new(full(html));
