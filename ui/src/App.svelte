@@ -9,7 +9,7 @@
   import mascot from "./assets/mascot.svg";
 
   let { view = "live", api, version = "", instance = "" } = $props();
-  setBase(api);
+  setBase(api, instance);
 
   const TABS = [
     { id: "live", label: T("tab_live") },

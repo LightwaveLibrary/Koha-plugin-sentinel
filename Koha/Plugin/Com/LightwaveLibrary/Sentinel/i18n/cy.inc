@@ -12,6 +12,7 @@
     help_default                 = 'Beth yw hwn?',
     about                        = 'Ynghylch: {label}',
     err_network                  = 'Methu cyrraedd Koha. Gwiriwch eich cysylltiad a rhowch gynnig arall arni.',
+    err_routes = 'Dydy Koha ddim wedi llwytho Sentinel eto. Mae angen i weinyddwr gweinydd ailgychwyn Plack unwaith: sudo koha-plack --restart {instance}',
     err_session                  = 'Mae eich sesiwn Koha wedi dod i ben neu does gennych chi ddim caniatâd. Mewngofnodwch eto.',
     err_status                   = 'Atebodd Koha gyda gwall ({status}).',
     ban_permanent                = 'Parhaol',

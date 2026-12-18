@@ -11,6 +11,7 @@
     help_default                 = 'What is this?',
     about                        = 'About: {label}',
     err_network                  = 'Could not reach Koha. Check your connection and try again.',
+    err_routes = 'Koha has not loaded Sentinel yet. A server administrator needs to restart Plack once: sudo koha-plack --restart {instance}',
     err_session                  = 'Your Koha session has expired or you lack permission. Sign in again.',
     err_status                   = 'Koha answered with an error ({status}).',
     ban_permanent                = 'Permanent',

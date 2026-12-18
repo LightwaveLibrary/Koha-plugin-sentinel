@@ -162,9 +162,9 @@
   .bad { color: var(--ks-stop); font-weight: 600; }
   .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .checks li { padding-left: 22px; position: relative; color: var(--ks-stop); }
-  .checks li::before { content: "✕"; position: absolute; left: 2px; font-weight: 700; }
+  .checks li::before { content: "\2715"; position: absolute; left: 2px; font-weight: 700; }
   .checks li.ok { color: var(--ks-ink); }
-  .checks li.ok::before { content: "✓"; color: var(--ks-accent); }
+  .checks li.ok::before { content: "\2713"; color: var(--ks-accent); }
   .checks li.unknown { color: var(--ks-muted); }
   .checks li.unknown::before { content: "?"; }
   .cmd { position: relative; width: 100%; }

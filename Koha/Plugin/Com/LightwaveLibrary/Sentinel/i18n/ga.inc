@@ -12,6 +12,7 @@
     help_default                 = 'Cad é seo?',
     about                        = 'Faoi: {label}',
     err_network                  = 'Níorbh fhéidir Koha a bhaint amach. Seiceáil do cheangal agus bain triail eile as.',
+    err_routes = 'Níor lódáil Koha Sentinel fós. Caithfidh riarthóir freastalaí Plack a atosú uair amháin: sudo koha-plack --restart {instance}',
     err_session                  = 'Tá do sheisiún Koha imithe in éag nó níl cead agat. Sínigh isteach arís.',
     err_status                   = 'D\'fhreagair Koha le hearráid ({status}).',
     ban_permanent                = 'Buan',

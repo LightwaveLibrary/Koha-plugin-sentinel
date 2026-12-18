@@ -3,7 +3,8 @@ import { T } from "./i18n.js";
 // Calls the plugin's REST endpoints. Koha requires its CSRF token on every
 // request that changes something.
 let base = "/api/v1/contrib/sentinel";
-export function setBase(b) { base = b; }
+let instance = "INSTANCE";
+export function setBase(b, inst) { base = b; if (inst) instance = inst; }
 
 function csrf() {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
@@ -22,6 +23,9 @@ export async function call(method, path, body) {
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) {
+    // Koha only adds a plugin's API when Plack starts, so a freshly installed
+    // or enabled plugin answers 404 until Plack is restarted once.
+    if (res.status === 404 && !data?.sentinel) throw new Error(T("err_routes", { instance }));
     if (res.status === 401 || res.status === 403) throw new Error(data?.error || T("err_session"));
     throw new Error(data?.error || T("err_status", { status: res.status }));
   }

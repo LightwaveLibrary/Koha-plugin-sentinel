@@ -12,6 +12,7 @@
     help_default                 = 'Qu’est-ce que c’est ?',
     about                        = 'À propos : {label}',
     err_network                  = 'Impossible de joindre Koha. Vérifiez votre connexion et réessayez.',
+    err_routes = 'Koha n’a pas encore chargé Sentinel. Un administrateur du serveur doit redémarrer Plack une fois : sudo koha-plack --restart {instance}',
     err_session                  = 'Votre session Koha a expiré ou vous n’avez pas l’autorisation. Reconnectez-vous.',
     err_status                   = 'Koha a répondu par une erreur ({status}).',
     ban_permanent                = 'Permanent',

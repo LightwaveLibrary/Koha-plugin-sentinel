@@ -4,7 +4,8 @@
 [% INCLUDE 'doc-head-open.inc' %]
 <title>Koha Sentinel &rsaquo; Plugins &rsaquo; Koha</title>
 [% INCLUDE 'doc-head-close.inc' %]
-<link rel="stylesheet" href="[% sentinel_api | html %]/static/ui/sentinel.css?v=[% sentinel_version | uri %]" />
+[%# The dashboard is inlined so it works before Koha has loaded the plugin's API, and whatever MIME type the server would give a static file. %]
+<style>[% INSERT "$PLUGIN_DIR/ui/sentinel.css" %]</style>
 </head>
 
 <body id="plugins_koha_sentinel" class="plugins">
@@ -37,6 +38,6 @@
 [% PROCESS "$PLUGIN_DIR/i18n.tt" %]
 
 [% MACRO jsinclude BLOCK %]
-    <script type="module" src="[% sentinel_api | html %]/static/ui/sentinel.js?v=[% sentinel_version | uri %]"></script>
+    <script type="module">[% INSERT "$PLUGIN_DIR/ui/sentinel.js" %]</script>
 [% END %]
 [% INCLUDE 'intranet-bottom.inc' %]

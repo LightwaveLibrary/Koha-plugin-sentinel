@@ -24,20 +24,25 @@
     { id: "all", label: T("filter_all"), match: () => true },
   ];
 
+  let polling = false;
   async function poll() {
-    if (paused || document.hidden) return;
+    if (paused || document.hidden || polling) return;
+    polling = true;   // a timer tick and a button press must not both add the same events
     try {
       const d = await get(`/dashboard?since=${lastSeq}&window=300`);
       error = "";
       data = d;
-      if (d.running && d.events?.length) {
-        lastSeq = d.events[d.events.length - 1].seq;
-        events = [...d.events.slice().reverse(), ...events].slice(0, 400);
+      const fresh = (d.events ?? []).filter((e) => e.seq > lastSeq);
+      if (d.running && fresh.length) {
+        lastSeq = fresh[fresh.length - 1].seq;
+        events = [...fresh.reverse(), ...events].slice(0, 400);
       }
       // A restarted gatekeeper starts counting from zero again.
       if (d.running && d.status?.last_seq < lastSeq) { lastSeq = 0; events = []; }
     } catch (e) {
       error = e.message;
+    } finally {
+      polling = false;
     }
   }
 
@@ -62,7 +67,11 @@
 
   async function act(key, fn) {
     busy = key; actionError = "";
-    try { await fn(); await poll(); } catch (e) { actionError = e.message; } finally { busy = ""; }
+    try {
+      await fn();
+      while (polling) await new Promise((r) => setTimeout(r, 50));
+      await poll();
+    } catch (e) { actionError = e.message; } finally { busy = ""; }
   }
   const block = (ip, hours) => act("ban:" + ip, () => post("/bans", { target: ip, ttl_secs: hours * 3600, reason: T("ban_reason") }));
   const unblock = (net) => act("unban:" + net, () => del("/bans?target=" + encodeURIComponent(net)));
