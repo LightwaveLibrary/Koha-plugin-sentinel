@@ -72,6 +72,16 @@
     } catch (e) { saveError = e.message; }
   }
 
+  // One click from the Live tab: trust the relay everyone arrives through.
+  async function trustProxy(ip) {
+    const data = await get("/settings");
+    const next = structuredClone(data.settings);
+    next.client_ip.trusted_proxies = [...new Set([...(next.client_ip.trusted_proxies ?? []), ip])];
+    const res = await put("/settings", next);
+    saved = res.settings;
+    draft = structuredClone(res.settings);
+  }
+
   onMount(() => { loadSettings(); loadSetup(); });
 
   const state_ = $derived.by(() => {
@@ -114,7 +124,7 @@
 
 <div role="tabpanel" aria-labelledby="ks-tab-{tab}">
   {#if tab === "live"}
-    <Live {setup} goSetup={() => (tab = "setup")} />
+    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} />
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}

@@ -292,6 +292,7 @@ struct Ctx {
     path: String,
     query: String,
     user_agent: String,
+    forwarded: String,
     started: Instant,
 }
 
@@ -312,8 +313,22 @@ impl Ctx {
             monitor,
             status,
             micros: self.started.elapsed().as_micros() as u64,
+            forwarded: self.forwarded.clone(),
         }
     }
+}
+
+fn forwarded_chain(h: &http::HeaderMap) -> String {
+    let mut out: Vec<&str> = h.get_all("x-forwarded-for").iter().filter_map(|v| v.to_str().ok()).collect();
+    let cf = h.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).map(|c| format!("CF-Connecting-IP: {c}"));
+    let mut s = out.drain(..).collect::<Vec<_>>().join(", ");
+    if let Some(cf) = cf {
+        if !s.is_empty() {
+            s.push_str("; ");
+        }
+        s.push_str(&cf);
+    }
+    util::truncate(&s, 200).to_string()
 }
 
 /// Entry point for every request Apache hands us.
@@ -337,6 +352,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         path: path.to_string(),
         query: req.uri().query().unwrap_or("").to_string(),
         user_agent: req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string(),
+        forwarded: forwarded_chain(req.headers()),
         started,
     };
 

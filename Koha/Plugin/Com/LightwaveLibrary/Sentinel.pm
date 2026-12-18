@@ -7,17 +7,19 @@ package Koha::Plugin::Com::LightwaveLibrary::Sentinel;
 # only and sits between Apache and Koha.
 
 use Modern::Perl;
+use utf8;
 
 use base qw(Koha::Plugins::Base);
 
 use C4::Context;
 use JSON qw( decode_json encode_json );
 use JSON::PP ();    # real true/false: Koha's OpenAPI validator rejects 1 and 0
+use MIME::Base64 qw( encode_base64 );
 use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.4';
+our $VERSION  = '0.1.5';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -165,6 +167,69 @@ sub api_routes {
         '/setup/rollback'    => { post => $route->( 'rollback',     'configure' ) },
         '/setup/restart'     => { post => $route->( 'restart',      'configure' ) },
     };
+}
+
+# ------------------------------------------------------- login banner --
+
+# Koha adds this to every staff page; the script only acts on the login
+# page, where it shows a small "protected by Koha Sentinel" badge with the
+# mascot. It appears only while this instance's gatekeeper is running, so it
+# never claims protection that is not there.
+my %BANNER = (
+    en => [ 'This catalog is protected by Koha Sentinel', 'Crawlers are checked and slowed before they reach Koha.' ],
+    es => [ 'Este catálogo está protegido por Koha Sentinel', 'Los rastreadores se comprueban y frenan antes de llegar a Koha.' ],
+    fr => [ 'Ce catalogue est protégé par Koha Sentinel', 'Les robots sont vérifiés et ralentis avant d’atteindre Koha.' ],
+    cy => [ 'Mae’r catalog hwn wedi’i ddiogelu gan Koha Sentinel', 'Mae cropwyr yn cael eu gwirio a’u harafu cyn cyrraedd Koha.' ],
+    gd => [ 'Tha an catalog seo fo dhìon Koha Sentinel', 'Thèid snàigeadairean a dhearbhadh is a mhaillachadh mus ruig iad Koha.' ],
+    ga => [ 'Tá an catalóg seo cosanta ag Koha Sentinel', 'Seiceáiltear agus moilltear crúbóirí sula sroicheann siad Koha.' ],
+);
+
+sub intranet_js {
+    my ($self) = @_;
+    my $instance = $self->instance_name or return '';
+    return '' unless -S "/var/lib/koha/$instance/sentinel/gate.sock";
+    my $svg = '';
+    if ( open my $fh, '<:raw', $self->bundle_path . '/ui/mascot.svg' ) {
+        local $/;
+        $svg = <$fh>;
+        close $fh;
+    }
+    my $img  = $svg ? 'data:image/svg+xml;base64,' . encode_base64( $svg, '' ) : '';
+    my $text = JSON::PP->new->ascii->encode( \%BANNER );
+    return <<"JS";
+<script>
+(function () {
+  if (document.body.id !== "main_auth") return;
+  var T = $text;
+  var lang = (document.documentElement.lang || "en").toLowerCase().split("-")[0];
+  var t = T[lang] || T.en;
+  var box = document.createElement("div");
+  box.className = "koha-sentinel-banner";
+  box.setAttribute("role", "note");
+  box.style.cssText = "display:flex;align-items:center;gap:12px;max-width:380px;margin:18px auto 0;padding:10px 14px;border:1px solid #cfe5dc;border-radius:12px;background:#f3faf7;color:#16352d;font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 1px 3px rgba(20,60,50,.08)";
+  if ("$img") {
+    var pic = document.createElement("img");
+    pic.src = "$img"; pic.alt = ""; pic.width = 34; pic.height = 42;
+    pic.style.cssText = "flex:none";
+    box.appendChild(pic);
+  }
+  var words = document.createElement("div");
+  var a = document.createElement("strong");
+  a.textContent = t[0];
+  a.style.cssText = "display:block;font-size:13.5px";
+  var b = document.createElement("span");
+  b.textContent = t[1];
+  b.style.cssText = "color:#4b6660;font-size:12.5px";
+  words.appendChild(a); words.appendChild(b);
+  var dot = document.createElement("span");
+  dot.setAttribute("aria-hidden", "true");
+  dot.style.cssText = "flex:none;width:9px;height:9px;border-radius:50%;background:#1f9d6b;box-shadow:0 0 0 3px rgba(31,157,107,.18);margin-left:auto";
+  box.appendChild(words); box.appendChild(dot);
+  var place = document.getElementById("login") || document.querySelector("main, #main, .main") || document.body;
+  place.appendChild(box);
+})();
+</script>
+JS
 }
 
 sub static_routes {

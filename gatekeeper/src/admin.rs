@@ -68,6 +68,31 @@ fn status_json(app: &App) -> Value {
     })
 }
 
+/// Guardrail for manual blocks: never block the proxy everyone arrives
+/// through, which would shut the whole catalog.
+fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
+    let rt = app.rt.load();
+    if rt.ips.overlaps_trusted(net) {
+        return Some(format!("{net} includes a trusted proxy. Every visitor arrives through it, so blocking it would block the whole catalog."));
+    }
+    let (share, total) = app.events.share_of(net);
+    if total >= 50 && share >= 0.5 {
+        return Some(format!(
+            "{}% of all visitors appear to come from {net}. It is almost certainly a proxy or relay in front of Koha, so blocking it would block everyone. Add it to Trusted proxies instead.",
+            (share * 100.0).round()
+        ));
+    }
+    None
+}
+
+fn proxy_suspect_json(app: &App) -> Value {
+    let rt = app.rt.load();
+    match app.events.proxy_suspect(100, 0.6) {
+        Some((ip, share)) if !rt.ips.overlaps_trusted(&ipnet::IpNet::from(ip)) => json!({ "ip": ip.to_string(), "share": share }),
+        _ => Value::Null,
+    }
+}
+
 fn stats_json(app: &App, window: usize, top: usize) -> Value {
     let now = now_secs();
     let t = |v: Verdict| app.events.totals[v.index()].load(Relaxed);
@@ -85,6 +110,7 @@ fn stats_json(app: &App, window: usize, top: usize) -> Value {
         },
         "series": app.events.series(now, window),
         "top_ips": app.events.top_ips(top),
+        "proxy_suspect": proxy_suspect_json(app),
         "top_rules": app.events.top_rules(top).into_iter().map(|(rule, count)| json!({"rule": rule, "count": count})).collect::<Vec<_>>(),
         "tracked_ips": app.events.tracked_ips(),
         "limiter_entries": app.limiter.len(),
@@ -255,6 +281,9 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             let net = match parse_ban_target(target) { Ok(n) => n, Err(e) => return bad(e) };
             if net.prefix_len() < 8 {
                 return bad("refusing to ban a network larger than /8");
+            }
+            if let Some(reason) = ban_would_lock_out(&app, &net) {
+                return bad(reason);
             }
             let now = now_secs();
             let ttl = v.get("ttl_secs").and_then(Value::as_u64).unwrap_or(0);

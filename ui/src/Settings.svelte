@@ -120,6 +120,9 @@
   <Field label={T("f_allow")} help={T("f_allow_help")} hint={T("one_per_line")}>
     <Lines bind:value={draft.policy.allow_cidrs} placeholder="192.0.2.0/24" label={T("allow_label")} />
   </Field>
+  <Field label={T("f_relays")} help={T("f_relays_help")} hint={T("one_per_line")}>
+    <Lines bind:value={draft.client_ip.trusted_proxies} placeholder="10.68.51.5" label={T("f_relays")} />
+  </Field>
   <Field label={T("f_deny")} help={T("f_deny_help")} hint={T("one_per_line")}>
     <Lines bind:value={draft.policy.deny_cidrs} placeholder="203.0.113.0/24" label={T("deny_label")} />
   </Field>

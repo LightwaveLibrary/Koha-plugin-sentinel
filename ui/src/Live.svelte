@@ -6,7 +6,8 @@
   import Chart from "./lib/Chart.svelte";
   import Help from "./lib/Help.svelte";
 
-  let { setup, goSetup } = $props();
+  let { setup, goSetup, trustProxy } = $props();
+  let trustNote = $state("");
 
   let data = $state(null);        // latest dashboard answer
   let events = $state([]);        // newest first
@@ -74,6 +75,8 @@
     } catch (e) { actionError = e.message; } finally { busy = ""; }
   }
   const block = (ip, hours) => act("ban:" + ip, () => post("/bans", { target: ip, ttl_secs: hours * 3600, reason: T("ban_reason") }));
+  const suspect = $derived(data?.stats?.proxy_suspect);
+  const trust = (ip) => act("trust", async () => { await trustProxy(ip); trustNote = T("proxy_trusted", { ip }); });
   const unblock = (net) => act("unban:" + net, () => del("/bans?target=" + encodeURIComponent(net)));
   const attack = (on) => act("attack", () => post("/attack", { on, secs: 0 }));
 
@@ -105,6 +108,13 @@
     <div class="ks-note warn" style="margin-bottom:14px"><strong>{T("off_title")}</strong> {T("off_text")}</div>
   {/if}
   {#if actionError}<div class="ks-note error" style="margin-bottom:14px">{actionError}</div>{/if}
+  {#if trustNote}<div class="ks-note good" style="margin-bottom:14px">{trustNote}</div>{/if}
+  {#if suspect}
+    <div class="ks-note warn proxy" style="margin-bottom:14px">
+      <div><strong>{T("proxy_title", { ip: suspect.ip, share: Math.round(suspect.share * 100) })}</strong> {T("proxy_text")}</div>
+      <button type="button" class="ks-btn small primary" disabled={busy === "trust"} onclick={() => trust(suspect.ip)}>{T("proxy_trust", { ip: suspect.ip })}</button>
+    </div>
+  {/if}
 
   <section class="tiles" aria-label={T("tiles_label")}>
     <div class="tile">
@@ -170,7 +180,9 @@
                 <td class="r" title={T("n_passed", { count: num(row.solved) })}>{num(row.challenged)}</td>
                 <td>{ago(data.stats.now - row.last_seen)}</td>
                 <td class="r">
-                  {#if banned.has(row.ip)}
+                  {#if suspect?.ip === row.ip}
+                    <span class="ks-badge check" title={T("proxy_badge_title")}>{T("proxy_badge")}</span>
+                  {:else if banned.has(row.ip)}
                     <span class="ks-badge stop">{T("badge_blocked")}</span>
                   {:else}
                     <button type="button" class="ks-btn small danger" disabled={busy === "ban:" + row.ip} onclick={() => block(row.ip, 24)} title={T("block24_title")}>{T("block24")}</button>
@@ -237,7 +249,7 @@
               {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
               <tr>
                 <td class="ks-mono">{clock(e.ts)}</td>
-                <td><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc">{e.country}</span>{/if}</td>
+                <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc">{e.country}</span>{/if}</td>
                 <td><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
                 <td>{why(e)}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
@@ -253,6 +265,7 @@
 {/if}
 
 <style>
+  .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
   .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

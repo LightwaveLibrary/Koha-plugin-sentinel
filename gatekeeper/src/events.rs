@@ -30,6 +30,10 @@ pub struct Event {
     pub status: Option<u16>,
     /// Total handling time in microseconds.
     pub micros: u64,
+    /// The address chain the request arrived with (X-Forwarded-For, plus
+    /// CF-Connecting-IP when present), so staff can see what a relay passes on.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub forwarded: String,
 }
 
 const SERIES_SECS: usize = 900;
@@ -222,6 +226,38 @@ impl Events {
             .collect()
     }
 
+    /// Fraction of all counted requests that came from addresses in `net`,
+    /// and the total those fractions are taken from.
+    pub fn share_of(&self, net: &ipnet::IpNet) -> (f64, u64) {
+        let mut total = 0u64;
+        let mut inside = 0u64;
+        for e in self.ips.iter() {
+            let n = e.allowed + e.passed + e.challenged + e.denied + e.throttled;
+            total += n;
+            if net.contains(e.key()) {
+                inside += n;
+            }
+        }
+        (if total == 0 { 0.0 } else { inside as f64 / total as f64 }, total)
+    }
+
+    /// The private address carrying most of the traffic, when one does: the
+    /// sign of a proxy in front of Koha whose visitors all look the same.
+    pub fn proxy_suspect(&self, min_total: u64, min_share: f64) -> Option<(IpAddr, f64)> {
+        let mut total = 0u64;
+        let mut best: Option<(IpAddr, u64)> = None;
+        for e in self.ips.iter() {
+            let n = e.allowed + e.passed + e.challenged + e.denied + e.throttled;
+            total += n;
+            if best.is_none_or(|(_, b)| n > b) {
+                best = Some((*e.key(), n));
+            }
+        }
+        let (ip, n) = best?;
+        let share = n as f64 / total.max(1) as f64;
+        (total >= min_total && share >= min_share && crate::clientip::is_internal(&ip)).then_some((ip, share))
+    }
+
     /// Clients ranked by blocked activity (deny + throttle + unsolved challenges).
     pub fn top_ips(&self, n: usize) -> Vec<IpRow> {
         let mut rows: Vec<IpRow> = self
@@ -264,6 +300,7 @@ mod tests {
             seq: 0, ts: 0, ip: "203.0.113.1".parse().unwrap(), country: None,
             method: "GET".into(), path: "/".into(), query: String::new(), user_agent: String::new(),
             action, rule: "r".into(), weight: 0, monitor: false, status: None, micros: 0,
+            forwarded: String::new(),
         }
     }
 

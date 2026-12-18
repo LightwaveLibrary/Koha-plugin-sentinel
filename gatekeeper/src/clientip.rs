@@ -28,6 +28,9 @@ impl CidrSet {
         }
         Ok(CidrSet { nets })
     }
+    pub fn nets(&self) -> &[IpNet] {
+        &self.nets
+    }
     #[inline]
     pub fn contains(&self, ip: &IpAddr) -> bool {
         self.nets.iter().any(|n| n.contains(ip))
@@ -58,6 +61,18 @@ pub fn canonical(ip: IpAddr) -> IpAddr {
 }
 
 /// Masks an address down to its subnet.
+/// Private, loopback, link-local or carrier-grade NAT: an address that is a
+/// network device of the library's own, never a member of the public.
+pub fn is_internal(ip: &IpAddr) -> bool {
+    match canonical(*ip) {
+        IpAddr::V4(v) => {
+            let o = v.octets();
+            v.is_private() || v.is_loopback() || v.is_link_local() || (o[0] == 100 && (o[1] & 0xc0) == 64)
+        }
+        IpAddr::V6(v) => v.is_loopback() || (v.segments()[0] & 0xfe00) == 0xfc00 || (v.segments()[0] & 0xffc0) == 0xfe80,
+    }
+}
+
 pub fn subnet_of(ip: IpAddr, v4_prefix: u8, v6_prefix: u8) -> IpAddr {
     match ip {
         IpAddr::V4(a) => {
@@ -99,6 +114,11 @@ impl ClientIpResolver {
             None
         };
         Ok(Self { trusted, cloudflare })
+    }
+
+    /// True when any trusted proxy lies inside `net` (or `net` inside one).
+    pub fn overlaps_trusted(&self, net: &IpNet) -> bool {
+        self.trusted.nets().iter().any(|t| t.contains(&net.network()) || net.contains(&t.network()))
     }
 
     /// `peer` is the socket peer (None for unix sockets, which only local

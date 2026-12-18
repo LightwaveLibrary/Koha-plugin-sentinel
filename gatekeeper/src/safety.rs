@@ -92,6 +92,17 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
         return Err("Koha needs at least 5 seconds to answer; a shorter timeout would break slow searches.".into());
     }
 
+    for item in &cfg.client_ip.trusted_proxies {
+        if let Ok(n) = parse_net(item) {
+            let wide = match n { ipnet::IpNet::V4(v) => v.prefix_len() < 16, ipnet::IpNet::V6(v) => v.prefix_len() < 32 };
+            if n.prefix_len() == 0 {
+                return Err(format!("\"{item}\" under Trusted proxies trusts the whole internet, so any crawler could pretend to be anyone. List only your own proxies or relays."));
+            }
+            if wide && !crate::clientip::is_internal(&n.network()) {
+                return Err(format!("\"{item}\" under Trusted proxies is a large public network. Anyone in it could pretend to be any visitor. List only your own proxies or relays."));
+            }
+        }
+    }
     for item in &cfg.policy.deny_cidrs {
         if parse_net(item).is_ok_and(|n| too_wide(&n)) {
             return Err(format!("\"{item}\" under Always blocked covers a huge part of the internet. Block smaller networks (/8 or narrower)."));
@@ -233,8 +244,15 @@ mod tests {
     }
 
     #[test]
+    fn trusting_the_internet_is_refused() {
+        rejects(|v| v["client_ip"]["trusted_proxies"] = json!(["0.0.0.0/0"]), "trusts the whole internet");
+        rejects(|v| v["client_ip"]["trusted_proxies"] = json!(["45.0.0.0/8"]), "large public network");
+    }
+
+    #[test]
     fn sensible_customisations_pass() {
         let mut v = base();
+        v["client_ip"]["trusted_proxies"] = json!(["127.0.0.1/32", "::1/128", "10.68.51.5", "10.0.0.0/8", "198.51.100.7"]);
         v["policy"]["deny_cidrs"] = json!(["203.0.113.0/24", "45.0.0.0/8"]);
         v["policy"]["allow_cidrs"] = json!(["192.0.2.0/24"]);
         v["challenge"]["difficulty"] = json!(20);
