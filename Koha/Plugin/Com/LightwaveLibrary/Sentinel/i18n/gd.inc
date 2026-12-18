@@ -13,6 +13,7 @@
     about                        = 'Mu dhèidhinn: {label}',
     err_network                  = 'Cha b\' urrainn dhuinn Koha a ruigsinn. Thoir sùil air a\' cheangal agad is feuch ris a-rithist.',
     err_routes = 'Cha do luchdaich Koha Sentinel fhathast. Feumaidh rianaire frithealaiche Plack ath-thòiseachadh aon turas: sudo koha-plack --restart {instance}',
+    install_first = 'Bidh na roghainnean ri fhaighinn nuair a bhios an dorsair air a stàladh. Stàlaich e o Stàladh is ùrachaidhean: bheir e beagan dhiogan agus chan fheum e rianaire.',
     err_session                  = 'Dh\'fhalbh an ùine air an t-seisean Koha agad no chan eil cead agad. Clàraich a-steach a-rithist.',
     err_status                   = 'Fhreagair Koha le mearachd ({status}).',
     ban_permanent                = 'Buan',

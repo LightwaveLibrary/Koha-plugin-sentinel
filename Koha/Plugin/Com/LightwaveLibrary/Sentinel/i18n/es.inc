@@ -13,6 +13,7 @@
     about                        = 'Acerca de: {label}',
     err_network                  = 'No se pudo contactar con Koha. Compruebe la conexión e inténtelo de nuevo.',
     err_routes = 'Koha todavía no ha cargado Sentinel. Un administrador del servidor debe reiniciar Plack una vez: sudo koha-plack --restart {instance}',
+    install_first = 'Los ajustes estarán disponibles cuando el guardián esté instalado. Instálelo desde Instalación y actualizaciones: tarda unos segundos y no necesita administrador.',
     err_session                  = 'Su sesión de Koha ha caducado o no tiene permiso. Vuelva a iniciar sesión.',
     err_status                   = 'Koha respondió con un error ({status}).',
     ban_permanent                = 'Permanente',

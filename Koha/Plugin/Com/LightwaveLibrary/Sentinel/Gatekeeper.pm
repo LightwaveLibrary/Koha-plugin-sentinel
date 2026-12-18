@@ -59,18 +59,34 @@ sub bundled_bin {
     return -f $path ? $path : undef;
 }
 
+# Runs a command and returns (exit code, output). Written for life inside a
+# Plack worker: STDOUT there may be tied or in memory and SIGCHLD may be
+# ignored, so the child gets real file descriptors (output to a temp file)
+# and the parent reaps it itself with SIGCHLD restored.
 sub _run {
     my ( $self, @cmd ) = @_;
-    my $pid = open( my $out, '-|' );
-    return ( 255, "cannot fork: $!" ) unless defined $pid;
+    make_path( $self->{state_dir} ) unless -d $self->{state_dir};
+    my $capture = "$self->{state_dir}/.run.$$." . int( rand(1e9) );
+    local $SIG{CHLD} = 'DEFAULT';
+    my $pid = fork;
+    return ( 255, "cannot start $cmd[0]: $!" ) unless defined $pid;
     if ( !$pid ) {
-        open( STDERR, '>&', \*STDOUT );
-        exec {$cmd[0]} @cmd or do { print "cannot run $cmd[0]: $!\n"; POSIX::_exit(127) };
+        my $fd = POSIX::open( $capture, POSIX::O_WRONLY() | POSIX::O_CREAT() | POSIX::O_TRUNC(), 0600 );
+        my $null = POSIX::open( '/dev/null', POSIX::O_RDONLY() );
+        if ( defined $fd ) {
+            POSIX::dup2( $null, 0 ) if defined $null;
+            POSIX::dup2( $fd, 1 );
+            POSIX::dup2( $fd, 2 );
+        }
+        { no warnings 'exec'; exec {$cmd[0]} @cmd };
+        my $msg = "cannot run $cmd[0]: $!\n";
+        POSIX::write( 2, $msg, length $msg );
+        POSIX::_exit(127);
     }
-    local $/;
-    my $text = <$out> // '';
-    close $out;
-    return ( $? >> 8, $text );
+    my $rc = waitpid( $pid, 0 ) == $pid ? ( $? & 127 ? 128 + ( $? & 127 ) : $? >> 8 ) : 255;
+    my $out = $self->_read_file($capture) // '';
+    unlink $capture;
+    return ( $rc, $out );
 }
 
 sub _version_of {

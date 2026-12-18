@@ -117,6 +117,8 @@
     <Live {setup} goSetup={() => (tab = "setup")} />
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />
+  {:else if loadError && setup?.status && !setup.status.installed_version}
+    <div class="ks-note warn">{T("install_first")} <button type="button" class="ks-btn small primary" onclick={() => (tab = "setup")}>{T("open_setup")}</button></div>
   {:else if loadError}
     <div class="ks-note error">{loadError} <button type="button" class="ks-btn small" onclick={loadSettings}>{T("try_again")}</button></div>
   {:else if !draft}

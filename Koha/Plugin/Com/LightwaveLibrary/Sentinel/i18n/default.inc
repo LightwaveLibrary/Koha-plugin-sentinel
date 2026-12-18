@@ -12,6 +12,7 @@
     about                        = 'About: {label}',
     err_network                  = 'Could not reach Koha. Check your connection and try again.',
     err_routes = 'Koha has not loaded Sentinel yet. A server administrator needs to restart Plack once: sudo koha-plack --restart {instance}',
+    install_first = 'Settings become available once the gatekeeper is installed. Install it from Setup & updates: it takes a few seconds and needs no administrator.',
     err_session                  = 'Your Koha session has expired or you lack permission. Sign in again.',
     err_status                   = 'Koha answered with an error ({status}).',
     ban_permanent                = 'Permanent',

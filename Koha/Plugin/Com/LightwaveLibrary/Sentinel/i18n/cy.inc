@@ -13,6 +13,7 @@
     about                        = 'Ynghylch: {label}',
     err_network                  = 'Methu cyrraedd Koha. Gwiriwch eich cysylltiad a rhowch gynnig arall arni.',
     err_routes = 'Dydy Koha ddim wedi llwytho Sentinel eto. Mae angen i weinyddwr gweinydd ailgychwyn Plack unwaith: sudo koha-plack --restart {instance}',
+    install_first = 'Bydd y gosodiadau ar gael unwaith y bydd y porthor wedi\'i osod. Gosodwch ef o Gosod a diweddaru: mae\'n cymryd ychydig eiliadau a does dim angen gweinyddwr.',
     err_session                  = 'Mae eich sesiwn Koha wedi dod i ben neu does gennych chi ddim caniatâd. Mewngofnodwch eto.',
     err_status                   = 'Atebodd Koha gyda gwall ({status}).',
     ban_permanent                = 'Parhaol',
