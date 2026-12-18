@@ -1,0 +1,21 @@
+{
+ "_language": "Gaeilge",
+ "check_title": "Do bhrabhsálaí á sheiceáil",
+ "check_text": "Ní thógann sé seo ach nóiméad agus ní tharlaíonn sé ach uair amháin. Cuireann sé cosc ar róbait uathoibríocha an catalóg a mhoilliú do chách.",
+ "starting": "Ag tosú…",
+ "working": "Ag seiceáil…",
+ "working_rate": "Ag seiceáil… {rate} tástáil sa soicind",
+ "done": "Críochnaithe. Do do thabhairt chuig an gcatalóg…",
+ "noscript": "Tá JavaScript ag teastáil chun an seiceáil seo a chur i gcrích. Cuir ar siúl é agus athlódáil an leathanach, nó iarr cabhair ar fhoireann na leabharlainne.",
+ "protected_by": "Cosanta ag Koha Sentinel",
+ "fail_title": "Níorbh fhéidir linn do bhrabhsálaí a sheiceáil",
+ "try_again": "Bain triail eile as",
+ "fail_cookies": "Níl do bhrabhsálaí ag coinneáil an fhianáin a chuimhníonn ar an seiceáil seo. Ceadaigh fianáin don suíomh seo agus bain triail eile as.",
+ "fail_old": "Tá an brabhsálaí seo róshean don seiceáil. Nuashonraigh é nó iarr cabhair ar fhoireann na leabharlainne.",
+ "fail_error": "Chuaigh rud éigin amú agus do bhrabhsálaí á sheiceáil.",
+ "throttle_title": "An iomarca iarratas",
+ "throttle_text": "Tá iarratais á seoladh agat níos tapúla ná mar a cheadaíonn an catalóg seo. Fan nóiméad agus bain triail eile as.",
+ "deny_title": "Rochtain diúltaithe",
+ "deny_text": "Chuir cosaint tráchta uathoibríoch na leabharlainne bac ar an iarratas seo. Má cheapann tú gur botún é seo, déan teagmháil le foireann na leabharlainne.",
+ "api_message": "Oscail an catalóg i mbrabhsálaí ar dtús."
+}

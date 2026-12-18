@@ -1,0 +1,176 @@
+<script>
+  import { onMount } from "svelte";
+  import { get, put, post, setBase } from "./lib/api.js";
+  import Live from "./Live.svelte";
+  import Settings from "./Settings.svelte";
+  import Advanced from "./Advanced.svelte";
+  import Setup from "./Setup.svelte";
+  import { T } from "./lib/i18n.js";
+  import mascot from "./assets/mascot.svg";
+
+  let { view = "live", api, version = "", instance = "" } = $props();
+  setBase(api, instance);
+
+  const TABS = [
+    { id: "live", label: T("tab_live") },
+    { id: "settings", label: T("tab_settings") },
+    { id: "advanced", label: T("tab_advanced") },
+    { id: "setup", label: T("tab_setup") },
+  ];
+  let tab = $state(TABS.some((t) => t.id === view) ? view : "live");
+
+  let saved = $state(null);      // settings as stored in Koha
+  let draft = $state(null);      // the copy being edited
+  let loadError = $state("");
+  let saveError = $state("");
+  let saving = $state(false);
+  let savedNote = $state("");
+  let setup = $state(null);
+
+  const dirty = $derived(saved !== null && JSON.stringify(saved) !== JSON.stringify(draft));
+
+  async function loadSettings() {
+    try {
+      const data = await get("/settings");
+      saved = data.settings;
+      draft = structuredClone(data.settings);
+      loadError = "";
+    } catch (e) {
+      loadError = e.message;
+    }
+  }
+
+  async function loadSetup() {
+    try { setup = await get("/setup"); } catch { /* the Setup tab shows its own error */ }
+  }
+
+  async function save() {
+    saving = true; saveError = ""; savedNote = "";
+    try {
+      const data = await put("/settings", $state.snapshot(draft));
+      saved = data.settings;
+      draft = structuredClone(data.settings);
+      savedNote = data.live ? T("saved_live") : T("saved_later");
+      setTimeout(() => (savedNote = ""), 6000);
+      loadSetup();
+    } catch (e) {
+      saveError = e.message;
+    } finally {
+      saving = false;
+    }
+  }
+
+  function discard() { draft = structuredClone($state.snapshot(saved)); saveError = ""; }
+
+  async function resetToRecommended() {
+    try {
+      const data = await get("/settings/defaults");
+      const keepMode = draft?.server?.mode;
+      draft = structuredClone(data.settings);
+      if (keepMode) draft.server.mode = keepMode;
+      saveError = "";
+    } catch (e) { saveError = e.message; }
+  }
+
+  // One click from the Live tab: trust the relay everyone arrives through.
+  async function trustProxy(ip) {
+    const data = await get("/settings");
+    const next = structuredClone(data.settings);
+    next.client_ip.trusted_proxies = [...new Set([...(next.client_ip.trusted_proxies ?? []), ip])];
+    const res = await put("/settings", next);
+    saved = res.settings;
+    draft = structuredClone(res.settings);
+  }
+
+  onMount(() => { loadSettings(); loadSetup(); });
+
+  const state_ = $derived.by(() => {
+    const s = setup?.status;
+    if (!s) return { tone: "idle", text: T("state_checking") };
+    if (!s.installed_version) return { tone: "stop", text: T("state_not_installed") };
+    if (!s.running) return { tone: "stop", text: T("state_not_running") };
+    if (s.apache_enabled === 0) return { tone: "check", text: T("state_not_connected") };
+    const mode = s.live?.mode;
+    if (mode === "enforce") return { tone: "ok", text: T("state_protecting") };
+    if (mode === "monitor") return { tone: "check", text: T("state_watching") };
+    return { tone: "idle", text: T("state_off") };
+  });
+
+  function onKey(e) {
+    const i = TABS.findIndex((t) => t.id === tab);
+    if (e.key === "ArrowRight") tab = TABS[(i + 1) % TABS.length].id;
+    else if (e.key === "ArrowLeft") tab = TABS[(i + TABS.length - 1) % TABS.length].id;
+    else return;
+    document.getElementById("ks-tab-" + tab)?.focus();
+  }
+</script>
+
+<header class="top">
+  <div class="brand">
+    <img src={mascot} alt="" width="44" height="55" />
+    <div>
+      <h1>Koha Sentinel</h1>
+      <p class="ks-sub">{instance ? T("subtitle", { instance }) : T("subtitle_any")}</p>
+    </div>
+  </div>
+  <span class="ks-badge {state_.tone}">{state_.text}</span>
+</header>
+
+<div class="tabs" role="tablist" aria-label={T("tabs_label")} tabindex="-1" onkeydown={onKey}>
+  {#each TABS as t (t.id)}
+    <button type="button" role="tab" id="ks-tab-{t.id}" aria-selected={tab === t.id} tabindex={tab === t.id ? 0 : -1} class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
+  {/each}
+</div>
+
+<div role="tabpanel" aria-labelledby="ks-tab-{tab}">
+  {#if tab === "live"}
+    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} />
+  {:else if tab === "setup"}
+    <Setup bind:setup {version} reload={loadSetup} />
+  {:else if loadError && setup?.status && !setup.status.installed_version}
+    <div class="ks-note warn">{T("install_first")} <button type="button" class="ks-btn small primary" onclick={() => (tab = "setup")}>{T("open_setup")}</button></div>
+  {:else if loadError}
+    <div class="ks-note error">{loadError} <button type="button" class="ks-btn small" onclick={loadSettings}>{T("try_again")}</button></div>
+  {:else if !draft}
+    <div class="ks-empty">{T("loading_settings")}</div>
+  {:else if tab === "settings"}
+    <Settings bind:draft />
+  {:else}
+    <Advanced bind:draft reset={resetToRecommended} />
+  {/if}
+</div>
+
+{#if (tab === "settings" || tab === "advanced") && draft}
+  <div class="savebar" class:dirty>
+    <div class="msg" aria-live="polite">
+      {#if saveError}<span class="err">{T("not_saved", { reason: saveError })}</span>
+      {:else if savedNote}<span class="good">{savedNote}</span>
+      {:else if dirty}{T("unsaved")}
+      {:else}{T("all_saved")}{/if}
+    </div>
+    <button type="button" class="ks-btn" disabled={!dirty || saving} onclick={discard}>{T("discard")}</button>
+    <button type="button" class="ks-btn primary" disabled={!dirty || saving} onclick={save}>{saving ? T("saving") : T("save")}</button>
+  </div>
+{/if}
+
+<style>
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .top h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ks-line-strong); margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .tabs button {
+    padding: 9px 16px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none;
+    font: 600 14px/1.3 inherit; color: var(--ks-muted); cursor: pointer; white-space: nowrap;
+  }
+  .tabs button:hover { color: var(--ks-ink); }
+  .tabs button.active { color: var(--ks-accent-ink); border-bottom-color: var(--ks-accent); }
+  .tabs button:focus-visible { outline: 2px solid var(--ks-accent); outline-offset: -2px; border-radius: 4px; }
+  .savebar {
+    position: sticky; bottom: 0; z-index: 20; margin-top: 18px; display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; background: var(--ks-surface); border: 1px solid var(--ks-line); border-radius: 10px;
+  }
+  .savebar.dirty { border-color: var(--ks-accent); box-shadow: 0 -2px 14px rgba(20, 60, 50, 0.1); }
+  .savebar .msg { flex: 1; color: var(--ks-muted); font-size: 13px; min-width: 0; }
+  .savebar .err { color: var(--ks-stop); font-weight: 600; }
+  .savebar .good { color: var(--ks-accent-ink); font-weight: 600; }
+</style>

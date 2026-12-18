@@ -1,0 +1,254 @@
+package Koha::Plugin::Com::LightwaveLibrary::Sentinel;
+
+# Koha Sentinel: bot protection for this Koha instance's OPAC.
+#
+# The plugin is the control panel. The actual filtering is done by a small
+# gatekeeper service (bundled with the plugin) that runs for this instance
+# only and sits between Apache and Koha.
+
+use Modern::Perl;
+use utf8;
+
+use base qw(Koha::Plugins::Base);
+
+use C4::Context;
+use JSON qw( decode_json encode_json );
+use JSON::PP ();    # real true/false: Koha's OpenAPI validator rejects 1 and 0
+use MIME::Base64 qw( encode_base64 );
+use Try::Tiny;
+
+use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
+
+our $VERSION  = '0.1.7';
+our $metadata = {
+    name            => 'Koha Sentinel',
+    author          => 'Lightwave Library',
+    description     => 'Protects the OPAC from crawlers with rate limits and a one-time browser check, and shows blocked and allowed traffic live.',
+    date_authored   => '2026-12-18',
+    date_updated    => '2026-12-18',
+    minimum_version => '24.11.00.000',
+    maximum_version => undef,
+    version         => $VERSION,
+    namespace       => 'sentinel',
+};
+
+sub new {
+    my ( $class, $args ) = @_;
+    $args->{metadata} = $metadata;
+    $args->{metadata}{class} = $class;
+    return $class->SUPER::new($args);
+}
+
+# ---------------------------------------------------------------- helpers --
+
+# The Koha instance this plugin copy belongs to. Plugins are installed per
+# instance, and everything Sentinel does is confined to this one.
+sub instance_name {
+    my ($self) = @_;
+    my $conf = $ENV{KOHA_CONF} // '';
+    return $1 if $conf =~ m{/etc/koha/sites/([A-Za-z0-9][A-Za-z0-9_-]*)/koha-conf\.xml\z};
+    my $db = C4::Context->config('database') // '';
+    return $1 if $db =~ /\Akoha_([A-Za-z0-9][A-Za-z0-9_-]*)\z/;
+    return undef;
+}
+
+sub gatekeeper {
+    my ($self) = @_;
+    my $instance = $self->instance_name
+        or die "Koha Sentinel could not work out which Koha instance this is.\n";
+    return Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper->new(
+        instance   => $instance,
+        bundle_dir => $self->bundle_path,
+    );
+}
+
+# Settings live in Koha's database (plugin_data), never in a file shipped
+# with the plugin. The gatekeeper's own file is generated from them.
+sub settings {
+    my ($self) = @_;
+    my $raw = $self->retrieve_data('settings');
+    my $settings = $raw ? eval { decode_json($raw) } : undef;
+    return $settings if ref $settings eq 'HASH';
+    return $self->gatekeeper->default_config;
+}
+
+sub save_settings {
+    my ( $self, $settings ) = @_;
+    my $result = $self->gatekeeper->apply_config($settings);    # dies with the reason if invalid
+    $self->store_data( { settings => encode_json($settings) } );
+    return $result;
+}
+
+# Installs (or updates to) the gatekeeper bundled with this plugin version
+# and makes sure it has settings. Needs no root access.
+sub deploy_gatekeeper {
+    my ($self) = @_;
+    my $gk      = $self->gatekeeper;
+    my $version = $gk->install_binary;
+    $gk->apply_config( $self->settings );
+    my $restarted = $gk->is_running ? $gk->request_restart : 0;
+    return { version => $version, restarted => $restarted };
+}
+
+# ------------------------------------------------------------ Koha hooks --
+
+sub install {
+    my ($self) = @_;
+    # Best effort: an unsupported CPU or a read-only folder must not stop
+    # the plugin from installing; the Setup page explains what is missing.
+    try { $self->deploy_gatekeeper } catch { warn "Koha Sentinel: $_" };
+    return 1;
+}
+
+sub upgrade {
+    my ($self) = @_;
+    try { $self->deploy_gatekeeper } catch { warn "Koha Sentinel: $_" };
+    return 1;
+}
+
+sub uninstall {
+    my ($self) = @_;
+    return 1;
+}
+
+sub tool      { $_[0]->_page('live') }
+sub configure { $_[0]->_page('settings') }
+
+sub _page {
+    my ( $self, $view ) = @_;
+    my $template = $self->get_template( { file => 'page.tt' } );
+    $template->param(
+        sentinel_view     => $view,
+        sentinel_version  => $VERSION,
+        sentinel_instance => $self->instance_name // '',
+        sentinel_api      => '/api/v1/contrib/sentinel',
+    );
+    $self->output_html( $template->output );
+}
+
+# -------------------------------------------------------------- REST API --
+
+sub api_namespace { 'sentinel' }
+
+sub api_routes {
+    my ($self) = @_;
+    my $controller = 'Com::LightwaveLibrary::Sentinel::Controller#';
+    my $route = sub {
+        my ( $action, $permission, %extra ) = @_;
+        return {
+            'x-mojo-to'            => $controller . $action,
+            operationId            => "sentinel_$action",
+            tags                   => ['sentinel'],
+            produces               => ['application/json'],
+            parameters             => $extra{parameters} // [],
+            responses              => {
+                map { $_ => { description => 'Result', schema => { type => 'object' } } } qw( 200 400 403 500 503 )
+            },
+            'x-koha-authorization' => { permissions => { plugins => $permission } },
+        };
+    };
+    my $body  = { name => 'body', in => 'body', required => JSON::PP::true, schema => { type => 'object' } };
+    my $query = sub { { name => $_[0], in => 'query', required => JSON::PP::false, type => $_[1] // 'string' } };
+
+    return {
+        '/dashboard' => { get => $route->( 'dashboard', 'tool', parameters => [ $query->( 'since', 'integer' ), $query->( 'window', 'integer' ) ] ) },
+        '/bans'      => {
+            post   => $route->( 'add_ban', 'tool', parameters => [$body] ),
+            delete => $route->( 'remove_ban', 'tool', parameters => [ $query->('target') ] ),
+        },
+        '/attack'   => { post => $route->( 'set_attack', 'tool', parameters => [$body] ) },
+        '/settings' => {
+            get => $route->( 'get_settings', 'configure' ),
+            put => $route->( 'put_settings', 'configure', parameters => [$body] ),
+        },
+        '/settings/defaults' => { get  => $route->( 'get_defaults', 'configure' ) },
+        '/setup'             => { get  => $route->( 'get_setup',    'configure' ) },
+        '/setup/deploy'      => { post => $route->( 'deploy',       'configure' ) },
+        '/setup/rollback'    => { post => $route->( 'rollback',     'configure' ) },
+        '/setup/restart'     => { post => $route->( 'restart',      'configure' ) },
+    };
+}
+
+# ------------------------------------------------------- login banner --
+
+# Koha adds this to every staff page; the script only acts on the login
+# page, where it shows a small "protected by Koha Sentinel" badge with the
+# mascot. It appears only while this instance's gatekeeper is running, so it
+# never claims protection that is not there.
+my %BANNER = (
+    en => [ 'This catalog is protected by Koha Sentinel', 'Crawlers are checked and slowed before they reach Koha.' ],
+    es => [ 'Este catálogo está protegido por Koha Sentinel', 'Los rastreadores se comprueban y frenan antes de llegar a Koha.' ],
+    fr => [ 'Ce catalogue est protégé par Koha Sentinel', 'Les robots sont vérifiés et ralentis avant d’atteindre Koha.' ],
+    cy => [ 'Mae’r catalog hwn wedi’i ddiogelu gan Koha Sentinel', 'Mae cropwyr yn cael eu gwirio a’u harafu cyn cyrraedd Koha.' ],
+    gd => [ 'Tha an catalog seo fo dhìon Koha Sentinel', 'Thèid snàigeadairean a dhearbhadh is a mhaillachadh mus ruig iad Koha.' ],
+    ga => [ 'Tá an catalóg seo cosanta ag Koha Sentinel', 'Seiceáiltear agus moilltear crúbóirí sula sroicheann siad Koha.' ],
+);
+
+sub intranet_js {
+    my ($self) = @_;
+    my $instance = $self->instance_name or return '';
+    return '' unless -S "/var/lib/koha/$instance/sentinel/gate.sock";
+    my $svg = '';
+    if ( open my $fh, '<:raw', $self->bundle_path . '/ui/mascot.svg' ) {
+        local $/;
+        $svg = <$fh>;
+        close $fh;
+    }
+    my $img  = $svg ? 'data:image/svg+xml;base64,' . encode_base64( $svg, '' ) : '';
+    my $text = JSON::PP->new->ascii->encode( \%BANNER );
+    return <<"JS";
+<script>
+(function () {
+  if (document.body.id !== "main_auth") return;
+  var T = $text;
+  var lang = (document.documentElement.lang || "en").toLowerCase().split("-")[0];
+  var t = T[lang] || T.en;
+  var box = document.createElement("div");
+  box.className = "koha-sentinel-banner";
+  box.setAttribute("role", "note");
+  box.style.cssText = "display:flex;align-items:center;gap:12px;max-width:380px;margin:18px auto 0;padding:10px 14px;border:1px solid #cfe5dc;border-radius:12px;background:#f3faf7;color:#16352d;font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 1px 3px rgba(20,60,50,.08)";
+  if ("$img") {
+    var pic = document.createElement("img");
+    pic.src = "$img"; pic.alt = ""; pic.width = 34; pic.height = 42;
+    pic.style.cssText = "flex:none";
+    box.appendChild(pic);
+  }
+  var words = document.createElement("div");
+  var a = document.createElement("strong");
+  a.textContent = t[0];
+  a.style.cssText = "display:block;font-size:13.5px";
+  var b = document.createElement("span");
+  b.textContent = t[1];
+  b.style.cssText = "color:#4b6660;font-size:12.5px";
+  words.appendChild(a); words.appendChild(b);
+  var dot = document.createElement("span");
+  dot.setAttribute("aria-hidden", "true");
+  dot.style.cssText = "flex:none;width:9px;height:9px;border-radius:50%;background:#1f9d6b;box-shadow:0 0 0 3px rgba(31,157,107,.18);margin-left:auto";
+  box.appendChild(words); box.appendChild(dot);
+  var place = document.getElementById("login") || document.querySelector("main, #main, .main") || document.body;
+  place.appendChild(box);
+})();
+</script>
+JS
+}
+
+sub static_routes {
+    my ($self) = @_;
+    my $file = sub {
+        my ($type) = @_;
+        return {
+            get => {
+                'x-mojo-to' => 'Static#get',
+                tags        => ['sentinel'],
+                produces    => [$type],
+                responses   => { 200 => { description => 'File', schema => { type => 'file' } } },
+            }
+        };
+    };
+    return {
+        '/ui/sentinel.js'  => $file->('text/javascript'),
+        '/ui/sentinel.css' => $file->('text/css'),
+    };
+}
+
+1;

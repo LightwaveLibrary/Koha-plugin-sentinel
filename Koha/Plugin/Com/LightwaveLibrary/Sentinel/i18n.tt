@@ -1,0 +1,20 @@
+[%#
+  Loads the staff interface strings (Koha Advent 2020 plugin translation
+  method) and hands them to the Svelte app as JSON.
+  default.inc sets T in English; the file for the staff member's language is
+  laid over it key by key: first the base language (es for es-ES), then the
+  exact one (fr-CA over fr). A missing or broken file is skipped, so the page
+  always works and falls back to English. (A CATCH block must not be empty:
+  Template Toolkit then rethrows the error.)
+-%]
+[% USE To %]
+[% PROCESS "$PLUGIN_DIR/i18n/default.inc" %]
+[% sentinel_lang = LANG || 'en' %]
+[% sentinel_base = sentinel_lang.split('-').0 %]
+[% IF sentinel_base != 'en' %]
+    [% TRY %][% PROCESS "$PLUGIN_DIR/i18n/${sentinel_base}.inc" %][% CATCH %][% sentinel_skipped = error.info %][% END %]
+[% END %]
+[% IF sentinel_lang != sentinel_base %]
+    [% TRY %][% PROCESS "$PLUGIN_DIR/i18n/${sentinel_lang}.inc" %][% CATCH %][% sentinel_skipped = error.info %][% END %]
+[% END %]
+<script type="application/json" id="ks-i18n">[% To.json(T) | $raw %]</script>

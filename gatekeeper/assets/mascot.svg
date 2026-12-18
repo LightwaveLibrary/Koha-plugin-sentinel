@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-labelledby="t"><title id="t">The Koha Sentinel, a sly hedgehog with an S emblem on his chest</title>
+<ellipse cx="205" cy="478" rx="92" ry="10" fill="#14211f" opacity=".12"/>
+<path d="M141.4,360.5 L128.0,402.5 L125.8,334.0 L107.1,369.4 L114.4,301.9 L91.3,328.7 L107.7,266.1 L81.5,282.8 L106.1,228.6 L78.4,234.2 L109.7,191.6 L82.0,185.7 L118.3,157.0 L92.2,140.1 L131.5,126.9 L108.4,99.9 L148.3,103.0 L129.7,67.4 L168.0,86.6 L154.8,44.5 L189.4,78.7 L182.4,32.4 L211.3,79.7 L210.8,31.8 L232.5,89.5 Z" fill="#123a33"/>
+<path d="M149.8,343.5 L136.3,367.2 L136.1,314.1 L119.6,330.3 L127.3,279.0 L109.0,286.5 L124.0,241.0 L105.3,239.2 L126.5,202.7 L108.7,191.8 L134.5,167.0 L118.9,147.8 L147.4,136.5 L135.3,110.5 L164.4,113.6 L156.6,82.5 L184.2,99.8 L181.2,66.0 L205.3,96.1 L207.4,62.2 L226.1,102.9 Z" fill="#1d6f5c"/>
+<path d="M170,268 C132,258 104,276 76,262 C90,286 84,300 66,314 C104,320 138,304 176,292 Z" fill="#b97514"/>
+<path d="M172,262 C136,246 112,258 84,240 C94,264 90,280 72,292 C110,300 142,286 178,284 Z" fill="#e9a23b"/>
+<path d="M236,300 C262,304 282,286 286,258" stroke="#123a33" stroke-width="20" stroke-linecap="round" fill="none"/>
+<path d="M222,388 L228,446" stroke="#123a33" stroke-width="20" stroke-linecap="round"/>
+<path d="M210,452 C210,438 228,432 246,436 C264,440 276,452 274,464 C254,470 226,470 210,464 Z" fill="#123a33"/>
+<path d="M214,440 C222,432 240,432 250,438 L246,448 C236,444 224,444 214,450 Z" fill="#b97514"/>
+<path d="M186,390 L180,448" stroke="#1d6f5c" stroke-width="22" stroke-linecap="round"/>
+<path d="M160,456 C160,440 180,434 200,438 C220,442 234,456 232,470 C210,476 178,476 160,470 Z" fill="#14211f"/>
+<path d="M164,444 C174,434 194,434 206,440 L202,452 C190,448 176,448 164,454 Z" fill="#e9a23b"/>
+<path d="M204,262 C240,262 256,296 252,340 C250,376 236,402 206,404 C176,406 160,380 160,344 C160,300 172,262 204,262 Z" fill="#1d6f5c"/>
+<path d="M216,280 C240,282 250,308 246,342 C244,372 232,392 212,394 C194,394 186,372 186,344 C186,310 196,280 216,280 Z" fill="#f7ecd6"/>
+<g transform="translate(219,334) skewY(-4)"><path d="M0,-36 L24,-27 C24,2 15,22 0,31 C-15,22 -24,2 -24,-27 Z" fill="#e9a23b" stroke="#b97514" stroke-width="3.5" stroke-linejoin="round"/><path d="M10,-15 C7,-22 -11,-22 -11,-12 C-11,-2 11,-5 11,6 C11,17 -9,16 -12,9" stroke="#123a33" stroke-width="6.5" stroke-linecap="round" fill="none"/></g>
+<path d="M176,292 C150,304 144,332 158,352" stroke="#123a33" stroke-width="27" stroke-linecap="round" fill="none"/>
+<path d="M176,292 C150,304 144,332 158,352" stroke="#1d6f5c" stroke-width="21" stroke-linecap="round" fill="none"/>
+<path d="M176,292 C150,304 144,332 158,352" stroke="#2a8a73" stroke-width="5" stroke-linecap="round" fill="none" opacity=".5" transform="translate(-6,-2)"/>
+<circle cx="162" cy="356" r="14" fill="#f7ecd6"/>
+<path d="M162,254 C186,276 236,278 262,256 C264,272 256,286 242,290 C218,298 190,296 172,288 C162,282 158,268 162,254 Z" fill="#e9a23b"/>
+<path d="M172,272 C196,286 230,286 252,272" stroke="#b97514" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+<g transform="translate(262,92) rotate(22)"><ellipse rx="15" ry="20" fill="#123a33"/></g>
+<path d="M131.8,211.0 L109.6,225.0 L121.7,184.8 L96.0,191.0 L120.8,156.8 L94.4,154.6 L129.1,130.0 L104.9,119.6 L145.8,107.2 L126.2,89.8 L169.1,90.9 L156.3,68.3 L196.5,82.7 L191.8,57.3 L225.2,83.7 L229.1,58.1 L252.0,93.5 Z" fill="#2a8a73"/>
+<g transform="translate(160,104) rotate(-28)"><ellipse rx="21" ry="26" fill="#1d6f5c"/><ellipse cx="2" cy="4" rx="11" ry="15" fill="#e7a48f"/></g>
+<ellipse cx="212" cy="172" rx="90" ry="82" fill="#1d6f5c"/>
+<path d="M214,122 C236,104 280,112 296,150 C300,162 302,172 306,180 C322,186 334,196 332,208 C330,222 312,228 298,232 C286,252 262,264 236,264 C196,264 166,236 164,196 C162,158 186,128 214,122 Z" fill="#f7ecd6"/>
+<path d="M176,226 C196,256 258,262 292,236 C280,256 258,266 236,266 C208,266 186,250 176,226 Z" fill="#e9d8b8"/>
+<ellipse cx="226" cy="170" rx="24" ry="27" fill="#fff" stroke="#14211f" stroke-width="3"/>
+<circle cx="236" cy="176" r="12" fill="#14211f"/><circle cx="240" cy="171" r="3.6" fill="#fff"/>
+<ellipse cx="278" cy="168" rx="15" ry="23" fill="#fff" stroke="#14211f" stroke-width="3"/>
+<circle cx="284" cy="174" r="9" fill="#14211f"/><circle cx="287" cy="170" r="2.8" fill="#fff"/>
+<path d="M199,168 C201,138 251,138 253,168 C240,154 212,154 199,168 Z" fill="#f7ecd6" stroke="#f7ecd6" stroke-width="5"/>
+<path d="M200,168 C213,154 240,154 252,168" stroke="#14211f" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M261,162 C263,138 293,136 295,158 C286,148 270,150 261,162 Z" fill="#f7ecd6" stroke="#f7ecd6" stroke-width="5"/>
+<path d="M262,162 C270,150 286,148 294,158" stroke="#14211f" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M196,148 C212,138 236,140 254,152" stroke="#123a33" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+<path d="M264,136 C276,122 290,122 300,132" stroke="#123a33" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M318,190 C328,188 338,196 336,206 C334,214 320,214 314,206 C310,200 312,192 318,190 Z" fill="#14211f"/><ellipse cx="324" cy="196" rx="4" ry="2.2" fill="#fff" opacity=".6"/>
+<path d="M238,238 C258,246 284,242 304,228" stroke="#14211f" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M236,230 C232,234 232,240 236,246" stroke="#14211f" stroke-width="4" fill="none" stroke-linecap="round"/>
+<ellipse cx="204" cy="212" rx="12" ry="7" fill="#e7a48f" opacity=".45"/>
+<circle cx="288" cy="256" r="13" fill="#f7ecd6"/>
+<path d="M290,248 C294,242 298,238 304,236" stroke="#f7ecd6" stroke-width="8" stroke-linecap="round" fill="none"/>
+<path d="M278,262 C284,268 294,268 300,260" stroke="#e9d8b8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+</svg>

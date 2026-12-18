@@ -1,0 +1,43 @@
+[% USE raw %]
+[% SET footerjs = 1 %]
+[% PROCESS "$PLUGIN_DIR/i18n/default.inc" %]
+[% INCLUDE 'doc-head-open.inc' %]
+<title>Koha Sentinel &rsaquo; Plugins &rsaquo; Koha</title>
+[% INCLUDE 'doc-head-close.inc' %]
+[%# The dashboard is inlined so it works before Koha has loaded the plugin's API, and whatever MIME type the server would give a static file. %]
+<style>[% INSERT "$PLUGIN_DIR/ui/sentinel.css" %]</style>
+</head>
+
+<body id="plugins_koha_sentinel" class="plugins">
+[% WRAPPER 'header.inc' %]
+    [% INCLUDE 'prefs-admin-search.inc' %]
+[% END %]
+
+[% WRAPPER 'sub-header.inc' %]
+    [% WRAPPER breadcrumbs %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">Plugins</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item bc_active= 1 %]
+            <span>Koha Sentinel</span>
+        [% END %]
+    [% END %]
+[% END %]
+
+<div class="main container-fluid">
+    <div
+        id="koha-sentinel"
+        data-view="[% sentinel_view | html %]"
+        data-api="[% sentinel_api | html %]"
+        data-version="[% sentinel_version | html %]"
+        data-instance="[% sentinel_instance | html %]"
+    >
+        <noscript>[% T.needs_js | html %]</noscript>
+    </div>
+</div>
+[% PROCESS "$PLUGIN_DIR/i18n.tt" %]
+
+[% MACRO jsinclude BLOCK %]
+    <script type="module">[% INSERT "$PLUGIN_DIR/ui/sentinel.js" %]</script>
+[% END %]
+[% INCLUDE 'intranet-bottom.inc' %]

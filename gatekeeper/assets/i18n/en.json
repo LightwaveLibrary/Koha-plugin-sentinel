@@ -1,0 +1,21 @@
+{
+ "_language": "English",
+ "check_title": "Checking your browser",
+ "check_text": "This takes a moment and happens once. It keeps automated crawlers from slowing the catalog down for everyone.",
+ "starting": "Starting…",
+ "working": "Working…",
+ "working_rate": "Working… {rate} checks per second",
+ "done": "Done. Taking you to the catalog…",
+ "noscript": "JavaScript is needed to pass this check. Please turn it on and reload the page, or ask library staff for help.",
+ "protected_by": "Protected by Koha Sentinel",
+ "fail_title": "We could not check your browser",
+ "try_again": "Try again",
+ "fail_cookies": "Your browser is not keeping the cookie that remembers this check. Please allow cookies for this site and try again.",
+ "fail_old": "This browser is too old to pass the check. Please update it or ask library staff for help.",
+ "fail_error": "Something went wrong while checking your browser.",
+ "throttle_title": "Too many requests",
+ "throttle_text": "You are sending requests faster than this catalog allows. Please wait a minute and try again.",
+ "deny_title": "Access denied",
+ "deny_text": "This request was blocked by the library's automated-traffic protection. If you think this is a mistake, please contact library staff.",
+ "api_message": "Open the catalog in a browser first."
+}

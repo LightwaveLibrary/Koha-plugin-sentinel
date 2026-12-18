@@ -1,0 +1,21 @@
+{
+ "_language": "Cymraeg",
+ "check_title": "Yn gwirio eich porwr",
+ "check_text": "Mae hyn yn cymryd eiliad ac yn digwydd unwaith yn unig. Mae'n atal ymlusgwyr awtomatig rhag arafu'r catalog i bawb.",
+ "starting": "Yn dechrau…",
+ "working": "Wrthi'n gwirio…",
+ "working_rate": "Wrthi'n gwirio… {rate} prawf yr eiliad",
+ "done": "Wedi gorffen. Yn mynd â chi i'r catalog…",
+ "noscript": "Mae angen JavaScript i basio'r gwiriad hwn. Trowch ef ymlaen ac ail-lwythwch y dudalen, neu gofynnwch i staff y llyfrgell am help.",
+ "protected_by": "Wedi'i ddiogelu gan Koha Sentinel",
+ "fail_title": "Doedd dim modd gwirio eich porwr",
+ "try_again": "Rhowch gynnig arall arni",
+ "fail_cookies": "Nid yw eich porwr yn cadw'r cwci sy'n cofio'r gwiriad hwn. Caniatewch gwcis ar gyfer y wefan hon a rhowch gynnig arall arni.",
+ "fail_old": "Mae'r porwr hwn yn rhy hen i basio'r gwiriad. Diweddarwch ef neu gofynnwch i staff y llyfrgell am help.",
+ "fail_error": "Aeth rhywbeth o'i le wrth wirio eich porwr.",
+ "throttle_title": "Gormod o geisiadau",
+ "throttle_text": "Rydych yn anfon ceisiadau'n gyflymach nag y mae'r catalog hwn yn ei ganiatáu. Arhoswch funud a rhowch gynnig arall arni.",
+ "deny_title": "Mynediad wedi'i wrthod",
+ "deny_text": "Cafodd y cais hwn ei rwystro gan amddiffyniad traffig awtomataidd y llyfrgell. Os ydych chi'n credu bod hyn yn gamgymeriad, cysylltwch â staff y llyfrgell.",
+ "api_message": "Agorwch y catalog mewn porwr yn gyntaf."
+}

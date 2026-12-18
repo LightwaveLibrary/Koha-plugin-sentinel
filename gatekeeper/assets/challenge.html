@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{t.check_title}} · {{BRAND}}</title>
+<link rel="stylesheet" href="/koha-sentinel/challenge.css?v={{VERSION}}">
+</head>
+<body>
+<main class="card" id="ks" data-challenge="{{CHALLENGE}}" data-bits="{{BITS}}" data-redirect="{{REDIRECT}}" data-version="{{VERSION}}">
+  <img class="mascot" src="/koha-sentinel/mascot.svg?v={{VERSION}}" alt="" width="84" height="105">
+  {{LOGO}}
+  <p class="brand">{{BRAND}}</p>
+  <h1 id="ks-title">{{t.check_title}}</h1>
+  <p id="ks-text">{{t.check_text}}</p>
+  <div class="bar" role="progressbar" aria-labelledby="ks-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ks-bar"><span id="ks-fill"></span></div>
+  <p class="meta" id="ks-meta" aria-live="polite">{{t.starting}}</p>
+  <noscript>
+    <p class="warn">{{t.noscript}}</p>
+  </noscript>
+  <p class="foot">{{t.protected_by}}</p>
+</main>
+<script type="application/json" id="ks-i18n">{{I18N}}</script>
+<script src="/koha-sentinel/challenge.js?v={{VERSION}}" defer></script>
+</body>
+</html>

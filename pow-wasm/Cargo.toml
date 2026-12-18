@@ -1,0 +1,12 @@
+[package]
+name = "sentinel-pow"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Proof-of-work solver for Koha Sentinel challenges (compiled to WebAssembly)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sha2 = { version = "0.11", default-features = false }

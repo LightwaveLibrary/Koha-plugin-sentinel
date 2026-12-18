@@ -1,0 +1,205 @@
+{
+  "instance": "{{INSTANCE}}",
+  "server": {
+    "listen": "unix:/var/lib/koha/{{INSTANCE}}/sentinel/gate.sock",
+    "admin_listen": "unix:/var/lib/koha/{{INSTANCE}}/sentinel/admin.sock",
+    "admin_token_file": "admin.token",
+    "upstream": "unix:/var/run/koha/{{INSTANCE}}/plack.sock",
+    "mode": "monitor"
+  },
+  "client_ip": {
+    "trusted_proxies": [
+      "127.0.0.1/32",
+      "::1/128"
+    ],
+    "cloudflare": true
+  },
+  "challenge": {
+    "difficulty": 16,
+    "attack_difficulty": 19,
+    "cookie_ttl_secs": 604800,
+    "bind": "subnet",
+    "secret_file": "secret.key",
+    "brand": "Library catalog"
+  },
+  "policy": {
+    "challenge_threshold": 10,
+    "deny_threshold": 30,
+    "allow_cidrs": [],
+    "deny_cidrs": []
+  },
+  "adaptive": {
+    "enabled": true,
+    "hot_rps_threshold": 25,
+    "hold_secs": 600
+  },
+  "events": {
+    "capacity": 5000,
+    "allow_sample": 20
+  },
+  "rate_limits": [
+    {
+      "name": "everything",
+      "requests": 300,
+      "per_secs": 60,
+      "burst": 150,
+      "key": "ip",
+      "on_exceed": "block",
+      "verified_multiplier": 2
+    },
+    {
+      "name": "api",
+      "requests": 180,
+      "per_secs": 60,
+      "burst": 90,
+      "key": "ip",
+      "on_exceed": "block",
+      "verified_multiplier": 2
+    },
+    {
+      "name": "search",
+      "requests": 20,
+      "per_secs": 60,
+      "burst": 10,
+      "key": "ip",
+      "on_exceed": "challenge",
+      "verified_multiplier": 3
+    },
+    {
+      "name": "search-subnet",
+      "requests": 120,
+      "per_secs": 60,
+      "burst": 60,
+      "key": "subnet",
+      "on_exceed": "challenge",
+      "verified_multiplier": 3
+    },
+    {
+      "name": "catalog",
+      "requests": 90,
+      "per_secs": 60,
+      "burst": 45,
+      "key": "ip",
+      "on_exceed": "challenge",
+      "verified_multiplier": 3
+    }
+  ],
+  "rules": [
+    {
+      "name": "overall-rate",
+      "description": "Caps how fast any single address may hit the catalog.",
+      "action": "limit",
+      "limit": "everything"
+    },
+    {
+      "name": "ai-crawlers",
+      "description": "Blocks AI training and data-harvesting crawlers that announce themselves.",
+      "action": "deny",
+      "user_agent_regex": "(?i)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-Web|anthropic-ai|CCBot|Bytespider|Amazonbot|PerplexityBot|meta-externalagent|meta-externalfetcher|FacebookBot|Diffbot|ImagesiftBot|omgili|Timpibot|cohere-ai|AI2Bot|YouBot|Google-Extended|Applebot-Extended|PetalBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|DataForSeoBot|BLEXBot|Barkrowler|SeekportBot|serpstatbot|zoominfobot)"
+    },
+    {
+      "name": "verified-search-engines",
+      "description": "Lets genuine Google, Bing and Apple crawlers read record pages. Their identity is confirmed by DNS, so impostors do not qualify.",
+      "action": "allow",
+      "user_agent_regex": "(?i)(Googlebot|bingbot|Applebot)",
+      "path_regex": "^/$|^/index\\.html$|^/cgi-bin/koha/(opac-main|opac-detail|opac-ISBDdetail|opac-MARCdetail)\\.pl$",
+      "verify_dns_suffixes": [
+        "googlebot.com",
+        "google.com",
+        "search.msn.com",
+        "applebot.apple.com"
+      ]
+    },
+    {
+      "name": "api-rate",
+      "description": "Caps how fast one address may call the OPAC's background API.",
+      "action": "limit",
+      "limit": "api",
+      "path_prefix": [
+        "/api/"
+      ]
+    },
+    {
+      "name": "api",
+      "description": "The OPAC's own background API calls are never challenged (they cannot show a challenge page).",
+      "action": "allow",
+      "path_prefix": [
+        "/api/"
+      ]
+    },
+    {
+      "name": "no-user-agent",
+      "description": "Requests that do not say what browser they are look automated.",
+      "action": "weigh",
+      "weight": 15,
+      "user_agent_missing": true
+    },
+    {
+      "name": "scripted-clients",
+      "description": "Command-line tools and scraping libraries.",
+      "action": "weigh",
+      "weight": 15,
+      "user_agent_regex": "(?i)^(curl|wget|python|go-http-client|java|libwww|scrapy|okhttp|node|axios|httpx|aiohttp|ruby|php|perl|httpclient|apache-httpclient|guzzle|colly|headlesschrome)|HeadlessChrome|PhantomJS"
+    },
+    {
+      "name": "facet-explosion",
+      "description": "Searches stacking four or more filters are typical of crawlers walking every facet combination.",
+      "action": "weigh",
+      "weight": 10,
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/opac-search\\.pl$",
+      "query_param_min": {
+        "name": "limit",
+        "min": 4
+      }
+    },
+    {
+      "name": "deep-paging",
+      "description": "Paging thousands of results deep is typical of crawlers, not readers.",
+      "action": "weigh",
+      "weight": 10,
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/opac-search\\.pl$",
+      "query_regex": "(^|&)offset=\\d{4,}"
+    },
+    {
+      "name": "search-rate",
+      "description": "Per-address search rate. Going over triggers the browser check.",
+      "action": "limit",
+      "limit": "search",
+      "hot": true,
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/opac-search\\.pl$"
+    },
+    {
+      "name": "search-rate-subnet",
+      "description": "Search rate shared by a whole network block, which catches crawlers that rotate addresses.",
+      "action": "limit",
+      "limit": "search-subnet",
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/opac-search\\.pl$"
+    },
+    {
+      "name": "catalog-rate",
+      "description": "Per-address rate for record pages, lists and exports.",
+      "action": "limit",
+      "limit": "catalog",
+      "hot": true,
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$"
+    },
+    {
+      "name": "under-attack",
+      "description": "While under-attack mode is on, every catalog page needs a passed browser check.",
+      "action": "challenge",
+      "only_under_attack": true,
+      "path_prefix": [
+        "/cgi-bin/koha/",
+        "/search",
+        "/opac-search.pl",
+        "/index.html"
+      ]
+    },
+    {
+      "name": "catalog-check",
+      "description": "Searches and record pages need a one-time browser check. Readers pass it once and are remembered.",
+      "action": "challenge",
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$"
+    }
+  ]
+}

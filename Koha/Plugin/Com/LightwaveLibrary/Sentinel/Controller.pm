@@ -1,0 +1,163 @@
+package Koha::Plugin::Com::LightwaveLibrary::Sentinel::Controller;
+
+# REST endpoints behind the Sentinel pages. Each one is a thin, permission
+# checked bridge between the staff interface and this instance's gatekeeper.
+
+use Modern::Perl;
+
+use Mojo::Base 'Mojolicious::Controller';
+
+use Try::Tiny;
+
+use Koha::Plugin::Com::LightwaveLibrary::Sentinel;
+
+sub _plugin { Koha::Plugin::Com::LightwaveLibrary::Sentinel->new }
+
+sub _fail {
+    my ( $c, $status, $message ) = @_;
+    $message =~ s/\s+\z//;
+    return $c->render( status => $status, openapi => { error => $message } );
+}
+
+# Runs $code->($plugin, $gatekeeper); anything it dies with becomes a
+# readable error for the page instead of a stack trace.
+sub _with {
+    my ( $c, $code ) = @_;
+    return try {
+        my $plugin = _plugin();
+        $code->( $plugin, $plugin->gatekeeper );
+    } catch {
+        _fail( $c, 500, "$_" );
+    };
+}
+
+sub _relay {
+    my ( $c, $res ) = @_;
+    return $c->render( status => 200, openapi => $res->{json} // {} ) if $res->{ok};
+    return _fail( $c, 503, 'The gatekeeper is not running.' ) unless $res->{status};
+    return _fail( $c, $res->{status} == 400 ? 400 : 500, $res->{json}{error} // 'The gatekeeper refused the request.' );
+}
+
+sub dashboard {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $since  = ( $c->param('since')  // 0 )   =~ /\A(\d+)\z/ ? $1 : 0;
+        my $window = ( $c->param('window') // 300 ) =~ /\A(\d+)\z/ ? $1 : 300;
+        my $res    = $gk->admin( 'GET', "/api/v1/dashboard?since=$since&window=$window&limit=300&top=15" );
+        return $c->render( status => 200, openapi => { running => 0 } ) unless $res->{ok};
+        return $c->render( status => 200, openapi => { running => 1, %{ $res->{json} // {} } } );
+    } );
+}
+
+sub add_ban {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $body = $c->req->json // {};
+        my $payload = {
+            target   => "" . ( $body->{target} // '' ),
+            ttl_secs => int( $body->{ttl_secs} // 0 ),
+            reason   => "" . ( $body->{reason} // 'Blocked from the dashboard' ),
+        };
+        return _relay( $c, $gk->admin( 'POST', '/api/v1/bans', Mojo::JSON::encode_json($payload) ) );
+    } );
+}
+
+sub remove_ban {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $target = $c->param('target') // '';
+        return _fail( $c, 400, 'That is not an IP address or network.' ) unless $target =~ m{\A[0-9A-Fa-f:.]+(?:/\d{1,3})?\z};
+        ( my $escaped = $target ) =~ s{([^A-Za-z0-9.])}{sprintf '%%%02X', ord $1}ge;
+        return _relay( $c, $gk->admin( 'DELETE', "/api/v1/bans?target=$escaped" ) );
+    } );
+}
+
+sub set_attack {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $body = $c->req->json // {};
+        my $payload = { on => $body->{on} ? Mojo::JSON->true : Mojo::JSON->false, secs => int( $body->{secs} // 0 ) };
+        return _relay( $c, $gk->admin( 'POST', '/api/v1/attack', Mojo::JSON::encode_json($payload) ) );
+    } );
+}
+
+sub get_settings {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => { settings => $plugin->settings } );
+    } );
+}
+
+sub get_defaults {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => { settings => $gk->default_config } );
+    } );
+}
+
+sub put_settings {
+    my $c = shift->openapi->valid_input or return;
+    my $settings = $c->req->json;
+    return _fail( $c, 400, 'Settings must be sent as a JSON object.' ) unless ref $settings eq 'HASH';
+    return try {
+        my $plugin = _plugin();
+        my $result = $plugin->save_settings($settings);
+        $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+    } catch {
+        # Invalid settings are the administrator's to fix: say why.
+        _fail( $c, 400, "$_" );
+    };
+}
+
+sub get_setup {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render(
+            status  => 200,
+            openapi => {
+                status           => $gk->status,
+                plugin_version   => $Koha::Plugin::Com::LightwaveLibrary::Sentinel::VERSION,
+                setup_commands   => $gk->setup_commands,
+                removal_commands => $gk->removal_commands,
+                emergency_commands => $gk->emergency_commands,
+            }
+        );
+    } );
+}
+
+sub deploy {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $result = $plugin->deploy_gatekeeper;
+        return $c->render( status => 200, openapi => { ok => 1, %$result, status => $gk->status } );
+    } );
+}
+
+sub rollback {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $version = $gk->rollback;
+        my $restarted = $gk->is_running ? $gk->request_restart : 0;
+        return $c->render( status => 200, openapi => { ok => 1, version => $version, restarted => $restarted } );
+    } );
+}
+
+sub restart {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return _fail( $c, 503, 'The gatekeeper is not running, so there is nothing to restart.' ) unless $gk->is_running;
+        return $c->render( status => 200, openapi => { ok => $gk->request_restart } );
+    } );
+}
+
+1;

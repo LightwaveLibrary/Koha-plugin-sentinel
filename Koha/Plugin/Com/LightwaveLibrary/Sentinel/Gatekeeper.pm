@@ -1,0 +1,496 @@
+package Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
+
+# Everything the plugin does with the gatekeeper service of ONE Koha
+# instance: install the bundled binary, write its settings, talk to its
+# private admin socket, and produce the few root commands an administrator
+# has to paste once.
+#
+# This module has no Koha dependencies so it can be tested on its own.
+
+use strict;
+use warnings;
+
+use Cwd            qw( abs_path );
+use File::Basename qw( dirname );
+use File::Copy     qw( copy );
+use File::Path     qw( make_path );
+use IO::Socket::UNIX;
+use JSON::PP ();
+use POSIX    ();
+
+my $JSON = JSON::PP->new->utf8->canonical;
+
+sub new {
+    my ( $class, %args ) = @_;
+    my $instance = $args{instance} // '';
+    die "Invalid Koha instance name\n" unless $instance =~ /\A[A-Za-z0-9][A-Za-z0-9_-]*\z/;
+    my $self = bless {
+        instance   => $instance,
+        state_dir  => $args{state_dir}  // "/var/lib/koha/$instance/sentinel",
+        plack_sock => $args{plack_sock} // "/var/run/koha/$instance/plack.sock",
+        bundle_dir => $args{bundle_dir},    # plugin folder holding bin/<arch>/koha-sentinel
+        unix_user  => $args{unix_user} // "$instance-koha",
+        sites_dir  => $args{sites_dir},
+    }, $class;
+    return $self;
+}
+
+sub instance    { $_[0]{instance} }
+sub state_dir   { $_[0]{state_dir} }
+sub config_path { "$_[0]{state_dir}/sentinel.json" }
+sub gate_sock   { "$_[0]{state_dir}/gate.sock" }
+sub admin_sock  { "$_[0]{state_dir}/admin.sock" }
+sub token_path  { "$_[0]{state_dir}/admin.token" }
+sub current_bin { "$_[0]{state_dir}/bin/current" }
+
+# ---------------------------------------------------------------- binary --
+
+sub arch {
+    my $m = ( POSIX::uname() )[4] // '';
+    return 'x86_64'  if $m =~ /\A(x86_64|amd64)\z/;
+    return 'aarch64' if $m =~ /\A(aarch64|arm64)\z/;
+    return undef;
+}
+
+sub bundled_bin {
+    my ($self) = @_;
+    my $arch = arch() or return undef;
+    return undef unless $self->{bundle_dir};
+    my $path = "$self->{bundle_dir}/bin/$arch/koha-sentinel";
+    return -f $path ? $path : undef;
+}
+
+# Runs a command and returns (exit code, output). Written for life inside a
+# Plack worker: STDOUT there may be tied or in memory and SIGCHLD may be
+# ignored, so the child gets real file descriptors (output to a temp file)
+# and the parent reaps it itself with SIGCHLD restored.
+sub _run {
+    my ( $self, @cmd ) = @_;
+    make_path( $self->{state_dir} ) unless -d $self->{state_dir};
+    my $capture = "$self->{state_dir}/.run.$$." . int( rand(1e9) );
+    local $SIG{CHLD} = 'DEFAULT';
+    my $pid = fork;
+    return ( 255, "cannot start $cmd[0]: $!" ) unless defined $pid;
+    if ( !$pid ) {
+        my $fd = POSIX::open( $capture, POSIX::O_WRONLY() | POSIX::O_CREAT() | POSIX::O_TRUNC(), 0600 );
+        my $null = POSIX::open( '/dev/null', POSIX::O_RDONLY() );
+        if ( defined $fd ) {
+            POSIX::dup2( $null, 0 ) if defined $null;
+            POSIX::dup2( $fd, 1 );
+            POSIX::dup2( $fd, 2 );
+        }
+        { no warnings 'exec'; exec {$cmd[0]} @cmd };
+        my $msg = "cannot run $cmd[0]: $!\n";
+        POSIX::write( 2, $msg, length $msg );
+        POSIX::_exit(127);
+    }
+    my $rc = waitpid( $pid, 0 ) == $pid ? ( $? & 127 ? 128 + ( $? & 127 ) : $? >> 8 ) : 255;
+    my $out = $self->_read_file($capture) // '';
+    unlink $capture;
+    return ( $rc, $out );
+}
+
+sub _version_of {
+    my ( $self, $bin ) = @_;
+    return undef unless $bin && -x $bin;
+    my ( $rc, $out ) = $self->_run( $bin, '--version' );
+    return ( $rc == 0 && $out =~ /(\d+\.\d+\.\d+\S*)/ ) ? $1 : undef;
+}
+
+sub installed_version { $_[0]->_version_of( $_[0]->current_bin ) }
+
+# The bundled file may have lost its execute bit when the .kpz was unpacked,
+# so ask a private executable copy for its version.
+sub bundled_version {
+    my ($self) = @_;
+    my $src = $self->bundled_bin or return undef;
+    return $self->_version_of($src) if -x $src;
+    my $tmp = "$self->{state_dir}/bin/.probe.$$";
+    make_path( dirname($tmp) );
+    copy( $src, $tmp ) or return undef;
+    chmod 0755, $tmp;
+    my $v = $self->_version_of($tmp);
+    unlink $tmp;
+    return $v;
+}
+
+# Copies the bundled binary into the state folder and points bin/current at
+# it. The switch is an atomic rename, so a running service is never left
+# without a binary; older versions stay for rollback.
+sub install_binary {
+    my ($self) = @_;
+    my $src = $self->bundled_bin
+        or die "This plugin package has no gatekeeper for this server's CPU (" . ( ( POSIX::uname() )[4] // '?' ) . ").\n";
+    my $bin_dir = "$self->{state_dir}/bin";
+    make_path( $bin_dir, { mode => 0750 } );
+    chmod 0750, $self->{state_dir};
+
+    my $staging = "$bin_dir/.incoming.$$";
+    copy( $src, $staging ) or die "Could not copy the gatekeeper into $bin_dir: $!\n";
+    chmod 0755, $staging;
+    my $version = $self->_version_of($staging);
+    if ( !$version ) {
+        unlink $staging;
+        die "The gatekeeper would not start on this server. If $self->{state_dir} is on a 'noexec' filesystem, it has to be moved.\n";
+    }
+    my $target = "$bin_dir/koha-sentinel-$version";
+    rename( $staging, $target ) or die "Could not place $target: $!\n";
+
+    my $previous = readlink( $self->current_bin );
+    my $link     = "$bin_dir/.current.$$";
+    unlink $link;
+    symlink( "koha-sentinel-$version", $link ) or die "Could not create link in $bin_dir: $!\n";
+    rename( $link, $self->current_bin ) or die "Could not switch to version $version: $!\n";
+
+    if ( $previous && $previous ne "koha-sentinel-$version" ) {
+        $self->_write_file( "$bin_dir/previous", "$previous\n" );
+    }
+    $self->_prune_old_binaries;
+    return $version;
+}
+
+sub previous_version {
+    my ($self) = @_;
+    my $name = $self->_read_file("$self->{state_dir}/bin/previous") // return undef;
+    chomp $name;
+    return ( $name =~ /\Akoha-sentinel-(\d[\w.+-]*)\z/ && -x "$self->{state_dir}/bin/$name" ) ? $1 : undef;
+}
+
+sub rollback {
+    my ($self) = @_;
+    my $version = $self->previous_version or die "There is no earlier version to go back to.\n";
+    my $bin_dir = "$self->{state_dir}/bin";
+    my $now     = readlink( $self->current_bin );
+    my $link    = "$bin_dir/.current.$$";
+    unlink $link;
+    symlink( "koha-sentinel-$version", $link ) or die "Could not create link: $!\n";
+    rename( $link, $self->current_bin ) or die "Could not switch back: $!\n";
+    $self->_write_file( "$bin_dir/previous", "$now\n" ) if $now;
+    return $version;
+}
+
+sub _prune_old_binaries {
+    my ($self) = @_;
+    my $bin_dir = "$self->{state_dir}/bin";
+    my %keep    = map { $_ => 1 } grep { defined } readlink( $self->current_bin ),
+        map { chomp( my $n = $_ ); $n } grep { defined } $self->_read_file("$bin_dir/previous");
+    opendir( my $dh, $bin_dir ) or return;
+    for my $name ( readdir $dh ) {
+        next unless $name =~ /\Akoha-sentinel-\d/;
+        unlink "$bin_dir/$name" unless $keep{$name};
+    }
+    closedir $dh;
+}
+
+# ---------------------------------------------------------------- config --
+
+# The plugin owns where things live; the administrator's settings never
+# decide socket paths or which Koha instance is protected.
+sub _force_server_section {
+    my ( $self, $config ) = @_;
+    $config->{instance} = $self->{instance};
+    $config->{server} //= {};
+    my $s = $config->{server};
+    $s->{listen}           = 'unix:' . $self->gate_sock;
+    $s->{admin_listen}     = 'unix:' . $self->admin_sock;
+    $s->{admin_token_file} = 'admin.token';
+    $s->{upstream}         = 'unix:' . $self->{plack_sock};
+    $s->{socket_mode}      = '0660';
+    $s->{mode} //= 'monitor';
+    $config->{challenge} //= {};
+    $config->{challenge}{secret_file} = 'secret.key';
+    delete $config->{routes};
+    return $config;
+}
+
+sub default_config {
+    my ($self) = @_;
+    my ( $rc, $out ) = $self->_run( $self->current_bin, 'default-config', '--instance', $self->{instance} );
+    die "Could not read the recommended settings from the gatekeeper: $out\n" unless $rc == 0;
+    return $self->_force_server_section( $JSON->decode($out) );
+}
+
+# Returns undef when the settings are valid, otherwise the reason.
+sub validate_config {
+    my ( $self, $config ) = @_;
+    my $tmp = "$self->{state_dir}/.check.$$.json";
+    $self->_write_file( $tmp, $JSON->encode( $self->_force_server_section($config) ) );
+    my ( $rc, $out ) = $self->_run( $self->current_bin, 'check', '--config', $tmp );
+    unlink $tmp;
+    return undef if $rc == 0;
+    $out =~ s/\A\s*error:\s*//;
+    $out =~ s/\s+\z//;
+    return $out || 'The gatekeeper rejected these settings.';
+}
+
+# Validates, then hands the settings to the running service (which writes
+# them and switches over at once). If the service is not running yet, the
+# file is written directly so it is picked up at first start.
+sub apply_config {
+    my ( $self, $config ) = @_;
+    $self->_force_server_section($config);
+    if ( my $problem = $self->validate_config($config) ) {
+        die "$problem\n";
+    }
+    my $body = $JSON->encode($config);
+    if ( $self->is_running ) {
+        my $res = $self->admin( 'PUT', '/api/v1/config', $body );
+        return { live => 1 } if $res->{ok};
+        die( ( $res->{json}{error} // $res->{error} // 'The gatekeeper did not accept the settings.' ) . "\n" );
+    }
+    make_path( $self->{state_dir}, { mode => 0750 } );
+    my $tmp = $self->config_path . ".tmp.$$";
+    $self->_write_file( $tmp, $body );
+    rename( $tmp, $self->config_path ) or die "Could not write " . $self->config_path . ": $!\n";
+    return { live => 0 };
+}
+
+sub has_config { -f $_[0]->config_path ? 1 : 0 }
+
+# ----------------------------------------------------------- admin socket --
+
+sub is_running {
+    my ($self) = @_;
+    my $res = $self->admin( 'GET', '/healthz', undef, 2 );
+    return $res->{ok} ? 1 : 0;
+}
+
+# Minimal HTTP/1.1 client over the unix socket. Returns
+# { ok, status, json, body, error }.
+sub admin {
+    my ( $self, $method, $path, $body, $timeout ) = @_;
+    $timeout //= 5;
+    my $res = eval {
+        my $sock = IO::Socket::UNIX->new( Peer => $self->admin_sock, Type => IO::Socket::UNIX::SOCK_STREAM() )
+            or die "not running\n";
+        my $token = $self->_read_file( $self->token_path ) // '';
+        $token =~ s/\s+//g;
+        my $req = "$method $path HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer $token\r\n";
+        if ( defined $body ) {
+            $req .= "Content-Type: application/json\r\nContent-Length: " . length($body) . "\r\n";
+        }
+        $req .= "\r\n" . ( $body // '' );
+
+        local $SIG{ALRM} = sub { die "timed out\n" };
+        alarm $timeout;
+        print {$sock} $req or die "write failed: $!\n";
+        my $raw = '';
+        while ( sysread( $sock, my $chunk, 65536 ) ) { $raw .= $chunk }
+        alarm 0;
+        close $sock;
+
+        my ( $head, $payload ) = split /\r\n\r\n/, $raw, 2;
+        die "empty answer\n" unless defined $head && $head =~ m{\AHTTP/1\.[01] (\d{3})};
+        my $status = $1;
+        $payload //= '';
+        $payload = _dechunk($payload) if $head =~ /^transfer-encoding:\s*chunked/mi;
+        my $json = eval { $JSON->decode($payload) };
+        { ok => ( $status >= 200 && $status < 300 ) ? 1 : 0, status => $status + 0, body => $payload, json => $json };
+    };
+    alarm 0;
+    return $res if $res;
+    ( my $err = $@ || 'unknown error' ) =~ s/\s+\z//;
+    return { ok => 0, status => 0, error => $err };
+}
+
+sub _dechunk {
+    my ($data) = @_;
+    my $out = '';
+    while ( $data =~ s/\A([0-9a-fA-F]+)[^\r\n]*\r\n// ) {
+        my $len = hex $1;
+        last if $len == 0;
+        $out .= substr( $data, 0, $len, '' );
+        $data =~ s/\A\r\n//;
+    }
+    return $out;
+}
+
+sub request_restart {
+    my ($self) = @_;
+    return $self->admin( 'POST', '/api/v1/restart', '{}' )->{ok} ? 1 : 0;
+}
+
+# ----------------------------------------------------------------- status --
+
+sub apache_site_file { "/etc/apache2/sites-enabled/$_[0]{instance}.conf" }
+sub apache_snippet   { "/etc/koha/sites/$_[0]{instance}/koha-sentinel-opac.conf" }
+
+# 1 = traffic is routed through the gatekeeper, 0 = it is not,
+# undef = this account is not allowed to read Apache's files.
+sub apache_enabled {
+    my ($self) = @_;
+    my $site = $self->_read_file( $self->{apache_site_file} // $self->apache_site_file );
+    return undef unless defined $site;
+    return $site =~ /^\s*Include\s+\S*koha-sentinel-opac\.conf/m ? 1 : 0;
+}
+
+sub instance_listed {
+    my ($self) = @_;
+    my $sites = $self->{sites_dir} // '/etc/koha/sites';
+    return undef unless -d $sites;
+    return -e "$sites/$self->{instance}/koha-conf.xml" ? 1 : 0;
+}
+
+sub status {
+    my ($self) = @_;
+    my $running = $self->is_running;
+    my $live    = $running ? $self->admin( 'GET', '/api/v1/status' ) : undef;
+    return {
+        instance          => $self->{instance},
+        # koha-list lists an instance when /etc/koha/sites/<name>/koha-conf.xml exists.
+        instance_listed   => $self->instance_listed,
+        state_dir         => $self->{state_dir},
+        arch              => arch(),
+        bundled_version   => $self->bundled_version,
+        installed_version => $self->installed_version,
+        previous_version  => $self->previous_version,
+        running_version   => $live && $live->{json} ? $live->{json}{version} : undef,
+        has_config        => $self->has_config,
+        running           => $running,
+        plack_socket      => ( -S $self->{plack_sock} ? 1 : 0 ),
+        apache_enabled    => $self->apache_enabled,
+        live              => $live ? $live->{json} : undef,
+    };
+}
+
+# ---------------------------------------------------------- root commands --
+
+sub systemd_unit {
+    my ($self) = @_;
+    return <<'UNIT';
+[Unit]
+Description=Koha Sentinel gatekeeper for Koha instance %i
+After=network.target
+Before=apache2.service
+
+[Service]
+Type=simple
+User=%i-koha
+Group=%i-koha
+WorkingDirectory=/var/lib/koha/%i/sentinel
+ExecStart=/var/lib/koha/%i/sentinel/bin/current run --config /var/lib/koha/%i/sentinel/sentinel.json
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=1
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/koha/%i/sentinel
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+}
+
+sub apache_config {
+    my ($self) = @_;
+    my $i      = $self->{instance};
+    my $target = "unix:" . $self->gate_sock . "|http://localhost";
+    my $conf   = "# Koha Sentinel: OPAC traffic for the Koha instance \"$i\" goes through its gatekeeper.\n"
+        . "# Written by the Koha Sentinel plugin's setup commands. Other instances are not affected.\n"
+        . "<IfModule mod_proxy_http.c>\n"
+        . "    ProxyPreserveHost On\n"
+        . "    RequestHeader set X-FORWARDED-PROTO \"https\" env=HTTPS\n";
+    for my $path (qw( /koha-sentinel/ /cgi-bin/koha /index.html /search /opac-search.pl /api )) {
+        $conf .= "    ProxyPass $path \"$target$path\" retry=0\n";
+    }
+    return $conf . "</IfModule>\n";
+}
+
+sub setup_commands {
+    my ($self) = @_;
+    my $i      = $self->{instance};
+    my $unit   = $self->systemd_unit;
+    my $apache = $self->apache_config;
+    return <<"SH";
+sudo bash <<'KOHA_SENTINEL_SETUP'
+set -euo pipefail
+SITE="/etc/apache2/sites-available/$i.conf"
+SNIPPET="/etc/koha/sites/$i/koha-sentinel-opac.conf"
+
+test -x "/var/lib/koha/$i/sentinel/bin/current" || { echo "Install the gatekeeper from the plugin first."; exit 1; }
+grep -Eq '^[[:space:]]*Include /etc/koha/apache-shared-opac-plack.conf' "\$SITE" || { echo "Plack is not enabled for $i. Run: koha-plack --enable $i && koha-plack --start $i"; exit 1; }
+
+# 1. The service (one shared unit file; only this instance is started)
+cat > /etc/systemd/system/koha-sentinel\@.service <<'UNIT'
+${unit}UNIT
+systemctl daemon-reload
+systemctl enable --now "koha-sentinel\@$i"
+
+# 2. Apache: route this instance's OPAC through the gatekeeper
+a2enmod -q proxy proxy_http headers rewrite
+cat > "\$SNIPPET" <<'CONF'
+${apache}CONF
+if ! grep -q 'koha-sentinel-opac.conf' "\$SITE"; then
+  cp -p "\$SITE" "\$SITE.before-sentinel"
+  sed -i "0,\\|^[[:space:]]*Include /etc/koha/apache-shared-opac-plack.conf|s||   Include \$SNIPPET\\n&|" "\$SITE"
+fi
+if apachectl configtest; then
+  systemctl reload apache2
+  echo "Koha Sentinel is active for $i."
+else
+  cp -p "\$SITE.before-sentinel" "\$SITE"
+  echo "Apache rejected the change, so it was undone. Nothing was reloaded."
+  exit 1
+fi
+KOHA_SENTINEL_SETUP
+SH
+}
+
+# Break-glass, for when the OPAC is unreachable because of Sentinel's own
+# settings. Level 1 keeps everything installed but lets every request
+# through; level 2 takes the gatekeeper out of Apache entirely.
+sub emergency_commands {
+    my ($self) = @_;
+    my $i = $self->{instance};
+    return <<"SH";
+# Level 1: switch protection OFF (everything passes through, manual blocks cleared)
+sudo -u $i-koha /var/lib/koha/$i/sentinel/bin/current emergency-off --config /var/lib/koha/$i/sentinel/sentinel.json
+
+# Level 2: only if the OPAC is still unreachable. Takes Sentinel out of Apache completely.
+sudo sed -i '/koha-sentinel-opac\\.conf/d' /etc/apache2/sites-available/$i.conf && sudo apachectl configtest && sudo systemctl reload apache2
+SH
+}
+
+sub removal_commands {
+    my ($self) = @_;
+    my $i = $self->{instance};
+    return <<"SH";
+sudo bash <<'KOHA_SENTINEL_REMOVE'
+set -euo pipefail
+SITE="/etc/apache2/sites-available/$i.conf"
+sed -i '/koha-sentinel-opac\\.conf/d' "\$SITE"
+rm -f "/etc/koha/sites/$i/koha-sentinel-opac.conf"
+apachectl configtest && systemctl reload apache2
+systemctl disable --now "koha-sentinel\@$i" || true
+echo "Koha Sentinel is no longer in front of $i. Its files in /var/lib/koha/$i/sentinel were left in place."
+KOHA_SENTINEL_REMOVE
+SH
+}
+
+# ---------------------------------------------------------------- helpers --
+
+sub _read_file {
+    my ( $self, $path ) = @_;
+    open( my $fh, '<', $path ) or return undef;
+    local $/;
+    my $text = <$fh>;
+    close $fh;
+    return $text;
+}
+
+sub _write_file {
+    my ( $self, $path, $text ) = @_;
+    make_path( dirname($path) );
+    open( my $fh, '>', $path ) or die "Could not write $path: $!\n";
+    print {$fh} $text;
+    close $fh or die "Could not write $path: $!\n";
+    return 1;
+}
+
+1;
