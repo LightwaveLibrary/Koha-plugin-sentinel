@@ -59,8 +59,15 @@
     for (const p of data?.stats?.series ?? []) {
       r.reached += p.allow + p.pass; r.checks += p.challenge; r.solved += p.solved; r.blocked += p.deny; r.slowed += p.throttle;
     }
+    r.stopped = Math.max(0, r.checks - r.solved) + r.blocked + r.slowed;
     return r;
   });
+  const stoppedTotal = $derived(Math.max(0, (totals?.challenge ?? 0) - (totals?.solved ?? 0)) + (totals?.deny ?? 0) + (totals?.throttle ?? 0));
+  const reached = $derived(data?.stats?.reached ?? []);
+  const reachedSum = $derived(reached.reduce((a, r) => a + r.count, 0));
+  const WHY = { pass: "reach_pass", default: "reach_default", "allow-list": "reach_allow_list", api: "reach_api", "verified-search-engines": "reach_verified", monitor: "reach_monitor" };
+  const whyLabel = (w) => (WHY[w] ? T(WHY[w]) : w);
+  const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
   const shown = $derived(events.filter(FILTERS.find((f) => f.id === filter).match).slice(0, 120));
   const monitor = $derived(data?.status?.mode === "monitor");
   const off = $derived(data?.status?.mode === "off");
@@ -119,6 +126,11 @@
   {/if}
 
   <section class="tiles" aria-label={T("tiles_label")}>
+    <div class="tile stopped">
+      <span class="k">{monitor ? T("tile_stopped_m") : T("tile_stopped")} <Help text={T("stopped_help")} /></span>
+      <span class="v">{compact(recent.stopped)}</span>
+      <span class="s">{T("since_start", { count: compact(stoppedTotal) })}</span>
+    </div>
     <div class="tile">
       <span class="k">{T("tile_reached")}</span>
       <span class="v">{compact(recent.reached)}</span>
@@ -130,12 +142,12 @@
       <span class="s">{T("checks_sub", { passed: compact(recent.solved), count: compact(totals?.challenge) })}</span>
     </div>
     <div class="tile">
-      <span class="k">{T("tile_blocked")}</span>
+      <span class="k">{T("tile_blocked")} <Help text={T("blocked_help")} /></span>
       <span class="v">{compact(recent.blocked)}</span>
       <span class="s">{T("since_start", { count: compact(totals?.deny) })}</span>
     </div>
     <div class="tile">
-      <span class="k">{T("tile_slowed")}</span>
+      <span class="k">{T("tile_slowed")} <Help text={T("slowed_help")} /></span>
       <span class="v">{compact(recent.slowed)}</span>
       <span class="s">{T("since_start", { count: compact(totals?.throttle) })}</span>
     </div>
@@ -158,6 +170,26 @@
   <div class="ks-card">
     <div class="ks-card-head"><h2>{T("chart_title")}</h2></div>
     <Chart series={data.stats.series} />
+  </div>
+
+  <div class="ks-card" style="margin-bottom:16px">
+    <div class="ks-card-head"><h2>{T("reached_title")} <Help text={T("reached_help")} /></h2></div>
+    {#if reached.length === 0}
+      <div class="ks-empty">{T("reached_empty")}</div>
+    {:else}
+      <table class="ks-table reached">
+        <tbody>
+          {#each reached as r (r.why + r.page)}
+            <tr>
+              <td>{whyLabel(r.why)}</td>
+              <td class="ua">{pageLabel(r.page)}</td>
+              <td class="bar"><span style="width:{Math.max(2, Math.round((r.count / reachedSum) * 100))}%"></span></td>
+              <td class="r">{num(r.count)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
   </div>
 
   {#if groups.length}
@@ -293,7 +325,10 @@
 
 <style>
   .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
-  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .tile.stopped { border-color: #9fd3bd; background: #f1faf6; }
+  .reached td.bar { width: 40%; }
+  .reached td.bar span { display: block; height: 8px; border-radius: 4px; background: #6aa892; }
   @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .tile { background: var(--ks-surface); border: 1px solid var(--ks-line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }

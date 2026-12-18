@@ -27,7 +27,9 @@ export async function call(method, path, body) {
     // or enabled plugin answers 404 until Plack is restarted once.
     if (res.status === 404 && !data?.sentinel) throw new Error(T("err_routes", { instance }));
     if (res.status === 401 || res.status === 403) throw new Error(data?.error || T("err_session"));
-    throw new Error(data?.error || T("err_status", { status: res.status }));
+    // Koha's own request checks answer { errors: [{ message, path }] }.
+    const koha = Array.isArray(data?.errors) ? data.errors.map((e) => [e.path, e.message].filter(Boolean).join(": ")).join("; ") : "";
+    throw new Error(data?.error || koha || T("err_status", { status: res.status }));
   }
   return data ?? {};
 }

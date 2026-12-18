@@ -25,7 +25,8 @@ check("stat tiles show numbers", Number((await text(".tile .v")).replace(/\D/g, 
 check("chart has columns", (await page.$$eval("svg path", (p) => p.length)) > 3);
 check("feed lists stopped requests", (await page.$$eval(".feed tbody tr", (r) => r.length)) > 5);
 check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
-const ip = await text(".ks-grid2 .ks-card:first-child tbody tr .ks-mono");
+// Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
+const ip = await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (rows) => rows.find((r) => r.querySelector("button.danger"))?.querySelector(".ks-mono")?.textContent);
 await clickButton("Block 24 h"); await wait(1200);
 check(`blocking ${ip} lists it under "Blocked by you"`, (await text(".ks-grid2 .ks-card:nth-child(2)")).includes(ip));
 await shot("live");

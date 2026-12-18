@@ -112,6 +112,7 @@ fn stats_json(app: &App, window: usize, top: usize) -> Value {
         "top_ips": app.events.top_ips(top),
         "proxy_suspect": proxy_suspect_json(app),
         "crawler_groups": app.events.crawler_groups(8, 5),
+        "reached": app.events.top_reached(8).into_iter().map(|(why, page, count)| json!({"why": why, "page": page, "count": count})).collect::<Vec<_>>(),
         "top_rules": app.events.top_rules(top).into_iter().map(|(rule, count)| json!({"rule": rule, "count": count})).collect::<Vec<_>>(),
         "tracked_ips": app.events.tracked_ips(),
         "limiter_entries": app.limiter.len(),
@@ -318,6 +319,7 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
                 (true, s) => now_secs() + s,
             };
             app.adaptive.forced_until.store(until, Relaxed);
+            crate::app::save_forced(app.config_path.parent().unwrap_or(std::path::Path::new(".")), until);
             if !on {
                 app.adaptive.until.store(0, Relaxed);
             }

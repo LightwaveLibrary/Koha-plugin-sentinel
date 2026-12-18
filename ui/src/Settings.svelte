@@ -139,7 +139,7 @@
     <Help text={T("attack_auto_help")} />
   </div>
   <Field label={T("f_spike")} help={T("f_spike_help")}>
-    <div class="ks-inline"><input class="ks-input num" type="number" min="1" bind:value={draft.adaptive.hot_rps_threshold} disabled={!draft.adaptive.enabled} /><span>{T("unit_rps")}</span></div>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="5" bind:value={draft.adaptive.hot_rps_threshold} disabled={!draft.adaptive.enabled} /><span>{T("unit_rps")}</span><span class="ks-sub">{T("spike_min")}</span></div>
   </Field>
 </div>
 

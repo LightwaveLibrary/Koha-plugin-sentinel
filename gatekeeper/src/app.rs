@@ -207,6 +207,19 @@ impl Adaptive {
     }
 }
 
+/// A manual under-attack switch survives restarts and upgrades.
+fn load_forced(file: &std::path::Path) -> u64 {
+    std::fs::read_to_string(file).ok().and_then(|s| s.trim().parse().ok()).filter(|&u| u > now_secs()).unwrap_or(0)
+}
+
+pub fn save_forced(dir: &std::path::Path, until: u64) {
+    let file = dir.join("attack-forced");
+    let r = if until == 0 { std::fs::remove_file(&file).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) }) } else { std::fs::write(&file, until.to_string()) };
+    if let Err(e) = r {
+        tracing::warn!("cannot save under-attack switch to {}: {e}", file.display());
+    }
+}
+
 pub struct App {
     pub rt: ArcSwap<Runtime>,
     pub config_path: PathBuf,
@@ -243,7 +256,11 @@ impl App {
             limiter: RateLimiter::default(),
             challenger,
             events,
-            adaptive: Adaptive::default(),
+            adaptive: {
+                let a = Adaptive::default();
+                a.forced_until.store(load_forced(&dir.join("attack-forced")), Relaxed);
+                a
+            },
             admin_token,
             started: Instant::now(),
             started_unix: now_secs(),
@@ -390,6 +407,11 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
     let monitor = rt.cfg.server.mode == Mode::Monitor;
     let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
+    if !blocked {
+        app.events.note_reached(&decision.rule, decision.verdict == Verdict::Pass, &ctx.path);
+    } else if monitor {
+        app.events.note_reached("monitor", false, &ctx.path);
+    }
 
     if !blocked || monitor {
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;

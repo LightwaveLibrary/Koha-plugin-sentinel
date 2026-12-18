@@ -70,6 +70,8 @@ pub struct Events {
     series: Vec<SeriesSlot>,
     ips: DashMap<IpAddr, IpStat>,
     rules: DashMap<String, u64>,
+    /// Requests that went on to Koha, by (why, kind of page).
+    reached: DashMap<(String, &'static str), u64>,
     allow_sample: AtomicU32,
     sample_counter: AtomicU32,
     log: Mutex<Option<std::fs::File>>,
@@ -126,6 +128,7 @@ impl Events {
                 .collect(),
             ips: DashMap::new(),
             rules: DashMap::new(),
+            reached: DashMap::new(),
             allow_sample: AtomicU32::new(allow_sample.max(1)),
             sample_counter: AtomicU32::new(0),
             log: Mutex::new(None),
@@ -350,6 +353,21 @@ impl Events {
         out
     }
 
+    /// Records why a request was let through to Koha, and what kind of page it was.
+    pub fn note_reached(&self, rule: &str, passed_check: bool, path: &str) {
+        let why = if passed_check { "pass" } else { rule };
+        if self.reached.len() < 500 || self.reached.contains_key(&(why.to_string(), page_kind(path))) {
+            *self.reached.entry((why.to_string(), page_kind(path))).or_insert(0) += 1;
+        }
+    }
+
+    pub fn top_reached(&self, n: usize) -> Vec<(String, &'static str, u64)> {
+        let mut v: Vec<_> = self.reached.iter().map(|e| (e.key().0.clone(), e.key().1, *e.value())).collect();
+        v.sort_unstable_by(|a, b| b.2.cmp(&a.2));
+        v.truncate(n);
+        v
+    }
+
     pub fn top_rules(&self, n: usize) -> Vec<(String, u64)> {
         let mut v: Vec<_> = self.rules.iter().map(|e| (e.key().clone(), *e.value())).collect();
         v.sort_unstable_by(|a, b| b.1.cmp(&a.1));
@@ -366,6 +384,26 @@ impl Events {
         if self.rules.len() > 10_000 {
             self.rules.clear();
         }
+    }
+}
+
+/// A rough kind of OPAC page, for the "what reached Koha" breakdown.
+pub fn page_kind(path: &str) -> &'static str {
+    let page = path.rsplit('/').next().unwrap_or("");
+    if path == "/" || path == "/index.html" || page == "opac-main.pl" {
+        "home"
+    } else if path.starts_with("/api/") {
+        "api"
+    } else if path == "/search" || page == "opac-search.pl" {
+        "search"
+    } else if page.contains("detail") || page.starts_with("opac-authorities") || page == "opac-export.pl" {
+        "record"
+    } else if matches!(page, "opac-user.pl" | "opac-login.pl" | "opac-logout.pl" | "opac-memberentry.pl" | "opac-passwd.pl" | "opac-reserve.pl" | "opac-account.pl" | "opac-readingrecord.pl")
+        || page.starts_with("opac-password")
+    {
+        "account"
+    } else {
+        "other"
     }
 }
 
@@ -445,5 +483,20 @@ mod tests {
         assert_eq!(g[0].solved, 1);
         assert_eq!(g[0].stopped, 12);
         assert!(e.crawler_groups(20, 10).is_empty());
+    }
+
+    #[test]
+    fn reached_is_broken_down() {
+        let e = Events::new(100, 1);
+        e.note_reached("default", false, "/cgi-bin/koha/opac-main.pl");
+        e.note_reached("default", false, "/");
+        e.note_reached("catalog-check", true, "/cgi-bin/koha/opac-detail.pl");
+        e.note_reached("api", false, "/api/v1/public/libraries");
+        let r = e.top_reached(10);
+        assert_eq!(r[0], ("default".to_string(), "home", 2));
+        assert!(r.contains(&("pass".to_string(), "record", 1)));
+        assert!(r.contains(&("api".to_string(), "api", 1)));
+        assert_eq!(page_kind("/cgi-bin/koha/opac-search.pl"), "search");
+        assert_eq!(page_kind("/cgi-bin/koha/opac-user.pl"), "account");
     }
 }
