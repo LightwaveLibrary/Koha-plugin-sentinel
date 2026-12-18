@@ -12,11 +12,12 @@ use base qw(Koha::Plugins::Base);
 
 use C4::Context;
 use JSON qw( decode_json encode_json );
+use JSON::PP ();    # real true/false: Koha's OpenAPI validator rejects 1 and 0
 use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.0';
+our $VERSION  = '0.1.1';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -144,8 +145,8 @@ sub api_routes {
             'x-koha-authorization' => { permissions => { plugins => $permission } },
         };
     };
-    my $body  = { name => 'body', in => 'body', required => 1, schema => { type => 'object' } };
-    my $query = sub { { name => $_[0], in => 'query', required => 0, type => $_[1] // 'string' } };
+    my $body  = { name => 'body', in => 'body', required => JSON::PP::true, schema => { type => 'object' } };
+    my $query = sub { { name => $_[0], in => 'query', required => JSON::PP::false, type => $_[1] // 'string' } };
 
     return {
         '/dashboard' => { get => $route->( 'dashboard', 'tool', parameters => [ $query->( 'since', 'integer' ), $query->( 'window', 'integer' ) ] ) },

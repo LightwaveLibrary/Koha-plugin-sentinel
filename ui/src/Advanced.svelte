@@ -2,16 +2,17 @@
   import Field from "./lib/Field.svelte";
   import Help from "./lib/Help.svelte";
   import Lines from "./lib/Lines.svelte";
+  import { T } from "./lib/i18n.js";
 
   let { draft = $bindable(), reset } = $props();
   let open = $state(-1);
 
   const ACTIONS = [
-    { id: "allow", label: "Allow", help: "Let the request through and stop looking at later rules." },
-    { id: "deny", label: "Block", help: "Refuse the request." },
-    { id: "challenge", label: "Browser check", help: "Require a passed browser check." },
-    { id: "weigh", label: "Add suspicion", help: "Add points and carry on. Enough points lead to a check or a block." },
-    { id: "limit", label: "Speed limit", help: "Count the request against a speed limit and carry on." },
+    { id: "allow", label: T("a_allow"), help: T("a_allow_help") },
+    { id: "deny", label: T("a_deny"), help: T("a_deny_help") },
+    { id: "challenge", label: T("a_challenge"), help: T("a_challenge_help") },
+    { id: "weigh", label: T("a_weigh"), help: T("a_weigh_help") },
+    { id: "limit", label: T("a_limit"), help: T("a_limit_help") },
   ];
   const actionLabel = (id) => ACTIONS.find((a) => a.id === id)?.label ?? id;
 
@@ -39,35 +40,35 @@
   function setList(r, key, v) { if (v.length === 0) delete r[key]; else r[key] = v; }
   function summary(r) {
     const parts = [];
-    if (r.path_prefix?.length) parts.push("path starts with " + r.path_prefix.join(" or "));
-    if (r.path_regex) parts.push("path matches a pattern");
-    if (r.query_regex) parts.push("query matches a pattern");
-    if (r.query_param_min) parts.push(`"${r.query_param_min.name}" appears ${r.query_param_min.min}+ times`);
-    if (r.user_agent_regex) parts.push("browser name matches a pattern");
-    if (r.user_agent_missing) parts.push("no browser name");
-    if (r.cidrs?.length) parts.push(`${r.cidrs.length} network(s)`);
-    if (r.countries?.length) parts.push("country " + r.countries.join(", "));
-    if (r.verify_dns_suffixes?.length) parts.push("identity confirmed by DNS");
-    if (r.only_under_attack) parts.push("only under attack");
-    return parts.length ? parts.join("; ") : "every request";
+    if (r.path_prefix?.length) parts.push(T("sum_path", { paths: r.path_prefix.join(", ") }));
+    if (r.path_regex) parts.push(T("sum_path_regex"));
+    if (r.query_regex) parts.push(T("sum_query"));
+    if (r.query_param_min) parts.push(T("sum_param", { name: r.query_param_min.name, min: r.query_param_min.min }));
+    if (r.user_agent_regex) parts.push(T("sum_ua"));
+    if (r.user_agent_missing) parts.push(T("sum_no_ua"));
+    if (r.cidrs?.length) parts.push(T("sum_networks", { count: r.cidrs.length }));
+    if (r.countries?.length) parts.push(T("sum_country", { list: r.countries.join(", ") }));
+    if (r.verify_dns_suffixes?.length) parts.push(T("sum_dns"));
+    if (r.only_under_attack) parts.push(T("sum_attack"));
+    return parts.length ? parts.join("; ") : T("sum_every");
   }
 </script>
 
 <div class="ks-note" style="margin-bottom:16px">
-  These settings are for administrators who know how web traffic works. The Settings tab covers everything most libraries need. A mistake here cannot be saved if it would stop the gatekeeper from working: it is checked first.
+  {T("adv_intro")}
 </div>
 
 <div class="ks-card">
   <div class="ks-card-head">
-    <h2>Rules <Help text="Rules run from top to bottom for every request. Allow, Block and Browser check end the run; Add suspicion and Speed limit carry on to the next rule. A request that reaches the end is allowed unless its suspicion points are high enough." /></h2>
-    <button type="button" class="ks-btn" onclick={addRule}>Add rule</button>
+    <h2>{T("rules")} <Help text={T("rules_help")} /></h2>
+    <button type="button" class="ks-btn" onclick={addRule}>{T("add_rule")}</button>
   </div>
   <div class="rules">
     {#each draft.rules as r, i (r)}
       <div class="rule" class:off={!r.enabled} class:open={open === i}>
         <div class="row">
-          <label class="ks-switch" title={r.enabled ? "On" : "Off"}>
-            <input type="checkbox" bind:checked={r.enabled} aria-label={`Rule ${r.name} enabled`} />
+          <label class="ks-switch" title={r.enabled ? T("on") : T("off")}>
+            <input type="checkbox" bind:checked={r.enabled} aria-label={T("rule_enabled", { name: r.name })} />
             <span class="track"></span>
           </label>
           <button type="button" class="name" onclick={() => (open = open === i ? -1 : i)} aria-expanded={open === i}>
@@ -78,59 +79,59 @@
             {actionLabel(r.action)}{r.action === "weigh" ? ` ${r.weight > 0 ? "+" : ""}${r.weight ?? 0}` : ""}{r.action === "limit" ? `: ${r.limit ?? "?"}` : ""}
           </span>
           <span class="order">
-            <button type="button" class="ks-btn small" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Move rule up">↑</button>
-            <button type="button" class="ks-btn small" disabled={i === draft.rules.length - 1} onclick={() => move(i, 1)} aria-label="Move rule down">↓</button>
+            <button type="button" class="ks-btn small" disabled={i === 0} onclick={() => move(i, -1)} aria-label={T("move_up")}>↑</button>
+            <button type="button" class="ks-btn small" disabled={i === draft.rules.length - 1} onclick={() => move(i, 1)} aria-label={T("move_down")}>↓</button>
           </span>
         </div>
         {#if open === i}
           <div class="edit">
-            <Field label="Name" help="A short name. It appears in the Live feed as the reason a request was stopped.">
+            <Field label={T("f_name")} help={T("f_name_help")}>
               <input class="ks-input mono" type="text" bind:value={r.name} />
             </Field>
-            <Field label="Explanation" help="Plain-language note for other staff. Shown in the ? bubble on the Settings tab.">
+            <Field label={T("f_expl")} help={T("f_expl_help")}>
               <input class="ks-input" style="max-width:100%" type="text" bind:value={r.description} />
             </Field>
-            <Field label="What to do" help={ACTIONS.map((a) => `${a.label}: ${a.help}`).join(" ")}>
+            <Field label={T("f_action")} help={ACTIONS.map((a) => `${a.label}: ${a.help}`).join(" ")}>
               <div class="ks-inline">
                 <select class="ks-select" style="max-width:200px" bind:value={r.action}>
                   {#each ACTIONS as a (a.id)}<option value={a.id}>{a.label}</option>{/each}
                 </select>
                 {#if r.action === "weigh"}
-                  <input class="ks-input num" type="number" bind:value={r.weight} aria-label="Suspicion points" /><span>points</span>
+                  <input class="ks-input num" type="number" bind:value={r.weight} aria-label={T("suspicion_aria")} /><span>{T("unit_points")}</span>
                 {:else if r.action === "limit"}
-                  <select class="ks-select" style="max-width:200px" bind:value={r.limit} aria-label="Speed limit">
+                  <select class="ks-select" style="max-width:200px" bind:value={r.limit} aria-label={T("limit_aria")}>
                     {#each draft.rate_limits as l (l)}<option value={l.name}>{l.name}</option>{/each}
                   </select>
                 {/if}
               </div>
             </Field>
-            <Field label="Path starts with" help="The rule applies when the page address starts with any of these. One per line, for example /cgi-bin/koha/opac-search.pl. Leave empty for any page.">
-              <Lines value={r.path_prefix ?? []} onchange={(v) => setList(r, "path_prefix", v)} rows={2} label="Path prefixes" placeholder="Any page" />
+            <Field label={T("f_prefix")} help={T("f_prefix_help")}>
+              <Lines value={r.path_prefix ?? []} onchange={(v) => setList(r, "path_prefix", v)} rows={2} label={T("prefix_label")} placeholder={T("any_page")} />
             </Field>
-            <Field label="Path pattern" help="A regular expression the page address must match, for example ^/cgi-bin/koha/opac-(search|detail)\.pl$. Leave empty for any.">
-              <input class="ks-input mono" style="max-width:100%" type="text" placeholder="Any" value={text(r, "path_regex")} oninput={(e) => setText(r, "path_regex", e.currentTarget.value)} />
+            <Field label={T("f_path_re")} help={T("f_path_re_help")}>
+              <input class="ks-input mono" style="max-width:100%" type="text" placeholder={T("any")} value={text(r, "path_regex")} oninput={(e) => setText(r, "path_regex", e.currentTarget.value)} />
             </Field>
-            <Field label="Query pattern" help="A regular expression matched against everything after the ? in the address, for example (^|&)offset=\d{'{'}4,{'}'} for very deep paging.">
-              <input class="ks-input mono" style="max-width:100%" type="text" placeholder="Any" value={text(r, "query_regex")} oninput={(e) => setText(r, "query_regex", e.currentTarget.value)} />
+            <Field label={T("f_query_re")} help={T("f_query_re_help")}>
+              <input class="ks-input mono" style="max-width:100%" type="text" placeholder={T("any")} value={text(r, "query_regex")} oninput={(e) => setText(r, "query_regex", e.currentTarget.value)} />
             </Field>
-            <Field label="Browser name pattern" help="A regular expression matched against the User-Agent the visitor sends. Start it with (?i) to ignore upper and lower case.">
-              <input class="ks-input mono" style="max-width:100%" type="text" placeholder="Any" value={text(r, "user_agent_regex")} oninput={(e) => setText(r, "user_agent_regex", e.currentTarget.value)} />
+            <Field label={T("f_ua_re")} help={T("f_ua_re_help")}>
+              <input class="ks-input mono" style="max-width:100%" type="text" placeholder={T("any")} value={text(r, "user_agent_regex")} oninput={(e) => setText(r, "user_agent_regex", e.currentTarget.value)} />
             </Field>
-            <Field label="Networks" help="The rule applies only to visitors from these addresses or networks. One per line. Leave empty for everyone.">
-              <Lines value={r.cidrs ?? []} onchange={(v) => setList(r, "cidrs", v)} rows={2} label="Networks" placeholder="Everyone" />
+            <Field label={T("f_networks")} help={T("f_networks_help")}>
+              <Lines value={r.cidrs ?? []} onchange={(v) => setList(r, "cidrs", v)} rows={2} label={T("f_networks")} placeholder={T("everyone")} />
             </Field>
-            <Field label="Confirm identity by DNS" help="For search engines: the visitor's address must reverse-resolve to a name ending in one of these domains, and that name must resolve back to the same address. Impostors that only copy a browser name fail this. One domain per line.">
-              <Lines value={r.verify_dns_suffixes ?? []} onchange={(v) => setList(r, "verify_dns_suffixes", v)} rows={2} label="DNS suffixes" placeholder="Not required" />
+            <Field label={T("f_dns")} help={T("f_dns_help")}>
+              <Lines value={r.verify_dns_suffixes ?? []} onchange={(v) => setList(r, "verify_dns_suffixes", v)} rows={2} label={T("dns_label")} placeholder={T("not_required")} />
             </Field>
-            <Field label="Options">
+            <Field label={T("f_options")}>
               <div class="opts">
-                <label class="ks-switch"><input type="checkbox" checked={!!r.user_agent_missing} onchange={(e) => (r.user_agent_missing = e.currentTarget.checked)} /><span class="track"></span><span>Only when no browser name is sent</span></label>
-                <label class="ks-switch"><input type="checkbox" checked={!!r.only_under_attack} onchange={(e) => (r.only_under_attack = e.currentTarget.checked)} /><span class="track"></span><span>Only while under-attack mode is on</span></label>
-                <label class="ks-switch"><input type="checkbox" checked={!!r.hot} onchange={(e) => (r.hot = e.currentTarget.checked)} /><span class="track"></span><span>Count matching requests towards attack detection</span></label>
-                <label class="ks-switch"><input type="checkbox" checked={!!r.negate} onchange={(e) => (r.negate = e.currentTarget.checked)} /><span class="track"></span><span>Apply when the conditions do NOT match</span></label>
+                <label class="ks-switch"><input type="checkbox" checked={!!r.user_agent_missing} onchange={(e) => (r.user_agent_missing = e.currentTarget.checked)} /><span class="track"></span><span>{T("opt_no_ua")}</span></label>
+                <label class="ks-switch"><input type="checkbox" checked={!!r.only_under_attack} onchange={(e) => (r.only_under_attack = e.currentTarget.checked)} /><span class="track"></span><span>{T("opt_attack")}</span></label>
+                <label class="ks-switch"><input type="checkbox" checked={!!r.hot} onchange={(e) => (r.hot = e.currentTarget.checked)} /><span class="track"></span><span>{T("opt_hot")}</span></label>
+                <label class="ks-switch"><input type="checkbox" checked={!!r.negate} onchange={(e) => (r.negate = e.currentTarget.checked)} /><span class="track"></span><span>{T("opt_negate")}</span></label>
               </div>
             </Field>
-            <button type="button" class="ks-btn danger" onclick={() => removeRule(i)}>Delete this rule</button>
+            <button type="button" class="ks-btn danger" onclick={() => removeRule(i)}>{T("delete_rule")}</button>
           </div>
         {/if}
       </div>
@@ -140,34 +141,34 @@
 
 <div class="ks-card">
   <div class="ks-card-head">
-    <h2>Speed limits <Help text="Each limit allows a steady rate plus a short burst. Rules of the kind 'Speed limit' decide which requests count against which limit." /></h2>
-    <button type="button" class="ks-btn" onclick={addLimit}>Add limit</button>
+    <h2>{T("limits_title")} <Help text={T("limits_help")} /></h2>
+    <button type="button" class="ks-btn" onclick={addLimit}>{T("add_limit")}</button>
   </div>
   <div style="overflow-x:auto">
     <table class="ks-table limits">
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Requests <Help text="How many requests are allowed in the period, at a steady pace." /></th>
-          <th>Every (seconds)</th>
-          <th>Burst <Help text="How many requests may arrive at once before the steady rate applies." /></th>
-          <th>Counted per <Help text="Per address counts each visitor separately. Per network counts a whole block of neighbouring addresses together, which catches crawlers that rotate addresses." /></th>
-          <th>When exceeded <Help text="Browser check: visitors who have not passed the check get it; those who have are slowed down. Slow down: answer 'too many requests' for a short while." /></th>
-          <th>Verified × <Help text="Readers who passed the browser check get this many times the allowance." /></th>
+          <th>{T("col_name")}</th>
+          <th>{T("col_requests")} <Help text={T("col_requests_help")} /></th>
+          <th>{T("col_every")}</th>
+          <th>{T("col_burst")} <Help text={T("col_burst_help")} /></th>
+          <th>{T("col_key")} <Help text={T("col_key_help")} /></th>
+          <th>{T("col_exceed")} <Help text={T("col_exceed_help")} /></th>
+          <th>{T("col_mult")} <Help text={T("col_mult_help")} /></th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         {#each draft.rate_limits as l, i (l)}
           <tr>
-            <td><input class="ks-input mono" style="min-width:130px" type="text" bind:value={l.name} aria-label="Limit name" /></td>
-            <td><input class="ks-input num" type="number" min="1" bind:value={l.requests} aria-label="Requests" /></td>
-            <td><input class="ks-input num" type="number" min="1" bind:value={l.per_secs} aria-label="Period in seconds" /></td>
-            <td><input class="ks-input num" type="number" min="0" bind:value={l.burst} aria-label="Burst" /></td>
-            <td><select class="ks-select" style="min-width:110px" bind:value={l.key} aria-label="Counted per"><option value="ip">Address</option><option value="subnet">Network</option></select></td>
-            <td><select class="ks-select" style="min-width:140px" bind:value={l.on_exceed} aria-label="When exceeded"><option value="challenge">Browser check</option><option value="block">Slow down</option></select></td>
-            <td><input class="ks-input num" style="max-width:70px" type="number" min="1" bind:value={l.verified_multiplier} aria-label="Multiplier for verified readers" /></td>
-            <td><button type="button" class="ks-btn small danger" disabled={limitInUse(l.name)} title={limitInUse(l.name) ? "A rule still uses this limit" : "Delete"} onclick={() => removeLimit(i)}>Delete</button></td>
+            <td><input class="ks-input mono" style="min-width:130px" type="text" bind:value={l.name} aria-label={T("limit_name")} /></td>
+            <td><input class="ks-input num" type="number" min="1" bind:value={l.requests} aria-label={T("requests_aria")} /></td>
+            <td><input class="ks-input num" type="number" min="1" bind:value={l.per_secs} aria-label={T("period_aria")} /></td>
+            <td><input class="ks-input num" type="number" min="0" bind:value={l.burst} aria-label={T("burst_aria")} /></td>
+            <td><select class="ks-select" style="min-width:110px" bind:value={l.key} aria-label={T("key_aria")}><option value="ip">{T("per_address")}</option><option value="subnet">{T("per_network")}</option></select></td>
+            <td><select class="ks-select" style="min-width:140px" bind:value={l.on_exceed} aria-label={T("exceed_aria")}><option value="challenge">{T("exceed_check")}</option><option value="block">{T("exceed_slow")}</option></select></td>
+            <td><input class="ks-input num" style="max-width:70px" type="number" min="1" bind:value={l.verified_multiplier} aria-label={T("mult_aria")} /></td>
+            <td><button type="button" class="ks-btn small danger" disabled={limitInUse(l.name)} title={limitInUse(l.name) ? T("limit_in_use") : T("delete")} onclick={() => removeLimit(i)}>{T("delete_btn")}</button></td>
           </tr>
         {/each}
       </tbody>
@@ -176,77 +177,77 @@
 </div>
 
 <div class="ks-card">
-  <div class="ks-card-head"><h2>Suspicion points</h2></div>
-  <Field label="Browser check at" help="When 'Add suspicion' rules add up to this many points, the visitor must pass the browser check.">
-    <div class="ks-inline"><input class="ks-input num" type="number" min="1" bind:value={draft.policy.challenge_threshold} /><span>points</span></div>
+  <div class="ks-card-head"><h2>{T("points_title")}</h2></div>
+  <Field label={T("f_check_at")} help={T("f_check_at_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" bind:value={draft.policy.challenge_threshold} /><span>{T("unit_points")}</span></div>
   </Field>
-  <Field label="Block at" help="At this many points the request is refused outright. Must not be lower than the browser-check level.">
-    <div class="ks-inline"><input class="ks-input num" type="number" min="1" bind:value={draft.policy.deny_threshold} /><span>points</span></div>
+  <Field label={T("f_block_at")} help={T("f_block_at_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" bind:value={draft.policy.deny_threshold} /><span>{T("unit_points")}</span></div>
   </Field>
 </div>
 
 <div class="ks-card">
-  <div class="ks-card-head"><h2>Finding the visitor's real address</h2></div>
+  <div class="ks-card-head"><h2>{T("real_ip")}</h2></div>
   <div class="switchline">
-    <label class="ks-switch"><input type="checkbox" bind:checked={draft.client_ip.cloudflare} /><span class="track"></span><span>This site may be reached through Cloudflare</span></label>
-    <Help text="When a request arrives from a Cloudflare server, use the visitor address Cloudflare reports. Requests that come directly (gray cloud) are handled normally, and the header is ignored from anyone who is not Cloudflare, so it cannot be faked. Safe to leave on." />
+    <label class="ks-switch"><input type="checkbox" bind:checked={draft.client_ip.cloudflare} /><span class="track"></span><span>{T("cf")}</span></label>
+    <Help text={T("cf_help")} />
   </div>
-  <Field label="Trusted proxies" help="Servers in front of Koha whose word on the visitor's address is trusted: normally only this server itself. Add a load balancer's address here if you have one. One per line.">
-    <Lines bind:value={draft.client_ip.trusted_proxies} rows={2} label="Trusted proxies" />
+  <Field label={T("f_proxies")} help={T("f_proxies_help")}>
+    <Lines bind:value={draft.client_ip.trusted_proxies} rows={2} label={T("f_proxies")} />
   </Field>
-  <Field label="Network size, IPv4" help="How many leading bits of an IPv4 address define a visitor's 'network' for per-network limits and for remembering a passed check. 24 means the usual block of 256 neighbouring addresses.">
+  <Field label={T("f_v4")} help={T("f_v4_help")}>
     <div class="ks-inline"><span>/</span><input class="ks-input num" type="number" min="8" max="32" bind:value={draft.client_ip.ipv4_subnet} /></div>
   </Field>
-  <Field label="Network size, IPv6" help="The same for IPv6. 64 is one customer network.">
+  <Field label={T("f_v6")} help={T("f_v6_help")}>
     <div class="ks-inline"><span>/</span><input class="ks-input num" type="number" min="16" max="128" bind:value={draft.client_ip.ipv6_subnet} /></div>
   </Field>
 </div>
 
 <div class="ks-card">
-  <div class="ks-card-head"><h2>Browser check details</h2></div>
-  <Field label="Difficulty level" help="The number of leading zero bits the browser must find. Each step up doubles the work: 16 is about 65 thousand tries, 20 is about a million.">
+  <div class="ks-card-head"><h2>{T("check_details")}</h2></div>
+  <Field label={T("f_diff")} help={T("f_diff_help")}>
     <input class="ks-input num" type="number" min="1" max="32" bind:value={draft.challenge.difficulty} />
   </Field>
-  <Field label="Level under attack" help="The difficulty used while under-attack mode is on.">
+  <Field label={T("f_attack_diff")} help={T("f_attack_diff_help")}>
     <input class="ks-input num" type="number" min="1" max="32" bind:value={draft.challenge.attack_difficulty} />
   </Field>
-  <Field label="Pass is tied to" help="A passed check is remembered for the visitor's network, exact address, or neither. Tying it to the network stops a crawler from solving once and sharing the pass across a whole botnet, while phones that hop between nearby addresses keep working.">
+  <Field label={T("f_bind")} help={T("f_bind_help")}>
     <select class="ks-select" style="max-width:220px" bind:value={draft.challenge.bind}>
-      <option value="subnet">The visitor's network (recommended)</option>
-      <option value="ip">The exact address</option>
-      <option value="none">Nothing</option>
+      <option value="subnet">{T("bind_subnet")}</option>
+      <option value="ip">{T("bind_ip")}</option>
+      <option value="none">{T("bind_none")}</option>
     </select>
   </Field>
-  <Field label="Time allowed to solve" help="How long a check stays valid after the page is shown.">
-    <div class="ks-inline"><input class="ks-input num" type="number" min="30" bind:value={draft.challenge.challenge_ttl_secs} /><span>seconds</span></div>
+  <Field label={T("f_solve_ttl")} help={T("f_solve_ttl_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="30" bind:value={draft.challenge.challenge_ttl_secs} /><span>{T("unit_seconds")}</span></div>
   </Field>
-  <Field label="Cookie name" help="The name of the cookie that remembers a passed check. Change it only if it clashes with something else on your site.">
+  <Field label={T("f_cookie")} help={T("f_cookie_help")}>
     <input class="ks-input mono" style="max-width:220px" type="text" bind:value={draft.challenge.cookie_name} />
   </Field>
 </div>
 
 <div class="ks-card">
-  <div class="ks-card-head"><h2>Other</h2></div>
-  <Field label="Stay under attack for" help="After a spike ends, under-attack mode stays on this long before switching itself off.">
-    <div class="ks-inline"><input class="ks-input num" type="number" min="10" bind:value={draft.adaptive.hold_secs} /><span>seconds</span></div>
+  <div class="ks-card-head"><h2>{T("other")}</h2></div>
+  <Field label={T("f_hold")} help={T("f_hold_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="10" bind:value={draft.adaptive.hold_secs} /><span>{T("unit_seconds")}</span></div>
   </Field>
-  <Field label="Live feed size" help="How many recent events the gatekeeper keeps in memory for the Live tab.">
-    <div class="ks-inline"><input class="ks-input num" type="number" min="100" max="50000" bind:value={draft.events.capacity} /><span>events</span></div>
+  <Field label={T("f_feed")} help={T("f_feed_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="100" max="50000" bind:value={draft.events.capacity} /><span>{T("unit_events")}</span></div>
   </Field>
-  <Field label="Sample allowed requests" help="Stopped requests are always recorded. Of ordinary allowed requests, one in this many is listed in the Live feed. Counts are always exact.">
-    <div class="ks-inline"><span>1 in</span><input class="ks-input num" type="number" min="1" bind:value={draft.events.allow_sample} /></div>
+  <Field label={T("f_sample")} help={T("f_sample_help")}>
+    <div class="ks-inline"><span>{T("one_in")}</span><input class="ks-input num" type="number" min="1" bind:value={draft.events.allow_sample} /></div>
   </Field>
-  <Field label="Koha answer timeout" help="How long the gatekeeper waits for Koha to answer a request before giving up.">
-    <div class="ks-inline"><input class="ks-input num" type="number" min="5" bind:value={draft.server.upstream_timeout_secs} /><span>seconds</span></div>
+  <Field label={T("f_timeout")} help={T("f_timeout_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="5" bind:value={draft.server.upstream_timeout_secs} /><span>{T("unit_seconds")}</span></div>
   </Field>
 </div>
 
 <div class="ks-card">
   <div class="ks-card-head">
-    <h2>Start over</h2>
-    <button type="button" class="ks-btn danger" onclick={reset}>Load recommended settings</button>
+    <h2>{T("start_over")}</h2>
+    <button type="button" class="ks-btn danger" onclick={reset}>{T("load_recommended")}</button>
   </div>
-  <p class="ks-sub">Replaces every rule, limit and option on this page and the Settings tab with the recommended ones, keeping your protection mode. Nothing changes until you choose Save.</p>
+  <p class="ks-sub">{T("start_over_text")}</p>
 </div>
 
 <style>

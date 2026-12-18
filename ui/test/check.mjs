@@ -72,6 +72,21 @@ check("status pill explains", (await text(".top .ks-badge")).startsWith("Running
 await shot("setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 1 }) }));
 
+console.log("Languages");
+const KEYLIKE = /\b(?:[a-z]+_){1,3}[a-z0-9]+\b/g;
+for (const [lang, live, settings] of [["es-ES", "En directo", "Ajustes"], ["fr-FR", "En direct", "Réglages"], ["cy-GB", "Byw", "Gosodiadau"], ["gd", "Beò", "Roghainnean"], ["ga", "Beo", "Socruithe"]]) {
+  for (const view of ["live", "settings", "advanced", "setup"]) {
+    await page.goto(URL + `?view=${view}&lang=${lang}`, { waitUntil: "networkidle0" });
+    await wait(view === "live" ? 2500 : 900);
+    if (view === "advanced") await page.evaluate(() => document.querySelector(".rule .name")?.click());
+    const body = await page.$eval("#koha-sentinel", (e) => e.innerText);
+    const leaks = (body.match(KEYLIKE) || []).filter((w) => !/^(koha|opac|cgi|ks|search|rate|catalog|deep|ai|no|under|verified|facet|scripted|api|overall)/.test(w));
+    if (view === "live") check(`${lang}: tabs translated`, (await page.$$eval('[role="tab"]', (t) => t.map((x) => x.textContent.trim()))).slice(0, 2).join("|") === `${live}|${settings}`);
+    check(`${lang} ${view}: no untranslated keys showing`, leaks.length === 0, leaks.slice(0, 5).join(", "));
+  }
+  if (lang === "es-ES") await shot("settings-es");
+}
+
 check("no JavaScript errors", errors.length === 0, errors.join(" | "));
 await browser.close();
 console.log(failed ? `\n${failed} failed` : "\nall passed");

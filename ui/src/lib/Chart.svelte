@@ -1,14 +1,15 @@
 <script>
   import { num, clock } from "./format.js";
+  import { T } from "./i18n.js";
   // Stacked columns: requests per 5 seconds over the last 5 minutes.
   // `series` is one point per second: { t, allow, pass, challenge, deny, throttle }.
   let { series = [] } = $props();
 
   const BUCKET = 5;
   const KEYS = [
-    { key: "allowed", label: "Reached the catalog", color: "var(--ks-series-allowed)" },
-    { key: "blocked", label: "Blocked or slowed", color: "var(--ks-series-blocked)" },
-    { key: "check", label: "Shown the browser check", color: "var(--ks-series-check)" },
+    { key: "allowed", label: T("chart_allowed"), color: "var(--ks-series-allowed)" },
+    { key: "blocked", label: T("chart_blocked"), color: "var(--ks-series-blocked)" },
+    { key: "check", label: T("chart_check"), color: "var(--ks-series-check)" },
   ];
 
   const buckets = $derived.by(() => {
@@ -74,14 +75,14 @@
 
 <div class="legend" aria-hidden="true">
   {#each KEYS as k (k.key)}<span><i style:background={k.color}></i>{k.label}</span>{/each}
-  <span class="unit">requests per {BUCKET} seconds</span>
+  <span class="unit">{T("chart_unit", { n: BUCKET })}</span>
 </div>
 
 <div class="plot" bind:clientWidth={width}>
   {#if total === 0}
-    <div class="quiet">No requests in the last five minutes.</div>
+    <div class="quiet">{T("chart_quiet")}</div>
   {/if}
-  <svg {width} height={H} role="img" aria-label="Requests over the last five minutes, by outcome. Use Show as table for the numbers.">
+  <svg {width} height={H} role="img" aria-label={T("chart_aria")}>
     {#each ticks as t (t)}
       <line x1={PAD.l} x2={width - PAD.r} y1={y(t)} y2={y(t)} class="grid" class:base={t === 0} />
       <text x={PAD.l - 8} y={y(t) + 4} text-anchor="end" class="tick">{num(t)}</text>
@@ -94,8 +95,8 @@
       <rect x={PAD.l + i * slot} y={PAD.t} width={slot} height={innerH} fill="transparent"
         onmouseenter={() => (hover = i)} onmouseleave={() => (hover = -1)} role="presentation" />
     {/each}
-    <text x={PAD.l} y={H - 6} class="tick">5 minutes ago</text>
-    <text x={width - PAD.r} y={H - 6} text-anchor="end" class="tick">now</text>
+    <text x={PAD.l} y={H - 6} class="tick">{T("chart_start")}</text>
+    <text x={width - PAD.r} y={H - 6} text-anchor="end" class="tick">{T("chart_now")}</text>
   </svg>
   {#if hb}
     <div class="tip" style:left="{Math.min(Math.max(PAD.l + hover * slot + slot / 2, 110), width - 110)}px">
@@ -107,10 +108,10 @@
   {/if}
 </div>
 
-<button type="button" class="ks-btn link" onclick={() => (showTable = !showTable)} aria-expanded={showTable}>{showTable ? "Hide table" : "Show as table"}</button>
+<button type="button" class="ks-btn link" onclick={() => (showTable = !showTable)} aria-expanded={showTable}>{showTable ? T("hide_table") : T("show_table")}</button>
 {#if showTable}
   <table class="ks-table" style="margin-top:8px">
-    <thead><tr><th>Minute starting</th>{#each KEYS as k (k.key)}<th class="r">{k.label}</th>{/each}</tr></thead>
+    <thead><tr><th>{T("chart_minute")}</th>{#each KEYS as k (k.key)}<th class="r">{k.label}</th>{/each}</tr></thead>
     <tbody>
       {#each Array.from({ length: Math.ceil(buckets.length / 12) }, (_, m) => buckets.slice(m * 12, m * 12 + 12)) as group}
         <tr>

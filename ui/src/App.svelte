@@ -5,16 +5,17 @@
   import Settings from "./Settings.svelte";
   import Advanced from "./Advanced.svelte";
   import Setup from "./Setup.svelte";
+  import { T } from "./lib/i18n.js";
   import mascot from "./assets/mascot.svg";
 
   let { view = "live", api, version = "", instance = "" } = $props();
   setBase(api);
 
   const TABS = [
-    { id: "live", label: "Live" },
-    { id: "settings", label: "Settings" },
-    { id: "advanced", label: "Advanced" },
-    { id: "setup", label: "Setup & updates" },
+    { id: "live", label: T("tab_live") },
+    { id: "settings", label: T("tab_settings") },
+    { id: "advanced", label: T("tab_advanced") },
+    { id: "setup", label: T("tab_setup") },
   ];
   let tab = $state(TABS.some((t) => t.id === view) ? view : "live");
 
@@ -49,7 +50,7 @@
       const data = await put("/settings", $state.snapshot(draft));
       saved = data.settings;
       draft = structuredClone(data.settings);
-      savedNote = data.live ? "Saved. The new settings are already in effect." : "Saved. They take effect when the gatekeeper starts.";
+      savedNote = data.live ? T("saved_live") : T("saved_later");
       setTimeout(() => (savedNote = ""), 6000);
       loadSetup();
     } catch (e) {
@@ -75,14 +76,14 @@
 
   const state_ = $derived.by(() => {
     const s = setup?.status;
-    if (!s) return { tone: "idle", text: "Checking…" };
-    if (!s.installed_version) return { tone: "stop", text: "Not installed" };
-    if (!s.running) return { tone: "stop", text: "Not running" };
-    if (s.apache_enabled === 0) return { tone: "check", text: "Running, not yet in front of the OPAC" };
+    if (!s) return { tone: "idle", text: T("state_checking") };
+    if (!s.installed_version) return { tone: "stop", text: T("state_not_installed") };
+    if (!s.running) return { tone: "stop", text: T("state_not_running") };
+    if (s.apache_enabled === 0) return { tone: "check", text: T("state_not_connected") };
     const mode = s.live?.mode;
-    if (mode === "enforce") return { tone: "ok", text: "Protecting" };
-    if (mode === "monitor") return { tone: "check", text: "Watching only" };
-    return { tone: "idle", text: "Switched off" };
+    if (mode === "enforce") return { tone: "ok", text: T("state_protecting") };
+    if (mode === "monitor") return { tone: "check", text: T("state_watching") };
+    return { tone: "idle", text: T("state_off") };
   });
 
   function onKey(e) {
@@ -99,13 +100,13 @@
     <img src={mascot} alt="" width="44" height="55" />
     <div>
       <h1>Koha Sentinel</h1>
-      <p class="ks-sub">Crawler protection for the <strong>{instance || "this"}</strong> catalog</p>
+      <p class="ks-sub">{instance ? T("subtitle", { instance }) : T("subtitle_any")}</p>
     </div>
   </div>
   <span class="ks-badge {state_.tone}">{state_.text}</span>
 </header>
 
-<div class="tabs" role="tablist" aria-label="Koha Sentinel sections" tabindex="-1" onkeydown={onKey}>
+<div class="tabs" role="tablist" aria-label={T("tabs_label")} tabindex="-1" onkeydown={onKey}>
   {#each TABS as t (t.id)}
     <button type="button" role="tab" id="ks-tab-{t.id}" aria-selected={tab === t.id} tabindex={tab === t.id ? 0 : -1} class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
   {/each}
@@ -117,9 +118,9 @@
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />
   {:else if loadError}
-    <div class="ks-note error">{loadError} <button type="button" class="ks-btn small" onclick={loadSettings}>Try again</button></div>
+    <div class="ks-note error">{loadError} <button type="button" class="ks-btn small" onclick={loadSettings}>{T("try_again")}</button></div>
   {:else if !draft}
-    <div class="ks-empty">Loading settings…</div>
+    <div class="ks-empty">{T("loading_settings")}</div>
   {:else if tab === "settings"}
     <Settings bind:draft />
   {:else}
@@ -130,13 +131,13 @@
 {#if (tab === "settings" || tab === "advanced") && draft}
   <div class="savebar" class:dirty>
     <div class="msg" aria-live="polite">
-      {#if saveError}<span class="err">Not saved: {saveError}</span>
+      {#if saveError}<span class="err">{T("not_saved", { reason: saveError })}</span>
       {:else if savedNote}<span class="good">{savedNote}</span>
-      {:else if dirty}You have changes that are not saved yet.
-      {:else}All changes are saved.{/if}
+      {:else if dirty}{T("unsaved")}
+      {:else}{T("all_saved")}{/if}
     </div>
-    <button type="button" class="ks-btn" disabled={!dirty || saving} onclick={discard}>Discard changes</button>
-    <button type="button" class="ks-btn primary" disabled={!dirty || saving} onclick={save}>{saving ? "Saving…" : "Save changes"}</button>
+    <button type="button" class="ks-btn" disabled={!dirty || saving} onclick={discard}>{T("discard")}</button>
+    <button type="button" class="ks-btn primary" disabled={!dirty || saving} onclick={save}>{saving ? T("saving") : T("save")}</button>
   </div>
 {/if}
 

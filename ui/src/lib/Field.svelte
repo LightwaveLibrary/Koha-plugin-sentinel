@@ -1,5 +1,6 @@
 <script>
   import Help from "./Help.svelte";
+  import { T } from "./i18n.js";
   // A labelled form row: label, "?" bubble, the control, optional hint.
   let { label, help, hint = "", children, wide = false } = $props();
 </script>
@@ -7,7 +8,7 @@
 <div class="field" class:wide>
   <div class="label">
     <span>{label}</span>
-    {#if help}<Help text={help} label={`About: ${label}`} />{/if}
+    {#if help}<Help text={help} label={T("about", { label })} />{/if}
   </div>
   <div class="control">
     {@render children()}

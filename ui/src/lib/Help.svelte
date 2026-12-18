@@ -1,6 +1,7 @@
 <script>
+  import { T } from "./i18n.js";
   // The "?" bubble next to a field. Opens on hover, keyboard focus or tap.
-  let { text, label = "What is this?" } = $props();
+  let { text, label = T("help_default") } = $props();
   let open = $state(false);
   let pinned = $state(false);
   const id = "ks-help-" + Math.random().toString(36).slice(2, 9);

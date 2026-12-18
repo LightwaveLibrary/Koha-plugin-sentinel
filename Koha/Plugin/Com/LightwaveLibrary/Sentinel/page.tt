@@ -1,5 +1,6 @@
 [% USE raw %]
 [% SET footerjs = 1 %]
+[% PROCESS "$PLUGIN_DIR/i18n/default.inc" %]
 [% INCLUDE 'doc-head-open.inc' %]
 <title>Koha Sentinel &rsaquo; Plugins &rsaquo; Koha</title>
 [% INCLUDE 'doc-head-close.inc' %]
@@ -30,9 +31,10 @@
         data-version="[% sentinel_version | html %]"
         data-instance="[% sentinel_instance | html %]"
     >
-        <noscript>Koha Sentinel needs JavaScript.</noscript>
+        <noscript>[% T.needs_js | html %]</noscript>
     </div>
 </div>
+[% PROCESS "$PLUGIN_DIR/i18n.tt" %]
 
 [% MACRO jsinclude BLOCK %]
     <script type="module" src="[% sentinel_api | html %]/static/ui/sentinel.js?v=[% sentinel_version | uri %]"></script>

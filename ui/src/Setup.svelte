@@ -1,6 +1,7 @@
 <script>
   import { post } from "./lib/api.js";
   import Help from "./lib/Help.svelte";
+  import { T } from "./lib/i18n.js";
 
   let { setup = $bindable(), version = "", reload } = $props();
   let busy = $state("");
@@ -22,44 +23,44 @@
       await reload();
     } catch (e) { error = e.message; } finally { busy = ""; }
   }
-  const deploy = () => run("deploy", "/setup/deploy", (r) => `Gatekeeper ${r.version} is installed${r.restarted ? " and running" : ""}.`);
-  const rollback = () => run("rollback", "/setup/rollback", (r) => `Went back to gatekeeper ${r.version}.`);
-  const restart = () => run("restart", "/setup/restart", () => "The gatekeeper was restarted.");
+  const deploy = () => run("deploy", "/setup/deploy", (r) => T(r.restarted ? "deployed_running" : "deployed", { version: r.version }));
+  const rollback = () => run("rollback", "/setup/rollback", (r) => T("rolled_back", { version: r.version }));
+  const restart = () => run("restart", "/setup/restart", () => T("restarted"));
   async function recheck() { busy = "check"; error = ""; await reload(); busy = ""; }
 
   async function copy(which, text) {
     try { await navigator.clipboard.writeText(text); copied = which; setTimeout(() => (copied = ""), 2500); }
-    catch { error = "Could not copy automatically. Select the text and copy it by hand."; }
+    catch { error = T("copy_failed"); }
   }
 </script>
 
 {#if !setup}
-  <div class="ks-empty">Checking this server…</div>
+  <div class="ks-empty">{T("checking_server")}</div>
 {:else}
   {#if error}<div class="ks-note error" style="margin-bottom:14px">{error}</div>{/if}
   {#if note}<div class="ks-note good" style="margin-bottom:14px">{note}</div>{/if}
 
   <div class="ks-card">
     <div class="ks-card-head">
-      <h2>Setup for the "{s.instance}" catalog</h2>
-      <button type="button" class="ks-btn" disabled={busy !== ""} onclick={recheck}>{busy === "check" ? "Checking…" : "Check again"}</button>
+      <h2>{T("setup_title", { instance: s.instance })}</h2>
+      <button type="button" class="ks-btn" disabled={busy !== ""} onclick={recheck}>{busy === "check" ? T("checking") : T("check_again")}</button>
     </div>
-    <p class="ks-sub" style="margin-bottom:6px">Sentinel only ever touches this Koha instance. Other instances on the same server are not affected.</p>
+    <p class="ks-sub" style="margin-bottom:6px">{T("only_this")}</p>
 
     <ol class="steps">
       <li class:done={s.installed_version}>
         <div class="mark" aria-hidden="true">{s.installed_version ? "✓" : "1"}</div>
         <div class="body">
-          <h3>Install the gatekeeper <Help text="The gatekeeper is the small service that does the actual checking. It ships inside this plugin and is copied into this instance's own folder. No administrator access is needed for this step." /></h3>
+          <h3>{T("step_install")} <Help text={T("step_install_help")} /></h3>
           {#if !s.arch}
-            <p class="bad">This server's processor type is not supported by the bundled gatekeeper.</p>
+            <p class="bad">{T("unsupported_arch")}</p>
           {:else if !s.bundled_version}
-            <p class="bad">This plugin package does not contain a gatekeeper for this server ({s.arch}).</p>
+            <p class="bad">{T("no_binary", { arch: s.arch })}</p>
           {:else if s.installed_version}
-            <p>Version {s.installed_version} is installed in <code class="ks-code">{s.state_dir}</code>.</p>
+            <p>{T("installed_in", { version: s.installed_version })} <code class="ks-code">{s.state_dir}</code></p>
           {:else}
-            <p>Not installed yet.</p>
-            <button type="button" class="ks-btn primary" disabled={busy !== ""} onclick={deploy}>{busy === "deploy" ? "Installing…" : "Install now"}</button>
+            <p>{T("not_installed_yet")}</p>
+            <button type="button" class="ks-btn primary" disabled={busy !== ""} onclick={deploy}>{busy === "deploy" ? T("installing") : T("install_now")}</button>
           {/if}
         </div>
       </li>
@@ -67,21 +68,21 @@
       <li class:done={s.running && s.apache_enabled !== 0}>
         <div class="mark" aria-hidden="true">{s.running && s.apache_enabled !== 0 ? "✓" : "2"}</div>
         <div class="body">
-          <h3>Connect it to the web server <Help text="This is the only step that needs a server administrator. It starts the gatekeeper as a service for this instance and tells Apache to send this instance's OPAC visitors through it. It checks Apache's configuration before reloading and undoes itself if the check fails." /></h3>
+          <h3>{T("step_connect")} <Help text={T("step_connect_help")} /></h3>
           <ul class="checks">
-            <li class:ok={s.plack_socket}>{s.plack_socket ? "Plack is running for this instance" : "Plack is not running for this instance. Sentinel needs it: koha-plack --enable, then --start."}</li>
-            <li class:ok={s.running}>{s.running ? "The gatekeeper service is running" : "The gatekeeper service is not running"}</li>
+            <li class:ok={s.plack_socket}>{s.plack_socket ? T("plack_ok") : T("plack_bad")}</li>
+            <li class:ok={s.running}>{s.running ? T("svc_ok") : T("svc_bad")}</li>
             <li class:ok={s.apache_enabled === 1} class:unknown={s.apache_enabled == null}>
-              {s.apache_enabled === 1 ? "Apache sends OPAC visitors through the gatekeeper" : s.apache_enabled === 0 ? "Apache is not sending OPAC visitors through the gatekeeper yet" : "Koha is not allowed to read Apache's configuration, so this cannot be confirmed from here"}
+              {s.apache_enabled === 1 ? T("apache_ok") : s.apache_enabled === 0 ? T("apache_bad") : T("apache_unknown")}
             </li>
           </ul>
           {#if !(s.running && s.apache_enabled === 1)}
-            <p>Ask a server administrator to paste this into a terminal on the Koha server, once:</p>
+            <p>{T("ask_admin")}</p>
             <div class="cmd">
-              <button type="button" class="ks-btn small" onclick={() => copy("setup", setup.setup_commands)}>{copied === "setup" ? "Copied" : "Copy"}</button>
+              <button type="button" class="ks-btn small" onclick={() => copy("setup", setup.setup_commands)}>{copied === "setup" ? T("copied") : T("copy")}</button>
               <pre tabindex="0">{setup.setup_commands}</pre>
             </div>
-            <p class="ks-sub">Then choose "Check again" above.</p>
+            <p class="ks-sub">{T("then_check")}</p>
           {/if}
         </div>
       </li>
@@ -89,62 +90,62 @@
       <li class:done={s.live?.mode === "enforce"}>
         <div class="mark" aria-hidden="true">{s.live?.mode === "enforce" ? "✓" : "3"}</div>
         <div class="body">
-          <h3>Watch, then protect</h3>
-          <p>Sentinel starts in "Watch only". Look at the Live tab for a day or so, add staff networks under Settings if needed, then switch Protection to "Protect".</p>
+          <h3>{T("step_watch")}</h3>
+          <p>{T("step_watch_text")}</p>
         </div>
       </li>
     </ol>
   </div>
 
   <div class="ks-card">
-    <div class="ks-card-head"><h2>Versions and updates</h2></div>
+    <div class="ks-card-head"><h2>{T("versions")}</h2></div>
     <table class="ks-table">
       <tbody>
-        <tr><td>Plugin</td><td>{setup.plugin_version || version}</td></tr>
-        <tr><td>Gatekeeper shipped with this plugin</td><td>{s.bundled_version ?? "None for this server"}</td></tr>
-        <tr><td>Gatekeeper installed</td><td>{s.installed_version ?? "Not installed"}</td></tr>
-        <tr><td>Gatekeeper running</td><td>{s.running ? (s.running_version ?? "Unknown") : "Not running"}</td></tr>
+        <tr><td>{T("v_plugin")}</td><td>{setup.plugin_version || version}</td></tr>
+        <tr><td>{T("v_bundled")}</td><td>{s.bundled_version ?? T("none_for_server")}</td></tr>
+        <tr><td>{T("v_installed")}</td><td>{s.installed_version ?? T("not_installed")}</td></tr>
+        <tr><td>{T("v_running")}</td><td>{s.running ? (s.running_version ?? T("unknown")) : T("not_running")}</td></tr>
       </tbody>
     </table>
     <div class="ks-inline" style="margin-top:14px">
       {#if needsUpdate}
-        <button type="button" class="ks-btn primary" disabled={busy !== ""} onclick={deploy}>{busy === "deploy" ? "Updating…" : `Update gatekeeper to ${s.bundled_version}`}</button>
+        <button type="button" class="ks-btn primary" disabled={busy !== ""} onclick={deploy}>{busy === "deploy" ? T("updating") : T("update_to", { version: s.bundled_version })}</button>
       {/if}
       {#if s.running}
-        <button type="button" class="ks-btn" disabled={busy !== ""} onclick={restart}>{busy === "restart" ? "Restarting…" : "Restart gatekeeper"}</button>
+        <button type="button" class="ks-btn" disabled={busy !== ""} onclick={restart}>{busy === "restart" ? T("restarting") : T("restart")}</button>
       {/if}
       {#if s.previous_version}
-        <button type="button" class="ks-btn" disabled={busy !== ""} onclick={rollback}>{busy === "rollback" ? "Going back…" : `Go back to ${s.previous_version}`}</button>
+        <button type="button" class="ks-btn" disabled={busy !== ""} onclick={rollback}>{busy === "rollback" ? T("going_back") : T("go_back_to", { version: s.previous_version })}</button>
       {/if}
     </div>
     {#if runningOld}
-      <p class="ks-note warn" style="margin-top:12px">Version {s.installed_version} is installed but {s.running_version} is still running. Choose "Restart gatekeeper".</p>
+      <p class="ks-note warn" style="margin-top:12px">{T("running_old", { installed: s.installed_version, running: s.running_version })} {T("choose_restart")}</p>
     {/if}
-    <p class="ks-sub" style="margin-top:12px">Updating the plugin in Koha updates the gatekeeper too, and restarts it by itself. No administrator access is needed for updates.</p>
+    <p class="ks-sub" style="margin-top:12px">{T("updates_note")}</p>
   </div>
 
   <div class="ks-card emergency">
     <div class="ks-card-head">
-      <h2>Locked out? <Help text="Settings that would lock readers out are refused when you save, so this should never be needed. It is here as a last resort, for example if the OPAC stops answering after a change. The staff interface never goes through Sentinel, so this page always stays reachable." /></h2>
-      <button type="button" class="ks-btn small" onclick={() => copy("emergency", setup.emergency_commands)}>{copied === "emergency" ? "Copied" : "Copy"}</button>
+      <h2>{T("locked_out")} <Help text={T("locked_out_help")} /></h2>
+      <button type="button" class="ks-btn small" onclick={() => copy("emergency", setup.emergency_commands)}>{copied === "emergency" ? T("copied") : T("copy")}</button>
     </div>
-    <p>If the OPAC becomes unreachable because of Sentinel, a server administrator can paste the first command to switch protection off at once. The second line takes Sentinel out of the web server completely, if that is ever needed. Switch it back on from Settings when the problem is fixed.</p>
+    <p>{T("locked_out_text")}</p>
     <div class="cmd"><pre tabindex="0">{setup.emergency_commands}</pre></div>
   </div>
 
   <div class="ks-card">
     <div class="ks-card-head">
-      <h2>Removing Sentinel</h2>
-      <button type="button" class="ks-btn" onclick={() => (showRemoval = !showRemoval)} aria-expanded={showRemoval}>{showRemoval ? "Hide" : "Show removal steps"}</button>
+      <h2>{T("removing")}</h2>
+      <button type="button" class="ks-btn" onclick={() => (showRemoval = !showRemoval)} aria-expanded={showRemoval}>{showRemoval ? T("hide") : T("show_removal")}</button>
     </div>
     {#if showRemoval}
-      <p>A server administrator pastes this to take the gatekeeper out of the path and stop its service. The OPAC goes back to exactly how it was served before.</p>
+      <p>{T("removal_text")}</p>
       <div class="cmd">
-        <button type="button" class="ks-btn small" onclick={() => copy("remove", setup.removal_commands)}>{copied === "remove" ? "Copied" : "Copy"}</button>
+        <button type="button" class="ks-btn small" onclick={() => copy("remove", setup.removal_commands)}>{copied === "remove" ? T("copied") : T("copy")}</button>
         <pre tabindex="0">{setup.removal_commands}</pre>
       </div>
     {:else}
-      <p class="ks-sub">Uninstalling the plugin alone does not change the web server. Use these steps first.</p>
+      <p class="ks-sub">{T("removal_note")}</p>
     {/if}
   </div>
 {/if}

@@ -1,7 +1,8 @@
 <script>
   import { onMount } from "svelte";
   import { get, post, del } from "./lib/api.js";
-  import { num, compact, clock, ago, until, ACTIONS } from "./lib/format.js";
+  import { num, compact, clock, ago, until, duration, ACTIONS } from "./lib/format.js";
+  import { T } from "./lib/i18n.js";
   import Chart from "./lib/Chart.svelte";
   import Help from "./lib/Help.svelte";
 
@@ -17,10 +18,10 @@
   let lastSeq = 0;
 
   const FILTERS = [
-    { id: "stopped", label: "Stopped", match: (e) => ["deny", "throttle", "failed"].includes(e.action) || (e.action === "challenge") },
-    { id: "checks", label: "Browser checks", match: (e) => ["challenge", "solved", "failed"].includes(e.action) },
-    { id: "allowed", label: "Allowed", match: (e) => ["allow", "pass"].includes(e.action) },
-    { id: "all", label: "Everything", match: () => true },
+    { id: "stopped", label: T("filter_stopped"), match: (e) => ["deny", "throttle", "failed"].includes(e.action) || (e.action === "challenge") },
+    { id: "checks", label: T("filter_checks"), match: (e) => ["challenge", "solved", "failed"].includes(e.action) },
+    { id: "allowed", label: T("filter_allowed"), match: (e) => ["allow", "pass"].includes(e.action) },
+    { id: "all", label: T("filter_all"), match: () => true },
   ];
 
   async function poll() {
@@ -63,13 +64,13 @@
     busy = key; actionError = "";
     try { await fn(); await poll(); } catch (e) { actionError = e.message; } finally { busy = ""; }
   }
-  const block = (ip, hours) => act("ban:" + ip, () => post("/bans", { target: ip, ttl_secs: hours * 3600, reason: "Blocked from the dashboard" }));
+  const block = (ip, hours) => act("ban:" + ip, () => post("/bans", { target: ip, ttl_secs: hours * 3600, reason: T("ban_reason") }));
   const unblock = (net) => act("unban:" + net, () => del("/bans?target=" + encodeURIComponent(net)));
   const attack = (on) => act("attack", () => post("/attack", { on, secs: 0 }));
 
   function why(e) {
-    if (e.action === "solved") return "Solved the browser check";
-    if (e.action === "failed") return { expired: "Answer came too late", replayed: "Answer was reused", wrong_answer: "Wrong answer", bad_signature: "Tampered or copied check", malformed: "Malformed answer" }[e.rule] || e.rule;
+    if (e.action === "solved") return T("why_solved");
+    if (e.action === "failed") return { expired: T("why_expired"), replayed: T("why_replayed"), wrong_answer: T("why_wrong"), bad_signature: T("why_bad_sig"), malformed: T("why_malformed") }[e.rule] || e.rule;
     return e.rule;
   }
 </script>
@@ -80,90 +81,90 @@
 
 {#if data && !data.running}
   <div class="ks-card">
-    <h2>The gatekeeper is not running yet</h2>
-    <p style="margin:8px 0 14px">Nothing is being checked or blocked for this catalog. Setup takes a few minutes and shows you exactly what to do.</p>
-    <button type="button" class="ks-btn primary" onclick={goSetup}>Open setup</button>
+    <h2>{T("not_running_title")}</h2>
+    <p style="margin:8px 0 14px">{T("not_running_text")}</p>
+    <button type="button" class="ks-btn primary" onclick={goSetup}>{T("open_setup")}</button>
   </div>
 {:else if !data}
-  <div class="ks-empty">Connecting to the gatekeeper…</div>
+  <div class="ks-empty">{T("connecting")}</div>
 {:else}
   {#if setup?.status?.apache_enabled === 0}
-    <div class="ks-note warn" style="margin-bottom:14px">The gatekeeper is running, but the web server is not sending OPAC visitors through it yet. <button type="button" class="ks-btn link" onclick={goSetup}>Finish setup</button></div>
+    <div class="ks-note warn" style="margin-bottom:14px">{T("not_connected_note")} <button type="button" class="ks-btn link" onclick={goSetup}>{T("finish_setup")}</button></div>
   {:else if monitor}
-    <div class="ks-note warn" style="margin-bottom:14px"><strong>Watching only.</strong> Sentinel is recording what it would stop, but letting everything through. Switch to "Protect" in Settings when you are happy with what you see.</div>
+    <div class="ks-note warn" style="margin-bottom:14px"><strong>{T("monitor_title")}</strong> {T("monitor_text")}</div>
   {:else if off}
-    <div class="ks-note warn" style="margin-bottom:14px"><strong>Switched off.</strong> Requests pass straight through and nothing is recorded.</div>
+    <div class="ks-note warn" style="margin-bottom:14px"><strong>{T("off_title")}</strong> {T("off_text")}</div>
   {/if}
   {#if actionError}<div class="ks-note error" style="margin-bottom:14px">{actionError}</div>{/if}
 
-  <section class="tiles" aria-label="Last five minutes">
+  <section class="tiles" aria-label={T("tiles_label")}>
     <div class="tile">
-      <span class="k">Reached the catalog</span>
+      <span class="k">{T("tile_reached")}</span>
       <span class="v">{compact(recent.reached)}</span>
-      <span class="s">{compact((totals?.allow ?? 0) + (totals?.pass ?? 0))} since start</span>
+      <span class="s">{T("since_start", { count: compact((totals?.allow ?? 0) + (totals?.pass ?? 0)) })}</span>
     </div>
     <div class="tile">
-      <span class="k">Browser checks shown</span>
+      <span class="k">{T("tile_checks")}</span>
       <span class="v">{compact(recent.checks)}</span>
-      <span class="s">{compact(recent.solved)} passed · {compact(totals?.challenge)} since start</span>
+      <span class="s">{T("checks_sub", { passed: compact(recent.solved), count: compact(totals?.challenge) })}</span>
     </div>
     <div class="tile">
-      <span class="k">Blocked</span>
+      <span class="k">{T("tile_blocked")}</span>
       <span class="v">{compact(recent.blocked)}</span>
-      <span class="s">{compact(totals?.deny)} since start</span>
+      <span class="s">{T("since_start", { count: compact(totals?.deny) })}</span>
     </div>
     <div class="tile">
-      <span class="k">Slowed down</span>
+      <span class="k">{T("tile_slowed")}</span>
       <span class="v">{compact(recent.slowed)}</span>
-      <span class="s">{compact(totals?.throttle)} since start</span>
+      <span class="s">{T("since_start", { count: compact(totals?.throttle) })}</span>
     </div>
     <div class="tile attack" class:on={data.status.under_attack}>
-      <span class="k">Under-attack mode <Help text="When on, every catalog page needs a passed browser check and the check is harder. It switches on by itself when searches spike, and off again when things calm down. You can also force it on here." /></span>
-      <span class="v small">{data.status.under_attack ? "On" : "Off"}</span>
+      <span class="k">{T("tile_attack")} <Help text={T("attack_help")} /></span>
+      <span class="v small">{data.status.under_attack ? T("on") : T("off")}</span>
       <span class="s">
         {#if data.status.under_attack_forced}
-          <button type="button" class="ks-btn small" disabled={busy === "attack"} onclick={() => attack(false)}>Turn off</button>
+          <button type="button" class="ks-btn small" disabled={busy === "attack"} onclick={() => attack(false)}>{T("turn_off")}</button>
         {:else if data.status.under_attack}
-          Switched on automatically
+          {T("auto_on")}
         {:else}
-          <button type="button" class="ks-btn small" disabled={busy === "attack"} onclick={() => attack(true)}>Turn on now</button>
+          <button type="button" class="ks-btn small" disabled={busy === "attack"} onclick={() => attack(true)}>{T("turn_on")}</button>
         {/if}
       </span>
     </div>
   </section>
-  <p class="ks-sub" style="margin:6px 2px 16px">Large numbers are for the last 5 minutes. Running since {ago(data.status.uptime_secs)} ago.</p>
+  <p class="ks-sub" style="margin:6px 2px 16px">{T("tiles_note", { duration: duration(data.status.uptime_secs) })}</p>
 
   <div class="ks-card">
-    <div class="ks-card-head"><h2>Traffic, last 5 minutes</h2></div>
+    <div class="ks-card-head"><h2>{T("chart_title")}</h2></div>
     <Chart series={data.stats.series} />
   </div>
 
   <div class="ks-grid2">
     <div class="ks-card">
       <div class="ks-card-head">
-        <h2>Most stopped addresses <Help text="Addresses that were blocked, slowed down or shown a browser check they did not pass, most active first. Blocking one here refuses everything from it for the time you choose." /></h2>
+        <h2>{T("top_title")} <Help text={T("top_help")} /></h2>
       </div>
       {#if data.stats.top_ips.length === 0}
-        <div class="ks-empty">Nobody has been stopped yet.</div>
+        <div class="ks-empty">{T("top_empty")}</div>
       {:else}
         <table class="ks-table">
-          <thead><tr><th>Address</th><th class="r">Blocked</th><th class="r">Slowed</th><th class="r">Checks</th><th>Last seen</th><th></th></tr></thead>
+          <thead><tr><th>{T("col_address")}</th><th class="r">{T("col_blocked")}</th><th class="r">{T("col_slowed")}</th><th class="r">{T("col_checks")}</th><th>{T("col_last_seen")}</th><th></th></tr></thead>
           <tbody>
             {#each data.stats.top_ips.slice(0, 10) as row (row.ip)}
               <tr>
                 <td>
                   <span class="ks-mono">{row.ip}</span>{#if row.country}<span class="cc">{row.country}</span>{/if}
-                  <div class="ua" title={row.user_agent}>{row.user_agent || "No browser name sent"}</div>
+                  <div class="ua" title={row.user_agent}>{row.user_agent || T("no_ua")}</div>
                 </td>
                 <td class="r">{num(row.denied)}</td>
                 <td class="r">{num(row.throttled)}</td>
-                <td class="r" title="{num(row.solved)} passed">{num(row.challenged)}</td>
-                <td>{ago(data.stats.now - row.last_seen)} ago</td>
+                <td class="r" title={T("n_passed", { count: num(row.solved) })}>{num(row.challenged)}</td>
+                <td>{ago(data.stats.now - row.last_seen)}</td>
                 <td class="r">
                   {#if banned.has(row.ip)}
-                    <span class="ks-badge stop">Blocked</span>
+                    <span class="ks-badge stop">{T("badge_blocked")}</span>
                   {:else}
-                    <button type="button" class="ks-btn small danger" disabled={busy === "ban:" + row.ip} onclick={() => block(row.ip, 24)} title="Refuse everything from this address for 24 hours">Block 24 h</button>
+                    <button type="button" class="ks-btn small danger" disabled={busy === "ban:" + row.ip} onclick={() => block(row.ip, 24)} title={T("block24_title")}>{T("block24")}</button>
                   {/if}
                 </td>
               </tr>
@@ -175,24 +176,24 @@
 
     <div class="ks-card">
       <div class="ks-card-head">
-        <h2>Blocked by you <Help text="Addresses and networks blocked from this page. They are refused before any other rule runs. Permanent blocks belong in Settings, under Blocked networks." /></h2>
+        <h2>{T("bans_title")} <Help text={T("bans_help")} /></h2>
       </div>
       {#if data.bans.length === 0}
-        <div class="ks-empty">No manual blocks.</div>
+        <div class="ks-empty">{T("bans_empty")}</div>
       {:else}
         <table class="ks-table">
           <tbody>
             {#each data.bans as b (b.net)}
               <tr>
                 <td><span class="ks-mono">{b.net.replace(/\/(32|128)$/, "")}</span><div class="ua">{until(b.expires)}</div></td>
-                <td class="r"><button type="button" class="ks-btn small" disabled={busy === "unban:" + b.net} onclick={() => unblock(b.net)}>Unblock</button></td>
+                <td class="r"><button type="button" class="ks-btn small" disabled={busy === "unban:" + b.net} onclick={() => unblock(b.net)}>{T("unblock")}</button></td>
               </tr>
             {/each}
           </tbody>
         </table>
       {/if}
       {#if data.stats.top_rules.length}
-        <h3 style="margin:18px 0 6px">What is doing the stopping</h3>
+        <h3 style="margin:18px 0 6px">{T("top_rules")}</h3>
         <table class="ks-table">
           <tbody>
             {#each data.stats.top_rules.slice(0, 6) as r (r.rule)}
@@ -206,38 +207,38 @@
 
   <div class="ks-card" style="margin-top:16px">
     <div class="ks-card-head">
-      <h2>Live feed</h2>
+      <h2>{T("feed_title")}</h2>
       <div class="ks-inline">
-        <div class="chips" role="group" aria-label="Show">
+        <div class="chips" role="group" aria-label={T("feed_show")}>
           {#each FILTERS as f (f.id)}
             <button type="button" class:active={filter === f.id} aria-pressed={filter === f.id} onclick={() => (filter = f.id)}>{f.label}</button>
           {/each}
         </div>
-        <button type="button" class="ks-btn small" onclick={() => (paused = !paused)} aria-pressed={paused}>{paused ? "Resume" : "Pause"}</button>
+        <button type="button" class="ks-btn small" onclick={() => (paused = !paused)} aria-pressed={paused}>{paused ? T("resume") : T("pause")}</button>
       </div>
     </div>
     {#if shown.length === 0}
-      <div class="ks-empty">{events.length ? "Nothing of this kind recently." : "Waiting for requests…"}</div>
+      <div class="ks-empty">{events.length ? T("feed_none_kind") : T("feed_waiting")}</div>
     {:else}
       <div class="feed">
         <table class="ks-table">
-          <thead><tr><th>Time</th><th>Address</th><th>Outcome</th><th>Why</th><th style="width:34%">Request</th><th style="width:22%">Browser</th></tr></thead>
+          <thead><tr><th>{T("col_time")}</th><th>{T("col_address")}</th><th>{T("col_outcome")}</th><th>{T("col_why")}</th><th style="width:34%">{T("col_request")}</th><th style="width:22%">{T("col_browser")}</th></tr></thead>
           <tbody>
             {#each shown as e (e.seq)}
-              {@const a = ACTIONS[e.action] ?? { label: e.action, tone: "idle" }}
+              {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
               <tr>
                 <td class="ks-mono">{clock(e.ts)}</td>
                 <td><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc">{e.country}</span>{/if}</td>
-                <td><span class="ks-badge {a.tone}">{a.label}</span>{#if e.monitor}<span class="would" title="Watching only: this request was let through">not enforced</span>{/if}</td>
+                <td><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
                 <td>{why(e)}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
-                <td class="ks-clip" title={e.user_agent}>{e.user_agent || "None sent"}</td>
+                <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
-      <p class="ks-sub" style="margin-top:8px">Stopped requests are always listed. Ordinary allowed requests are sampled to keep this readable.</p>
+      <p class="ks-sub" style="margin-top:8px">{T("feed_note")}</p>
     {/if}
   </div>
 {/if}

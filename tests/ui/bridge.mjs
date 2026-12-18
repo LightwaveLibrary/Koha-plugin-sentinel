@@ -39,7 +39,20 @@ async function status() {
   };
 }
 
-const page = (view) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Koha Sentinel</title>
+// The same strings Koha would load: default.inc, then the language file on top.
+const I18N_DIR = new URL("../../Koha/Plugin/Com/LightwaveLibrary/Sentinel/i18n/", import.meta.url);
+function readInc(name) {
+  let text;
+  try { text = readFileSync(new URL(name, I18N_DIR), "utf8"); } catch { return {}; }
+  const out = {};
+  for (const m of text.matchAll(/^\s*(\w+)\s*=\s*'((?:[^'\\]|\\.)*)'/gm)) out[m[1]] = m[2].replace(/\\(.)/g, "$1");
+  return out;
+}
+function catalogue(lang) {
+  const base = lang.split("-")[0];
+  return { ...readInc("default.inc"), ...(base !== "en" ? readInc(base + ".inc") : {}), ...(lang !== base ? readInc(lang + ".inc") : {}) };
+}
+const page = (view, lang = "en") => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Koha Sentinel</title>
 <meta name="csrf-token" content="dev-token"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${API}/static/ui/sentinel.css">
 <style>body{margin:0;font-family:"Noto Sans",system-ui,sans-serif;background:#f3f4f4;color:#202020}
@@ -47,6 +60,7 @@ const page = (view) => `<!doctype html><html lang="en"><head><meta charset="utf-
 .main{padding:20px}</style></head><body>
 <div class="nav">Koha (development stand-in)</div><div class="crumb">Plugins › Koha Sentinel</div>
 <div class="main container-fluid"><div id="koha-sentinel" data-view="${view}" data-api="${API}" data-version="0.1.0" data-instance="${settings.instance}"></div></div>
+<script type="application/json" id="ks-i18n">${JSON.stringify(catalogue(lang)).replace(/</g, "\\u003c")}</script>
 <script type="module" src="${API}/static/ui/sentinel.js"></script></body></html>`;
 
 http.createServer(async (req, res) => {
@@ -55,7 +69,7 @@ http.createServer(async (req, res) => {
   let body = ""; for await (const c of req) body += c;
   const json = body ? JSON.parse(body) : {};
   if (url.pathname === "/" || url.pathname === "/tool" || url.pathname === "/configure") {
-    res.writeHead(200, { "Content-Type": "text/html" }); return res.end(page(url.searchParams.get("view") || (url.pathname === "/configure" ? "settings" : "live")));
+    res.writeHead(200, { "Content-Type": "text/html" }); return res.end(page(url.searchParams.get("view") || (url.pathname === "/configure" ? "settings" : "live"), (url.searchParams.get("lang") || "en").replace(/[^A-Za-z-]/g, "")));
   }
   if (url.pathname.startsWith(API + "/static/ui/")) {
     const f = path.join(uiDir, path.basename(url.pathname));

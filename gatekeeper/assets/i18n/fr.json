@@ -1,0 +1,21 @@
+{
+ "_language": "Français",
+ "check_title": "Vérification de votre navigateur",
+ "check_text": "Cela prend un instant et n’a lieu qu’une fois. Cela empêche les robots d’exploration de ralentir le catalogue pour tout le monde.",
+ "starting": "Démarrage…",
+ "working": "Vérification en cours…",
+ "working_rate": "Vérification en cours… {rate} essais par seconde",
+ "done": "Terminé. Retour au catalogue…",
+ "noscript": "JavaScript est nécessaire pour passer cette vérification. Activez-le et rechargez la page, ou demandez de l’aide au personnel de la bibliothèque.",
+ "protected_by": "Protégé par Koha Sentinel",
+ "fail_title": "Nous n’avons pas pu vérifier votre navigateur",
+ "try_again": "Réessayer",
+ "fail_cookies": "Votre navigateur ne conserve pas le cookie qui mémorise cette vérification. Autorisez les cookies pour ce site, puis réessayez.",
+ "fail_old": "Ce navigateur est trop ancien pour passer la vérification. Mettez-le à jour ou demandez de l’aide au personnel de la bibliothèque.",
+ "fail_error": "Une erreur s’est produite pendant la vérification de votre navigateur.",
+ "throttle_title": "Trop de requêtes",
+ "throttle_text": "Vous envoyez des requêtes plus vite que ce catalogue ne le permet. Patientez une minute, puis réessayez.",
+ "deny_title": "Accès refusé",
+ "deny_text": "Cette requête a été bloquée par la protection contre le trafic automatisé de la bibliothèque. Si vous pensez qu’il s’agit d’une erreur, contactez le personnel de la bibliothèque.",
+ "api_message": "Ouvrez d’abord le catalogue dans un navigateur."
+}

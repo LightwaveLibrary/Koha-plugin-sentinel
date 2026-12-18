@@ -5,6 +5,7 @@ use crate::clientip::{ClientIpResolver, canonical, parse_net, subnet_of};
 use crate::config::{Config, Mode};
 use crate::dnsverify::DnsVerifier;
 use crate::events::{Event, Events, KIND_SOLVED};
+use crate::i18n::{self, Lang};
 use crate::policy::{Decision, Policy, RequestView, Verdict};
 use crate::proxy::{Body, ProxyError, Upstream, full};
 use crate::ratelimit::RateLimiter;
@@ -385,11 +386,11 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     let resp = match decision.verdict {
         Verdict::Challenge => challenge_response(&app, &rt, &ctx, &req, &bind, under_attack, now),
         Verdict::Throttle => {
-            let mut r = text_page(StatusCode::TOO_MANY_REQUESTS, &rt, "Too many requests", "You are sending requests faster than this catalog allows. Please wait a minute and try again.");
+            let mut r = text_page(StatusCode::TOO_MANY_REQUESTS, &rt, i18n::pick(req.headers()), "throttle_title", "throttle_text");
             r.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
             r
         }
-        _ => text_page(StatusCode::FORBIDDEN, &rt, "Access denied", "This request was blocked by the library's automated-traffic protection. If you think this is a mistake, please contact library staff."),
+        _ => text_page(StatusCode::FORBIDDEN, &rt, i18n::pick(req.headers()), "deny_title", "deny_text"),
     };
     app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, false, Some(resp.status().as_u16())));
     resp
@@ -428,8 +429,10 @@ fn wants_html(req: &Request<Incoming>) -> bool {
 }
 
 fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming>, bind: &str, under_attack: bool, now: u64) -> Response<Body> {
+    let lang = i18n::pick(req.headers());
     if !wants_html(req) {
-        let mut r = Response::new(full(r#"{"error":"challenge_required","message":"Open the catalog in a browser first."}"#));
+        let body = serde_json::json!({ "error": "challenge_required", "message": lang.t("api_message") }).to_string();
+        let mut r = Response::new(full(body));
         *r.status_mut() = StatusCode::FORBIDDEN;
         r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         no_store(&mut r);
@@ -444,7 +447,7 @@ fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming
     } else {
         format!(r#"<img class="logo" src="{}" alt="">"#, util::html_escape(&c.logo_url))
     };
-    let html = CHALLENGE_HTML
+    let html = localize(CHALLENGE_HTML, lang)
         .replace("{{LOGO}}", &logo)
         .replace("{{BRAND}}", &util::html_escape(&c.brand))
         .replace("{{CHALLENGE}}", &util::html_escape(&challenge))
@@ -545,9 +548,29 @@ pub fn plain(status: StatusCode, msg: &'static str) -> Response<Body> {
     r
 }
 
-fn text_page(status: StatusCode, rt: &Runtime, title: &str, text: &str) -> Response<Body> {
+/// Fills {{t.key}} with the language's text (HTML-escaped), {{LANG}} with its
+/// code and {{I18N}} with all its strings as JSON for the page script.
+fn localize(template: &str, lang: &Lang) -> String {
+    let mut out = String::with_capacity(template.len() + 1024);
+    let mut rest = template;
+    while let Some(i) = rest.find("{{t.") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 4..];
+        let Some(end) = after.find("}}") else { break };
+        out.push_str(&util::html_escape(lang.t(&after[..end])));
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out.replace("{{LANG}}", lang.code).replace("{{I18N}}", &lang.json)
+}
+
+fn text_page(status: StatusCode, rt: &Runtime, lang: &Lang, title_key: &str, text_key: &str) -> Response<Body> {
+    let title = util::html_escape(lang.t(title_key));
+    let text = util::html_escape(lang.t(text_key));
+    let foot = util::html_escape(lang.t("protected_by"));
+    let code = lang.code;
     let html = format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><img class=\"mascot\" src=\"/koha-sentinel/mascot.svg?v={VERSION}\" alt=\"\" width=\"84\" height=\"105\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">Protected by Koha Sentinel</p></main></body></html>",
+        "<!doctype html><html lang=\"{code}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><img class=\"mascot\" src=\"/koha-sentinel/mascot.svg?v={VERSION}\" alt=\"\" width=\"84\" height=\"105\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">{foot}</p></main></body></html>",
         brand = util::html_escape(&rt.cfg.challenge.brand),
     );
     let mut r = Response::new(full(html));

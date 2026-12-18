@@ -30,6 +30,8 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/$PLUGIN_DIR/bin/x86_64" "$STAGE/$PLUGIN_DIR/bin/aarch64" "$STAGE/$PLUGIN_DIR/ui"
 cp "$PLUGIN_DIR.pm" "$STAGE/$PLUGIN_DIR.pm"
 cp "$PLUGIN_DIR"/*.pm "$PLUGIN_DIR"/*.tt "$STAGE/$PLUGIN_DIR/"
+mkdir -p "$STAGE/$PLUGIN_DIR/i18n"
+cp "$PLUGIN_DIR"/i18n/*.inc "$STAGE/$PLUGIN_DIR/i18n/"
 cp "$PLUGIN_DIR"/ui/sentinel.js "$PLUGIN_DIR"/ui/sentinel.css "$STAGE/$PLUGIN_DIR/ui/"
 cp target/x86_64-unknown-linux-musl/release/koha-sentinel "$STAGE/$PLUGIN_DIR/bin/x86_64/"
 cp target/aarch64-unknown-linux-musl/release/koha-sentinel "$STAGE/$PLUGIN_DIR/bin/aarch64/"

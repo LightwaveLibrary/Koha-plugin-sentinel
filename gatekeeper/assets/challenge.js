@@ -11,6 +11,11 @@
   const expected = Math.pow(2, bits);
   const t0 = performance.now();
   let tried = 0;
+  let strings = {};
+  try { strings = JSON.parse($("ks-i18n").textContent); } catch { /* English is in the page already */ }
+  const T = (key, vars) => (strings[key] || key).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m));
+  const lang = document.documentElement.lang || "en";
+  const rateFormat = new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 });
   let finished = false;
 
   function show(title, text) {
@@ -20,13 +25,13 @@
 
   function fail(text, retry) {
     finished = true;
-    show("We could not check your browser", text);
+    show(T("fail_title"), text);
     $("ks-bar").hidden = true;
     $("ks-meta").textContent = "";
     if (retry) {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = "Try again";
+      b.textContent = T("try_again");
       b.addEventListener("click", () => location.reload());
       $("ks-meta").replaceWith(b);
     }
@@ -41,8 +46,7 @@
     $("ks-bar").setAttribute("aria-valuenow", String(pct));
     const secs = (performance.now() - t0) / 1000;
     const rate = secs > 0.2 ? tried / secs : 0;
-    const shown = rate >= 1e6 ? (rate / 1e6).toFixed(1) + " million" : Math.round(rate / 1000).toLocaleString() + " thousand";
-    $("ks-meta").textContent = rate ? `Working… ${shown} checks per second` : "Working…";
+    $("ks-meta").textContent = rate ? T("working_rate", { rate: rateFormat.format(rate) }) : T("working");
   }
 
   function done(nonce) {
@@ -50,7 +54,7 @@
     finished = true;
     $("ks-fill").style.width = "100%";
     $("ks-bar").setAttribute("aria-valuenow", "100");
-    $("ks-meta").textContent = "Done. Taking you to the catalog…";
+    $("ks-meta").textContent = T("done");
     const q = new URLSearchParams({ c: challenge, n: nonce, r: redirect });
     location.replace("/koha-sentinel/verify?" + q.toString());
   }
@@ -63,7 +67,7 @@
     recent.push(now);
     sessionStorage.setItem(key, JSON.stringify(recent));
     if (recent.length > 4 || navigator.cookieEnabled === false) {
-      fail("Your browser is not keeping the cookie that remembers this check. Please allow cookies for this site and try again.", true);
+      fail(T("fail_cookies"), true);
       return;
     }
   } catch (_) { /* storage blocked: carry on */ }
@@ -109,10 +113,10 @@
         try { await solveWasm(); return; } catch (err) { if (finished) return; console.warn("Koha Sentinel: wasm solver failed, using fallback", err); }
       }
       if (window.crypto && crypto.subtle) await solveSlow();
-      else fail("This browser is too old to pass the check. Please update it or ask library staff for help.", false);
+      else fail(T("fail_old"), false);
     } catch (err) {
       console.error("Koha Sentinel:", err);
-      fail("Something went wrong while checking your browser.", true);
+      fail(T("fail_error"), true);
     }
   })();
 })();

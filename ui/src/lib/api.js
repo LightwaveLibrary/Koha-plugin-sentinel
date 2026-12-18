@@ -1,3 +1,5 @@
+import { T } from "./i18n.js";
+
 // Calls the plugin's REST endpoints. Koha requires its CSRF token on every
 // request that changes something.
 let base = "/api/v1/contrib/sentinel";
@@ -15,13 +17,13 @@ export async function call(method, path, body) {
   try {
     res = await fetch(base + path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
-    throw new Error("Could not reach Koha. Check your connection and try again.");
+    throw new Error(T("err_network"));
   }
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) throw new Error(data?.error || "Your Koha session has expired or you lack permission. Sign in again.");
-    throw new Error(data?.error || `Koha answered with an error (${res.status}).`);
+    if (res.status === 401 || res.status === 403) throw new Error(data?.error || T("err_session"));
+    throw new Error(data?.error || T("err_status", { status: res.status }));
   }
   return data ?? {};
 }

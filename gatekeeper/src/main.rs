@@ -8,6 +8,7 @@ mod challenge;
 mod clientip;
 mod config;
 mod dnsverify;
+mod i18n;
 mod events;
 mod policy;
 mod proxy;
