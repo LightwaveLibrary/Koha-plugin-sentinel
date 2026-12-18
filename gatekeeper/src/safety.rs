@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn sensible_customisations_pass() {
         let mut v = base();
-        v["client_ip"]["trusted_proxies"] = json!(["127.0.0.1/32", "::1/128", "10.68.51.5", "10.0.0.0/8", "198.51.100.7"]);
+        v["client_ip"]["trusted_proxies"] = json!(["127.0.0.1/32", "::1/128", "10.0.0.5", "10.0.0.0/8", "198.51.100.7"]);
         v["policy"]["deny_cidrs"] = json!(["203.0.113.0/24", "45.0.0.0/8"]);
         v["policy"]["allow_cidrs"] = json!(["192.0.2.0/24"]);
         v["challenge"]["difficulty"] = json!(20);

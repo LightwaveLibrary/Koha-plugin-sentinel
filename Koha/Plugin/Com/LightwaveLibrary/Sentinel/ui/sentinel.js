@@ -3821,7 +3821,7 @@ function cv(e, t) {
 				{
 					let t = /* @__PURE__ */ j(() => Q("f_relays"));
 					h0(e, {
-						placeholder: "10.68.51.5",
+						placeholder: "10.0.0.5",
 						get label() {
 							return U(t);
 						},
