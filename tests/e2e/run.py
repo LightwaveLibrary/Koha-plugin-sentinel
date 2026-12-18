@@ -142,10 +142,10 @@ try:
     s, _, b = admin("GET", "/api/v1/stats"); st = json.loads(b)
     seen = sum(st["totals"][k] for k in ("allow", "pass", "challenge", "deny", "throttle"))
     for _ in range(2 * seen + 150):   # outweigh everything sent so far
-        req("/cgi-bin/koha/opac-main.pl", ip="10.68.51.5")
+        req("/cgi-bin/koha/opac-main.pl", ip="10.0.0.5")
     s, _, b = admin("GET", "/api/v1/stats"); st = json.loads(b)
-    check("a private address carrying most traffic is flagged as a proxy", (st.get("proxy_suspect") or {}).get("ip") == "10.68.51.5", json.dumps(st.get("proxy_suspect")))
-    s, _, b = admin("POST", "/api/v1/bans", {"target": "10.68.51.0/24"})
+    check("a private address carrying most traffic is flagged as a proxy", (st.get("proxy_suspect") or {}).get("ip") == "10.0.0.5", json.dumps(st.get("proxy_suspect")))
+    s, _, b = admin("POST", "/api/v1/bans", {"target": "10.0.0.0/24"})
     check("the address most visitors arrive through cannot be blocked", s == 400 and "Trusted proxies" in b, f"{s} {b[:120]}")
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=5")
     check("events carry the forwarded chain", all("forwarded" in e for e in json.loads(b)["events"]), b[:200])
