@@ -38,7 +38,7 @@ SITE
 }
 gen() { perl -I"$REPO" -MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper -e 'my $g = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper->new(instance => "demo"); print $g->'"$1"; }
 # Re-root absolute paths and drop sudo so it can run unprivileged.
-run() { gen "$1" | sed -e 's/^sudo bash/bash/' -e "s#/etc/apache2/#$ROOT/etc/apache2/#g" -e "s#/etc/koha/sites/#$ROOT/etc/koha/sites/#g" -e "s#/etc/systemd/#$ROOT/etc/systemd/#g" -e "s#\"/var/lib/koha/\\\$INSTANCE/sentinel/bin/current\"#\"$ROOT/var/lib/koha/\$INSTANCE/sentinel/bin/current\"#" | PATH="$ROOT/stubs:$PATH" bash; }
+run() { gen "$1" | sed -e 's/^sudo bash/bash/' -e "s#/etc/apache2/#$ROOT/etc/apache2/#g" -e "s#/etc/koha/sites/#$ROOT/etc/koha/sites/#g" -e "s#/etc/systemd/#$ROOT/etc/systemd/#g" -e "s#\"/var/lib/koha/demo/sentinel/bin/current\"#\"$ROOT/var/lib/koha/demo/sentinel/bin/current\"#" | PATH="$ROOT/stubs:$PATH" bash; }
 SITE="$ROOT/etc/apache2/sites-available/demo.conf"
 
 echo "Setup"

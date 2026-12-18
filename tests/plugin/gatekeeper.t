@@ -117,7 +117,9 @@ is( $gk->apache_enabled, 1, 'Apache routed' );
 
 # Generated root commands.
 my $cmds = $gk->setup_commands;
-like( $cmds, qr/INSTANCE='demo'/,                                  'setup commands name this instance only' );
+unlike( $cmds, qr/INSTANCE/, 'no placeholder left to edit' );
+like( $cmds, qr{sites-available/demo\.conf}, 'setup commands name this instance' );
+unlike( $gk->emergency_commands . $gk->removal_commands, qr/INSTANCE/, 'emergency and removal commands are filled in too' );
 like( $cmds, qr/koha-sentinel\@\.service/,                         'install the unit' );
 like( $cmds, qr/ExecReload=\/bin\/kill -HUP \$MAINPID/,            'unit text survives quoting' );
 like( $cmds, qr/apachectl configtest/,                             'test Apache before reloading' );

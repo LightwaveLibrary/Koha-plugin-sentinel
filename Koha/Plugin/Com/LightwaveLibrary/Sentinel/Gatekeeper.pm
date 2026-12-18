@@ -410,18 +410,17 @@ sub setup_commands {
     return <<"SH";
 sudo bash <<'KOHA_SENTINEL_SETUP'
 set -euo pipefail
-INSTANCE='$i'
-SITE="/etc/apache2/sites-available/\$INSTANCE.conf"
-SNIPPET="/etc/koha/sites/\$INSTANCE/koha-sentinel-opac.conf"
+SITE="/etc/apache2/sites-available/$i.conf"
+SNIPPET="/etc/koha/sites/$i/koha-sentinel-opac.conf"
 
-test -x "/var/lib/koha/\$INSTANCE/sentinel/bin/current" || { echo "Install the gatekeeper from the plugin first."; exit 1; }
-grep -Eq '^[[:space:]]*Include /etc/koha/apache-shared-opac-plack.conf' "\$SITE" || { echo "Plack is not enabled for \$INSTANCE. Run: koha-plack --enable \$INSTANCE && koha-plack --start \$INSTANCE"; exit 1; }
+test -x "/var/lib/koha/$i/sentinel/bin/current" || { echo "Install the gatekeeper from the plugin first."; exit 1; }
+grep -Eq '^[[:space:]]*Include /etc/koha/apache-shared-opac-plack.conf' "\$SITE" || { echo "Plack is not enabled for $i. Run: koha-plack --enable $i && koha-plack --start $i"; exit 1; }
 
 # 1. The service (one shared unit file; only this instance is started)
 cat > /etc/systemd/system/koha-sentinel\@.service <<'UNIT'
 ${unit}UNIT
 systemctl daemon-reload
-systemctl enable --now "koha-sentinel\@\$INSTANCE"
+systemctl enable --now "koha-sentinel\@$i"
 
 # 2. Apache: route this instance's OPAC through the gatekeeper
 a2enmod -q proxy proxy_http headers rewrite
@@ -433,7 +432,7 @@ if ! grep -q 'koha-sentinel-opac.conf' "\$SITE"; then
 fi
 if apachectl configtest; then
   systemctl reload apache2
-  echo "Koha Sentinel is active for \$INSTANCE."
+  echo "Koha Sentinel is active for $i."
 else
   cp -p "\$SITE.before-sentinel" "\$SITE"
   echo "Apache rejected the change, so it was undone. Nothing was reloaded."
@@ -464,13 +463,12 @@ sub removal_commands {
     return <<"SH";
 sudo bash <<'KOHA_SENTINEL_REMOVE'
 set -euo pipefail
-INSTANCE='$i'
-SITE="/etc/apache2/sites-available/\$INSTANCE.conf"
+SITE="/etc/apache2/sites-available/$i.conf"
 sed -i '/koha-sentinel-opac\\.conf/d' "\$SITE"
-rm -f "/etc/koha/sites/\$INSTANCE/koha-sentinel-opac.conf"
+rm -f "/etc/koha/sites/$i/koha-sentinel-opac.conf"
 apachectl configtest && systemctl reload apache2
-systemctl disable --now "koha-sentinel\@\$INSTANCE" || true
-echo "Koha Sentinel is no longer in front of \$INSTANCE. Its files in /var/lib/koha/\$INSTANCE/sentinel were left in place."
+systemctl disable --now "koha-sentinel\@$i" || true
+echo "Koha Sentinel is no longer in front of $i. Its files in /var/lib/koha/$i/sentinel were left in place."
 KOHA_SENTINEL_REMOVE
 SH
 }
