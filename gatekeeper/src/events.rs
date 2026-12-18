@@ -86,6 +86,23 @@ pub struct SeriesPoint {
     pub solved: u32,
 }
 
+/// Many addresses sharing one browser string: how a crawler that spreads
+/// itself over a proxy network shows up when no single address stands out.
+#[derive(Debug, Serialize)]
+pub struct CrawlerGroup {
+    pub user_agent: String,
+    pub addresses: usize,
+    /// Distinct /24 (IPv4) or /48 (IPv6) networks among those addresses.
+    pub networks: usize,
+    pub countries: Vec<(String, usize)>,
+    pub country_count: usize,
+    pub requests: u64,
+    /// Challenged, denied or throttled, minus checks later solved.
+    pub stopped: u64,
+    pub solved: u64,
+    pub last_seen: u64,
+}
+
 #[derive(Serialize)]
 pub struct IpRow {
     pub ip: IpAddr,
@@ -272,6 +289,67 @@ impl Events {
         rows
     }
 
+    /// Browser strings seen from at least `min_addrs` addresses that were
+    /// mostly stopped, largest first.
+    pub fn crawler_groups(&self, min_addrs: usize, n: usize) -> Vec<CrawlerGroup> {
+        use std::collections::{HashMap, HashSet};
+        #[derive(Default)]
+        struct Acc {
+            addrs: usize,
+            nets: HashSet<ipnet::IpNet>,
+            countries: HashMap<String, usize>,
+            requests: u64,
+            stopped: u64,
+            solved: u64,
+            last: u64,
+        }
+        let mut by_ua: HashMap<String, Acc> = HashMap::new();
+        for e in self.ips.iter() {
+            let s = e.value();
+            if s.user_agent.is_empty() {
+                continue;
+            }
+            let a = by_ua.entry(s.user_agent.clone()).or_default();
+            a.addrs += 1;
+            let prefix = if e.key().is_ipv4() { 24 } else { 48 };
+            if let Ok(net) = ipnet::IpNet::new(*e.key(), prefix) {
+                a.nets.insert(net.trunc());
+            }
+            if let Some(c) = &s.country {
+                *a.countries.entry(c.clone()).or_insert(0) += 1;
+            }
+            a.requests += s.allowed + s.passed + s.challenged + s.denied + s.throttled;
+            a.stopped += (s.challenged + s.denied + s.throttled).saturating_sub(s.solved);
+            a.solved += s.solved;
+            a.last = a.last.max(s.last_seen);
+        }
+        let mut out: Vec<CrawlerGroup> = by_ua
+            .into_iter()
+            // Spread wide and mostly stopped: readers solve the check, crawlers don't.
+            .filter(|(_, a)| a.addrs >= min_addrs && a.nets.len() * 2 >= a.addrs && a.stopped * 2 > a.requests)
+            .map(|(ua, a)| {
+                let mut countries: Vec<_> = a.countries.into_iter().collect();
+                countries.sort_unstable_by(|x, y| y.1.cmp(&x.1).then_with(|| x.0.cmp(&y.0)));
+                let country_count = countries.len();
+                countries.truncate(8);
+                CrawlerGroup {
+                    user_agent: ua,
+                    addresses: a.addrs,
+                    networks: a.nets.len(),
+                    countries,
+                    country_count,
+                    requests: a.requests,
+                    stopped: a.stopped,
+                    solved: a.solved,
+                    last_seen: a.last,
+                }
+            })
+            .collect();
+        out.sort_unstable_by(|a, b| b.addresses.cmp(&a.addresses));
+        out.truncate(n);
+        out
+    }
+
     pub fn top_rules(&self, n: usize) -> Vec<(String, u64)> {
         let mut v: Vec<_> = self.rules.iter().map(|e| (e.key().clone(), *e.value())).collect();
         v.sort_unstable_by(|a, b| b.1.cmp(&a.1));
@@ -337,5 +415,35 @@ mod tests {
         assert_eq!((s[3].allow, s[3].deny, s[4].deny), (100, 1, 1));
         assert_eq!(e.top_ips(5)[0].stat.denied, 2);
         assert_eq!(e.top_rules(5), vec![("ai".to_string(), 2)]);
+    }
+
+    #[test]
+    fn spread_out_crawler_is_grouped() {
+        let e = Events::new(100, 1);
+        let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131";
+        for i in 0..12u8 {
+            let ip: IpAddr = format!("198.{i}.7.9").parse().unwrap();
+            e.count(Verdict::Challenge.index(), ip, "catalog-check", 1);
+            e.note_client(ip, Some(if i % 2 == 0 { "US" } else { "BR" }), ua);
+        }
+        // A reader with the same browser who solved the check.
+        let r: IpAddr = "203.0.113.5".parse().unwrap();
+        e.count(Verdict::Challenge.index(), r, "catalog-check", 1);
+        e.count(KIND_SOLVED, r, "solved", 1);
+        e.note_client(r, Some("US"), ua);
+        // Ordinary readers: a few addresses, all let through.
+        for i in 0..6u8 {
+            let ip: IpAddr = format!("192.0.2.{i}").parse().unwrap();
+            e.count(Verdict::Allow.index(), ip, "", 1);
+            e.note_client(ip, None, "Safari");
+        }
+        let g = e.crawler_groups(5, 10);
+        assert_eq!(g.len(), 1);
+        assert_eq!(g[0].addresses, 13);
+        assert_eq!(g[0].networks, 13);
+        assert_eq!(g[0].country_count, 2);
+        assert_eq!(g[0].solved, 1);
+        assert_eq!(g[0].stopped, 12);
+        assert!(e.crawler_groups(20, 10).is_empty());
     }
 }

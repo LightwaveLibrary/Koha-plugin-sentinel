@@ -111,6 +111,7 @@ fn stats_json(app: &App, window: usize, top: usize) -> Value {
         "series": app.events.series(now, window),
         "top_ips": app.events.top_ips(top),
         "proxy_suspect": proxy_suspect_json(app),
+        "crawler_groups": app.events.crawler_groups(8, 5),
         "top_rules": app.events.top_rules(top).into_iter().map(|(rule, count)| json!({"rule": rule, "count": count})).collect::<Vec<_>>(),
         "tracked_ips": app.events.tracked_ips(),
         "limiter_entries": app.limiter.len(),

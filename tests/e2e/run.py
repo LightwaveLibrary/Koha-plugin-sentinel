@@ -149,6 +149,12 @@ try:
     check("the address most visitors arrive through cannot be blocked", s == 400 and "Trusted proxies" in b, f"{s} {b[:120]}")
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=5")
     check("events carry the forwarded chain", all("forwarded" in e for e in json.loads(b)["events"]), b[:200])
+    spread_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SpreadCrawler/1.0"
+    for i in range(12):
+        req(f"/cgi-bin/koha/opac-search.pl?q=x{i}&count=50", ip=f"198.51.{i}.7", ua=spread_ua)
+    s, _, b = admin("GET", "/api/v1/stats"); groups = json.loads(b).get("crawler_groups", [])
+    g = next((g for g in groups if g["user_agent"] == spread_ua), None)
+    check("a crawler spread over many networks is shown as one group", g is not None and g["addresses"] == 12 and g["networks"] == 12 and g["solved"] == 0, json.dumps(groups)[:300])
     admin("POST", "/api/v1/attack", {"on": True, "secs": 60})
     s, h, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.150")
     check("under-attack mode challenges everything at higher difficulty", 'data-bits="14"' in b, f"{s}")

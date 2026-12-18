@@ -76,6 +76,8 @@
   }
   const block = (ip, hours) => act("ban:" + ip, () => post("/bans", { target: ip, ttl_secs: hours * 3600, reason: T("ban_reason") }));
   const suspect = $derived(data?.stats?.proxy_suspect);
+  const groups = $derived(data?.stats?.crawler_groups || []);
+  const groupUas = $derived(new Set(groups.map((g) => g.user_agent)));
   const trust = (ip) => act("trust", async () => { await trustProxy(ip); trustNote = T("proxy_trusted", { ip }); });
   const unblock = (net) => act("unban:" + net, () => del("/bans?target=" + encodeURIComponent(net)));
   const attack = (on) => act("attack", () => post("/attack", { on, secs: 0 }));
@@ -158,6 +160,29 @@
     <Chart series={data.stats.series} />
   </div>
 
+  {#if groups.length}
+    <div class="ks-card" style="margin-bottom:16px">
+      <div class="ks-card-head"><h2>{T("groups_title")} <Help text={T("groups_help")} /></h2></div>
+      <table class="ks-table groups">
+        <tbody>
+          {#each groups as g (g.user_agent)}
+            <tr>
+              <td>
+                <div class="ks-mono gua" title={g.user_agent}>{g.user_agent}</div>
+                <div class="ua">{T("group_summary", { addresses: num(g.addresses), networks: num(g.networks) })}{#if g.country_count} · {T("group_countries", { countries: num(g.country_count) })}{/if}</div>
+                <div>{#each g.countries as c (c[0])}<span class="cc" title={num(c[1])}>{c[0]}</span>{/each}</div>
+              </td>
+              <td class="r">
+                <div>{T("group_counts", { requests: num(g.requests), stopped: num(g.stopped), solved: num(g.solved) })}</div>
+                <div class="ua">{ago(data.stats.now - g.last_seen)}</div>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {/if}
+
   <div class="ks-grid2">
     <div class="ks-card">
       <div class="ks-card-head">
@@ -182,6 +207,8 @@
                 <td class="r">
                   {#if suspect?.ip === row.ip}
                     <span class="ks-badge check" title={T("proxy_badge_title")}>{T("proxy_badge")}</span>
+                  {:else if groupUas.has(row.user_agent)}
+                    <span class="ks-badge check" title={T("group_badge_title")}>{T("group_badge")}</span>
                   {:else if banned.has(row.ip)}
                     <span class="ks-badge stop">{T("badge_blocked")}</span>
                   {:else}
@@ -277,6 +304,9 @@
   .tile.attack.on { border-color: var(--ks-stop); background: var(--ks-stop-soft); }
   .tile.attack.on .v { color: var(--ks-stop); }
   .ua { color: var(--ks-muted); font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .groups .gua { max-width: 640px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .groups .cc:first-child { margin-left: 0; }
+  .groups td.r { white-space: nowrap; vertical-align: top; }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
   .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }
   .chips { display: inline-flex; border: 1px solid var(--ks-line-strong); border-radius: 7px; overflow: hidden; }
