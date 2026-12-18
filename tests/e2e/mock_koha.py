@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Stand-in for Koha's Plack server on a unix socket. Echoes what it received."""
+import json, os, socketserver, sys
+from http.server import BaseHTTPRequestHandler
+
+class H(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self, *a): pass
+    def address_string(self): return "unix"
+    def do_GET(self):
+        if self.path.startswith("/opac/redirect"):
+            self.send_response(302)
+            self.send_header("Location", "http://localhost/opac/opac-user.pl")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body = json.dumps({"path": self.path, "method": self.command, "headers": dict(self.headers)}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        data = self.rfile.read(n)
+        body = json.dumps({"path": self.path, "method": "POST", "body": data.decode()}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+class S(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+path = sys.argv[1]
+if os.path.exists(path): os.unlink(path)
+S(path, H).serve_forever()

@@ -1,0 +1,19 @@
+# Provenance log
+
+Tracks what Koha Sentinel takes from other projects, so reuse can be reported accurately.
+
+## Anubis (https://github.com/TecharoHQ/anubis, MIT)
+
+| Area | What was taken | Kind |
+|------|----------------|------|
+| Proof-of-work challenge | The idea: browser must find a nonce so SHA-256(challenge + nonce) has N leading zeros, then gets a signed pass cookie | Concept only, no code |
+| Ordered bot rules with allow / deny / challenge and weights | The idea of a rule list with those actions | Concept only, no code |
+
+No Anubis source code, templates, images or policy files have been copied.
+
+## Koha (GPL-3.0)
+
+| Area | What was taken | Kind |
+|------|----------------|------|
+| Route table | Mirrors the ProxyPass mappings in `debian/templates/apache-shared-opac-plack.conf` | Behavioural compatibility, re-expressed as config |
+| Hot path list | The OPAC scripts named in `apache-shared-opac-antibot.conf` | List of script names |

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Checking your browser · {{BRAND}}</title>
+<link rel="stylesheet" href="/koha-sentinel/challenge.css?v={{VERSION}}">
+</head>
+<body>
+<main class="card" id="ks" data-challenge="{{CHALLENGE}}" data-bits="{{BITS}}" data-redirect="{{REDIRECT}}" data-version="{{VERSION}}">
+  {{LOGO}}
+  <p class="brand">{{BRAND}}</p>
+  <h1 id="ks-title">Checking your browser</h1>
+  <p id="ks-text">This takes a moment and happens once. It keeps automated crawlers from slowing the catalog down for everyone.</p>
+  <div class="bar" role="progressbar" aria-labelledby="ks-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ks-bar"><span id="ks-fill"></span></div>
+  <p class="meta" id="ks-meta" aria-live="polite">Starting…</p>
+  <noscript>
+    <p class="warn">JavaScript is needed to pass this check. Please turn it on and reload the page, or ask library staff for help.</p>
+  </noscript>
+  <p class="foot">Protected by Koha Sentinel</p>
+</main>
+<script src="/koha-sentinel/challenge.js?v={{VERSION}}" defer></script>
+</body>
+</html>

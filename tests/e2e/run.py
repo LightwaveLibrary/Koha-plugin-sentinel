@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""End-to-end test: mock Koha <- gatekeeper <- simulated readers and crawlers."""
+import http.client, json, os, re, socket, subprocess, sys, tempfile, time, urllib.parse
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+BIN = os.environ.get("SENTINEL_BIN", os.path.join(ROOT, "target", "debug", "koha-sentinel"))
+WASM = os.path.join(ROOT, "gatekeeper", "assets", "pow.wasm")
+work = tempfile.mkdtemp(prefix="ks-e2e-")
+GATE, ADMIN, PLACK = (os.path.join(work, n) for n in ("gate.sock", "admin.sock", "plack.sock"))
+BROWSER = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+
+class UnixConn(http.client.HTTPConnection):
+    def __init__(self, path):
+        super().__init__("localhost"); self.sock_path = path
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); self.sock.connect(self.sock_path)
+
+def req(path, ip="203.0.113.10", ua=BROWSER, cookie=None, method="GET", body=None, headers=None, sock=None, accept="text/html"):
+    c = UnixConn(sock or GATE)
+    h = {"Host": "catalog.example.org", "X-Forwarded-For": ip, "X-Forwarded-Proto": "https"}
+    if ua is not None: h["User-Agent"] = ua
+    if accept: h["Accept"] = accept
+    if cookie: h["Cookie"] = cookie
+    h.update(headers or {})
+    c.putrequest(method, path, skip_accept_encoding=True, skip_host=True)
+    for k, v in h.items(): c.putheader(k, v)
+    if body is not None: c.putheader("Content-Length", str(len(body)))
+    c.endheaders(body.encode() if body else None)
+    r = c.getresponse(); data = r.read(); c.close()
+    return r.status, {k.title(): v for k, v in r.getheaders()}, data.decode("utf-8", "replace")
+
+def admin(method, path, body=None, token=None):
+    h = {"Authorization": "Bearer " + (token if token is not None else TOKEN)}
+    return req(path, method=method, body=json.dumps(body) if body is not None else None, headers=h, sock=ADMIN)
+
+passed = failed = 0
+def check(name, cond, detail=""):
+    global passed, failed
+    if cond: passed += 1; print(f"  ok    {name}")
+    else: failed += 1; print(f"  FAIL  {name}  {detail}")
+
+def solve_challenge(page, ip, ua=BROWSER):
+    ch = re.search(r'data-challenge="([^"]+)"', page).group(1)
+    bits = re.search(r'data-bits="(\d+)"', page).group(1)
+    redir = re.search(r'data-redirect="([^"]+)"', page).group(1).replace("&amp;", "&")
+    nonce = subprocess.check_output(["node", os.path.join(os.path.dirname(__file__), "solve.mjs"), WASM, ch, bits]).decode().strip()
+    q = urllib.parse.urlencode({"c": ch, "n": nonce, "r": redir})
+    return req("/koha-sentinel/verify?" + q, ip=ip, ua=ua), ch, nonce, redir
+
+cfg = json.loads(subprocess.check_output([BIN, "default-config", "--instance", "demo"]))
+cfg["server"].update(listen="unix:" + GATE, admin_listen="unix:" + ADMIN, upstream="unix:" + PLACK, mode="enforce")
+cfg["events"]["allow_sample"] = 1
+cfg["challenge"]["difficulty"] = 12
+cfg["challenge"]["attack_difficulty"] = 14
+cfg["policy"]["allow_cidrs"] = ["192.0.2.0/24"]
+cfg_path = os.path.join(work, "sentinel.json")
+json.dump(cfg, open(cfg_path, "w"))
+
+procs = [subprocess.Popen([sys.executable, os.path.join(os.path.dirname(__file__), "mock_koha.py"), PLACK]),
+         subprocess.Popen([BIN, "run", "--config", cfg_path], stderr=open(os.path.join(work, "gate.log"), "w"))]
+try:
+    for _ in range(100):
+        if all(os.path.exists(p) for p in (GATE, ADMIN, PLACK)): break
+        time.sleep(0.05)
+    TOKEN = open(os.path.join(work, "admin.token")).read().strip()
+    SEARCH = "/cgi-bin/koha/opac-search.pl?q=dune&limit=au:Herbert"
+
+    print("Readers")
+    s, h, b = req("/cgi-bin/koha/opac-main.pl")
+    check("home page is proxied untouched", s == 200 and json.loads(b)["path"] == "/opac/opac-main.pl", f"{s} {b[:80]}")
+    check("Host and X-Forwarded-For reach Koha", (lambda hh: hh.get("host") == "catalog.example.org" and hh.get("x-forwarded-for") == "203.0.113.10")({k.lower(): v for k, v in json.loads(b)["headers"].items()}))
+    s, h, b = req(SEARCH)
+    check("first search gets the challenge page", s == 200 and "data-challenge" in b and h.get("Cache-Control") == "no-store", f"{s}")
+    (s, h, _), ch, nonce, redir = solve_challenge(b, "203.0.113.10")
+    cookie = h.get("Set-Cookie", "").split(";")[0]
+    check("solving it sets a pass cookie and redirects back", s == 303 and h.get("Location") == SEARCH and cookie.startswith("koha_sentinel=p1."), f"{s} {h}")
+    check("cookie is HttpOnly, Secure, SameSite=Lax", all(x in h.get("Set-Cookie", "") for x in ("HttpOnly", "Secure", "SameSite=Lax")))
+    s, h, b = req(SEARCH, cookie=cookie)
+    check("search with the pass reaches Koha", s == 200 and json.loads(b)["path"].startswith("/opac/opac-search.pl?q=dune"), f"{s} {b[:80]}")
+    s, h, b = req(SEARCH, ip="203.0.113.77", cookie=cookie)
+    check("pass works across the reader's /24", s == 200 and "data-challenge" not in b)
+    s, h, b = req(SEARCH, ip="198.51.100.5", cookie=cookie)
+    check("pass stolen to another network is useless", "data-challenge" in b)
+    q = urllib.parse.urlencode({"c": ch, "n": nonce, "r": redir})
+    s, h, _ = req("/koha-sentinel/verify?" + q)
+    check("a solved challenge cannot be replayed", s == 303 and "Set-Cookie" not in h)
+    s, h, _ = req("/koha-sentinel/verify?" + urllib.parse.urlencode({"c": ch, "n": "1", "r": "//evil.example"}))
+    check("open redirect is refused", h.get("Location") == "/")
+    s, h, b = req("/cgi-bin/koha/opac-search.pl", method="POST", body="q=dune", cookie=cookie)
+    check("POST bodies are forwarded", s == 200 and json.loads(b)["body"] == "q=dune")
+    s, h, b = req("/cgi-bin/koha/redirect", cookie=cookie)
+    check("internal redirects are rewritten to public paths", s == 302 and h.get("Location") == "/cgi-bin/koha/opac-user.pl", str(h))
+    s, h, b = req(SEARCH, ip="192.0.2.50", ua="curl/8.0")
+    check("staff network on the allow list skips every check", s == 200 and "data-challenge" not in b)
+    s, h, b = req("/api/v1/app.pl/api/v1/public/libraries", accept="application/json")
+    check("OPAC API calls are never challenged", s == 200 and json.loads(b)["path"] == "/api/v1/app.pl/api/v1/public/libraries")
+    for name, ctype in (("challenge.js", "text/javascript"), ("worker.js", "text/javascript"), ("challenge.css", "text/css"), ("pow.wasm", "application/wasm")):
+        s, h, b = req("/koha-sentinel/" + name)
+        check(f"asset {name}", s == 200 and h["Content-Type"].startswith(ctype) and "immutable" in h["Cache-Control"])
+
+    print("Crawlers")
+    s, h, b = req(SEARCH, ip="198.51.100.20", ua="Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)")
+    check("announced AI crawler is denied", s == 403 and "Access denied" in b, f"{s}")
+    s, h, b = req("/cgi-bin/koha/opac-detail.pl?biblionumber=5", ip="198.51.100.21", ua="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+    check("fake Googlebot (fails DNS check) is challenged", "data-challenge" in b, f"{s}")
+    s, h, b = req("/cgi-bin/koha/opac-main.pl", ip="198.51.100.22", ua=None, accept=None)
+    check("no User-Agent is challenged even on light pages", "data-challenge" in b, f"{s}")
+    s, h, b = req(SEARCH + "&limit=a&limit=b&limit=c", ip="198.51.100.23", ua="python-requests/2.32")
+    check("script stacking facets is challenged by weight", "data-challenge" in b, f"{s}")
+    s, h, b = req(SEARCH + "&limit=a&limit=b&limit=c&offset=5000", ip="198.51.100.24", ua=None)
+    check("no UA + facet explosion + deep paging is denied by weight", s == 403, f"{s}")
+    s, h, b = req(SEARCH, ip="198.51.100.25", accept="application/json")
+    check("non-browser fetch gets JSON 403, not a page", s == 403 and "challenge_required" in b)
+    statuses = [req("/cgi-bin/koha/opac-main.pl", ip="198.51.100.30")[0] for _ in range(170)]
+    check("flooding light pages hits the overall limit (429)", statuses[:150] == [200] * 150 and 429 in statuses, str(statuses[145:160]))
+    # A bot that solved the challenge once still cannot hammer search.
+    s, h, b = req(SEARCH, ip="198.51.100.40")
+    (s, h, _), *_ = solve_challenge(b, "198.51.100.40")
+    bot_cookie = h["Set-Cookie"].split(";")[0]
+    statuses = [req(SEARCH, ip="198.51.100.40", cookie=bot_cookie)[0] for _ in range(40)]
+    check("bot holding a pass is throttled on search (429 after about 30)", 30 <= statuses.count(200) <= 36 and statuses[-1] == 429, json.dumps([(e["action"], e["rule"]) for e in json.loads(admin("GET", "/api/v1/events?since=0&limit=2000")[2])["events"] if e["ip"] == "198.51.100.40"][:6]))
+
+    print("Admin API")
+    check("no token is refused", admin("GET", "/api/v1/status", token="nope")[0] == 401)
+    s, _, b = admin("GET", "/api/v1/status"); st = json.loads(b)
+    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 14, b[:200])
+    s, _, b = admin("GET", "/api/v1/stats"); stats = json.loads(b); t = stats["totals"]
+    check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 2 and t["throttle"] >= 10 and t["failed_challenges"] == 2, json.dumps(t))
+    check("top offenders are ranked", stats["top_ips"][0]["ip"] in ("198.51.100.30", "198.51.100.40"), json.dumps(stats["top_ips"][:2]))
+    s, _, b = admin("GET", "/api/v1/events?since=0&limit=500"); ev = json.loads(b)
+    actions = {e["action"] for e in ev["events"]}
+    check("event feed carries every kind of decision", {"challenge", "deny", "throttle", "solved", "failed"} <= actions, str(actions))
+    s, _, b2 = admin("GET", f"/api/v1/events?since={ev['last_seq']}")
+    check("cursor returns only new events", json.loads(b2)["events"] == [])
+    s, _, b = admin("POST", "/api/v1/bans", {"target": "203.0.113.200", "ttl_secs": 3600, "reason": "test"})
+    check("ban is accepted", s == 200)
+    check("banned address is denied at once", req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.200")[0] == 403)
+    admin("DELETE", "/api/v1/bans?target=203.0.113.200")
+    check("unban restores access", req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.200")[0] == 200)
+    admin("POST", "/api/v1/attack", {"on": True, "secs": 60})
+    s, h, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.150")
+    check("under-attack mode challenges everything at higher difficulty", 'data-bits="14"' in b, f"{s}")
+    admin("POST", "/api/v1/attack", {"on": False})
+    cfg["server"]["mode"] = "monitor"
+    s, _, b = admin("PUT", "/api/v1/config", cfg)
+    check("config pushed live", s == 200 and json.loads(b)["ok"], b)
+    s, h, b = req(SEARCH, ip="198.51.100.99", ua="GPTBot")
+    check("monitor mode lets traffic through", s == 200 and json.loads(b)["path"].startswith("/opac/"))
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=5")[2])["events"][-1]
+    check("monitor mode still records what it would have done", ev["action"] == "deny" and ev["monitor"] is True, json.dumps(ev))
+    bad = dict(cfg, rules=[{"name": "broken", "action": "deny", "path_regex": "("}])
+    s, _, b = admin("PUT", "/api/v1/config", bad)
+    check("a broken config is rejected and the old one keeps running", s == 400 and json.loads(admin("GET", "/api/v1/status")[2])["mode"] == "monitor", b)
+    s, _, b = admin("GET", "/metrics")
+    check("Prometheus metrics", 'koha_sentinel_requests_total{instance="demo",decision="deny"}' in b)
+    admin("POST", "/api/v1/restart")
+    check("restart request exits with the restart code", procs[1].wait(timeout=10) == 75)
+finally:
+    for p in procs:
+        if p.poll() is None: p.terminate()
+print(f"\n{passed} passed, {failed} failed   (logs: {work}/gate.log)")
+sys.exit(1 if failed else 0)

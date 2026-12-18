@@ -1,0 +1,605 @@
+//! Shared state and the request path: decide, then challenge, refuse or proxy.
+
+use crate::challenge::Challenger;
+use crate::clientip::{ClientIpResolver, canonical, parse_net, subnet_of};
+use crate::config::{Config, Mode};
+use crate::dnsverify::DnsVerifier;
+use crate::events::{Event, Events, KIND_SOLVED};
+use crate::policy::{Decision, Policy, RequestView, Verdict};
+use crate::proxy::{Body, ProxyError, Upstream, full};
+use crate::ratelimit::RateLimiter;
+use crate::util::{self, now_ms, now_secs};
+use arc_swap::ArcSwap;
+use dashmap::DashMap;
+use http::{HeaderValue, Method, Request, Response, StatusCode, header};
+use hyper::body::Incoming;
+use ipnet::IpNet;
+use serde::{Deserialize, Serialize};
+use std::net::IpAddr;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::{Arc, RwLock};
+use std::time::Instant;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const INTERNAL_PREFIX: &str = "/koha-sentinel/";
+
+static CHALLENGE_HTML: &str = include_str!("../assets/challenge.html");
+static CHALLENGE_JS: &str = include_str!("../assets/challenge.js");
+static CHALLENGE_CSS: &str = include_str!("../assets/challenge.css");
+static WORKER_JS: &str = include_str!("../assets/worker.js");
+static POW_WASM: &[u8] = include_bytes!("../assets/pow.wasm");
+
+/// Everything derived from one config file. Swapped atomically on reload.
+pub struct Runtime {
+    pub cfg: Config,
+    pub policy: Policy,
+    pub ips: ClientIpResolver,
+    pub upstream: Upstream,
+    pub loaded_at: u64,
+}
+
+impl Runtime {
+    pub fn build(cfg: Config) -> Result<Runtime, String> {
+        if cfg.instance.is_empty()
+            || !cfg.instance.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
+            return Err(format!("instance {:?} is not a valid Koha instance name", cfg.instance));
+        }
+        if !(1..=32).contains(&cfg.challenge.difficulty) || !(1..=32).contains(&cfg.challenge.attack_difficulty) {
+            return Err("challenge difficulty must be between 1 and 32 bits".into());
+        }
+        if !matches!(cfg.challenge.bind.as_str(), "subnet" | "ip" | "none") {
+            return Err("challenge.bind must be \"subnet\", \"ip\" or \"none\"".into());
+        }
+        if !cfg.challenge.cookie_name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            || cfg.challenge.cookie_name.is_empty()
+        {
+            return Err("challenge.cookie_name may only hold letters, digits, - and _".into());
+        }
+        u32::from_str_radix(&cfg.server.socket_mode, 8).map_err(|_| "server.socket_mode must be octal, e.g. \"0660\"")?;
+        Ok(Runtime {
+            policy: Policy::compile(&cfg)?,
+            ips: ClientIpResolver::new(&cfg.client_ip)?,
+            upstream: Upstream::new(&cfg.server.upstream, cfg.routes.clone(), cfg.server.upstream_timeout_secs)?,
+            loaded_at: now_secs(),
+            cfg,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Ban {
+    pub net: IpNet,
+    /// Unix seconds; 0 = until removed.
+    pub expires: u64,
+    pub reason: String,
+    pub created: u64,
+}
+
+/// Bans placed from the dashboard. Survive restarts via `bans.json`.
+pub struct Bans {
+    exact: DashMap<IpAddr, Ban>,
+    nets: RwLock<Vec<Ban>>,
+    file: PathBuf,
+}
+
+impl Bans {
+    pub fn load(file: PathBuf) -> Self {
+        let bans = Self { exact: DashMap::new(), nets: RwLock::new(Vec::new()), file };
+        if let Ok(text) = std::fs::read_to_string(&bans.file) {
+            match serde_json::from_str::<Vec<Ban>>(&text) {
+                Ok(list) => list.into_iter().for_each(|b| bans.insert(b)),
+                Err(e) => tracing::warn!("ignoring unreadable {}: {e}", bans.file.display()),
+            }
+        }
+        bans
+    }
+
+    fn insert(&self, ban: Ban) {
+        if ban.net.prefix_len() == ban.net.max_prefix_len() {
+            self.exact.insert(ban.net.addr(), ban);
+        } else {
+            let mut nets = self.nets.write().unwrap();
+            nets.retain(|b| b.net != ban.net);
+            nets.push(ban);
+        }
+    }
+
+    pub fn add(&self, ban: Ban) {
+        self.insert(ban);
+        self.save();
+    }
+
+    pub fn remove(&self, net: &IpNet) -> bool {
+        let removed = if net.prefix_len() == net.max_prefix_len() {
+            self.exact.remove(&net.addr()).is_some()
+        } else {
+            let mut nets = self.nets.write().unwrap();
+            let before = nets.len();
+            nets.retain(|b| &b.net != net);
+            nets.len() != before
+        };
+        if removed {
+            self.save();
+        }
+        removed
+    }
+
+    pub fn find(&self, ip: &IpAddr, now: u64) -> Option<String> {
+        let live = |b: &Ban| b.expires == 0 || b.expires > now;
+        if let Some(b) = self.exact.get(ip) {
+            if live(&b) {
+                return Some(b.reason.clone());
+            }
+        }
+        let nets = self.nets.read().unwrap();
+        nets.iter().find(|b| live(b) && b.net.contains(ip)).map(|b| b.reason.clone())
+    }
+
+    pub fn list(&self) -> Vec<Ban> {
+        let mut v: Vec<Ban> = self.exact.iter().map(|e| e.value().clone()).collect();
+        v.extend(self.nets.read().unwrap().iter().cloned());
+        v.sort_by_key(|b| std::cmp::Reverse(b.created));
+        v
+    }
+
+    pub fn prune(&self, now: u64) {
+        let dead = |b: &Ban| b.expires != 0 && b.expires <= now;
+        let before = self.exact.len() + self.nets.read().unwrap().len();
+        self.exact.retain(|_, b| !dead(b));
+        self.nets.write().unwrap().retain(|b| !dead(b));
+        if before != self.exact.len() + self.nets.read().unwrap().len() {
+            self.save();
+        }
+    }
+
+    fn save(&self) {
+        let tmp = self.file.with_extension("json.tmp");
+        let ok = serde_json::to_vec_pretty(&self.list())
+            .map_err(|e| e.to_string())
+            .and_then(|data| std::fs::write(&tmp, data).map_err(|e| e.to_string()))
+            .and_then(|_| std::fs::rename(&tmp, &self.file).map_err(|e| e.to_string()));
+        if let Err(e) = ok {
+            tracing::warn!("could not save {}: {e}", self.file.display());
+        }
+    }
+}
+
+/// Flips to "under attack" when hot routes get hammered.
+#[derive(Default)]
+pub struct Adaptive {
+    second: AtomicU64,
+    count: AtomicU32,
+    /// Unix seconds until which attack mode holds (set by the detector).
+    pub until: AtomicU64,
+    /// Manual override from the dashboard: unix seconds, u64::MAX = until switched off.
+    pub forced_until: AtomicU64,
+    pub last_rps: AtomicU32,
+}
+
+impl Adaptive {
+    pub fn tick_hot(&self, now: u64, threshold: u32, hold: u64) {
+        if self.second.swap(now, Relaxed) != now {
+            self.last_rps.store(self.count.swap(1, Relaxed), Relaxed);
+            return;
+        }
+        let n = self.count.fetch_add(1, Relaxed) + 1;
+        if n >= threshold.max(1) {
+            self.until.store(now + hold, Relaxed);
+        }
+    }
+    pub fn active(&self, now: u64, enabled: bool) -> bool {
+        self.forced_until.load(Relaxed) > now || (enabled && self.until.load(Relaxed) > now)
+    }
+}
+
+pub struct App {
+    pub rt: ArcSwap<Runtime>,
+    pub config_path: PathBuf,
+    pub limiter: RateLimiter,
+    pub challenger: Challenger,
+    pub events: Events,
+    pub dns: DnsVerifier,
+    pub bans: Bans,
+    pub adaptive: Adaptive,
+    pub admin_token: String,
+    pub started: Instant,
+    pub started_unix: u64,
+    pub in_flight: AtomicU32,
+    pub restart_requested: AtomicBool,
+    pub shutdown: tokio::sync::Notify,
+}
+
+impl App {
+    pub fn new(config_path: PathBuf) -> Result<Arc<App>, String> {
+        let cfg = Config::load(&config_path).map_err(|e| e.to_string())?;
+        let rt = Runtime::build(cfg)?;
+        let challenger = Challenger::from_file(&rt.cfg.challenge.secret_file)
+            .map_err(|e| format!("secret file {}: {e}", rt.cfg.challenge.secret_file.display()))?;
+        let admin_token = crate::challenge::load_or_create_token(&rt.cfg.server.admin_token_file)
+            .map_err(|e| format!("admin token file {}: {e}", rt.cfg.server.admin_token_file.display()))?;
+        let events = Events::new(rt.cfg.events.capacity, rt.cfg.events.allow_sample);
+        events.configure(rt.cfg.events.allow_sample, rt.cfg.events.log_file.as_deref());
+        let dir = config_path.parent().map(PathBuf::from).unwrap_or_default();
+        Ok(Arc::new(App {
+            dns: DnsVerifier::new(rt.cfg.policy.dns_cache_secs),
+            bans: Bans::load(dir.join("bans.json")),
+            rt: ArcSwap::from_pointee(rt),
+            config_path,
+            limiter: RateLimiter::default(),
+            challenger,
+            events,
+            adaptive: Adaptive::default(),
+            admin_token,
+            started: Instant::now(),
+            started_unix: now_secs(),
+            in_flight: AtomicU32::new(0),
+            restart_requested: AtomicBool::new(false),
+            shutdown: tokio::sync::Notify::new(),
+        }))
+    }
+
+    /// Re-reads the config file. On error the running config stays in place.
+    pub fn reload(&self) -> Result<(), String> {
+        let cfg = Config::load(&self.config_path).map_err(|e| e.to_string())?;
+        let old = self.rt.load();
+        let rt = Runtime::build(cfg)?;
+        if rt.cfg.server.listen != old.cfg.server.listen || rt.cfg.server.admin_listen != old.cfg.server.admin_listen {
+            tracing::warn!("listen addresses changed; they take effect after a restart");
+        }
+        self.events.configure(rt.cfg.events.allow_sample, rt.cfg.events.log_file.as_deref());
+        self.rt.store(Arc::new(rt));
+        tracing::info!("configuration reloaded");
+        Ok(())
+    }
+
+    pub fn housekeeping(&self) {
+        let (ms, s) = (now_ms(), now_secs());
+        self.limiter.prune(ms, 15 * 60 * 1000);
+        self.challenger.prune(s);
+        self.events.prune(s);
+        self.dns.prune(s);
+        self.bans.prune(s);
+    }
+
+    fn bind_key(&self, rt: &Runtime, ip: IpAddr) -> String {
+        match rt.cfg.challenge.bind.as_str() {
+            "ip" => ip.to_string(),
+            "none" => String::new(),
+            _ => subnet_of(ip, rt.cfg.client_ip.ipv4_subnet, rt.cfg.client_ip.ipv6_subnet).to_string(),
+        }
+    }
+}
+
+struct Ctx {
+    ip: IpAddr,
+    country: Option<String>,
+    method: Method,
+    path: String,
+    query: String,
+    user_agent: String,
+    started: Instant,
+}
+
+impl Ctx {
+    fn event(&self, action: &'static str, rule: &str, weight: i32, monitor: bool, status: Option<u16>) -> Event {
+        Event {
+            seq: 0,
+            ts: now_ms(),
+            ip: self.ip,
+            country: self.country.clone(),
+            method: self.method.as_str().to_string(),
+            path: util::truncate(&self.path, 200).to_string(),
+            query: util::truncate(&self.query, 300).to_string(),
+            user_agent: util::truncate(&self.user_agent, 200).to_string(),
+            action,
+            rule: rule.to_string(),
+            weight,
+            monitor,
+            status,
+            micros: self.started.elapsed().as_micros() as u64,
+        }
+    }
+}
+
+/// Entry point for every request Apache hands us.
+pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>) -> Response<Body> {
+    let started = Instant::now();
+    let rt = app.rt.load_full();
+    let path = req.uri().path();
+
+    if rt.cfg.server.mode == Mode::Off && !path.starts_with(INTERNAL_PREFIX) {
+        return forward(&app, &rt, req, None).await.0;
+    }
+
+    let client = rt.ips.resolve(peer.map(canonical), req.headers());
+    let ctx = Ctx {
+        ip: client.ip,
+        country: client
+            .via_cloudflare
+            .then(|| req.headers().get("cf-ipcountry").and_then(|v| v.to_str().ok()).map(|s| util::truncate(s, 2).to_string()))
+            .flatten(),
+        method: req.method().clone(),
+        path: path.to_string(),
+        query: req.uri().query().unwrap_or("").to_string(),
+        user_agent: req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string(),
+        started,
+    };
+
+    if let Some(rest) = ctx.path.strip_prefix(INTERNAL_PREFIX) {
+        return internal(&app, &rt, &ctx, rest, &req);
+    }
+
+    let now = now_secs();
+    let bind = app.bind_key(&rt, ctx.ip);
+    let has_pass = util::cookie(req.headers(), &rt.cfg.challenge.cookie_name)
+        .is_some_and(|c| app.challenger.verify_pass(c, &bind, now));
+    let under_attack = app.adaptive.active(now, rt.cfg.adaptive.enabled);
+
+    let decision = match app.bans.find(&ctx.ip, now) {
+        Some(reason) => Decision { verdict: Verdict::Deny, rule: format!("ban: {reason}").into(), weight: 0, hot: false },
+        None => {
+            let view = RequestView {
+                method: &ctx.method,
+                path: &ctx.path,
+                query: &ctx.query,
+                headers: req.headers(),
+                user_agent: &ctx.user_agent,
+                ip: ctx.ip,
+                has_pass,
+                under_attack,
+            };
+            rt.policy.evaluate(&view, &app.limiter, &app.dns, now_ms()).await
+        }
+    };
+    if decision.hot && rt.cfg.adaptive.enabled {
+        app.adaptive.tick_hot(now, rt.cfg.adaptive.hot_rps_threshold, rt.cfg.adaptive.hold_secs);
+    }
+
+    let record = app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now);
+    app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
+    let monitor = rt.cfg.server.mode == Mode::Monitor;
+    let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
+
+    if !blocked || monitor {
+        let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
+        if record {
+            app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, monitor && blocked, status));
+        }
+        return resp;
+    }
+
+    let resp = match decision.verdict {
+        Verdict::Challenge => challenge_response(&app, &rt, &ctx, &req, &bind, under_attack, now),
+        Verdict::Throttle => {
+            let mut r = text_page(StatusCode::TOO_MANY_REQUESTS, &rt, "Too many requests", "You are sending requests faster than this catalog allows. Please wait a minute and try again.");
+            r.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+            r
+        }
+        _ => text_page(StatusCode::FORBIDDEN, &rt, "Access denied", "This request was blocked by the library's automated-traffic protection. If you think this is a mistake, please contact library staff."),
+    };
+    app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, false, Some(resp.status().as_u16())));
+    resp
+}
+
+async fn forward(app: &App, rt: &Runtime, req: Request<Incoming>, ctx: Option<&Ctx>) -> (Response<Body>, Option<u16>) {
+    match rt.upstream.forward(req, rt.cfg.server.max_body_bytes).await {
+        Ok(resp) => {
+            let status = resp.status().as_u16();
+            (resp, Some(status))
+        }
+        Err(ProxyError::NoRoute) => (plain(StatusCode::NOT_FOUND, "Not found\n"), Some(404)),
+        Err(e) => {
+            app.events.upstream_errors.fetch_add(1, Relaxed);
+            let (status, msg) = match &e {
+                ProxyError::Timeout => (StatusCode::GATEWAY_TIMEOUT, "The catalog took too long to answer.\n"),
+                _ => (StatusCode::BAD_GATEWAY, "The catalog is not reachable right now.\n"),
+            };
+            tracing::error!(path = ctx.map(|c| c.path.as_str()).unwrap_or(""), "upstream error: {e:?}");
+            (plain(status, msg), Some(status.as_u16()))
+        }
+    }
+}
+
+fn wants_html(req: &Request<Incoming>) -> bool {
+    if req.method() != Method::GET {
+        return false;
+    }
+    if req.headers().get("x-requested-with").is_some() {
+        return false;
+    }
+    match req.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok()) {
+        None => true,
+        Some(a) => a.contains("text/html") || a.trim() == "*/*",
+    }
+}
+
+fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming>, bind: &str, under_attack: bool, now: u64) -> Response<Body> {
+    if !wants_html(req) {
+        let mut r = Response::new(full(r#"{"error":"challenge_required","message":"Open the catalog in a browser first."}"#));
+        *r.status_mut() = StatusCode::FORBIDDEN;
+        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        no_store(&mut r);
+        return r;
+    }
+    let c = &rt.cfg.challenge;
+    let bits = if under_attack { c.attack_difficulty.max(c.difficulty) } else { c.difficulty };
+    let challenge = app.challenger.issue(bind, &ctx.user_agent, bits, now);
+    let redirect = if ctx.query.is_empty() { ctx.path.clone() } else { format!("{}?{}", ctx.path, ctx.query) };
+    let logo = if c.logo_url.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<img class="logo" src="{}" alt="">"#, util::html_escape(&c.logo_url))
+    };
+    let html = CHALLENGE_HTML
+        .replace("{{LOGO}}", &logo)
+        .replace("{{BRAND}}", &util::html_escape(&c.brand))
+        .replace("{{CHALLENGE}}", &util::html_escape(&challenge))
+        .replace("{{BITS}}", &bits.to_string())
+        .replace("{{REDIRECT}}", &util::html_escape(&redirect))
+        .replace("{{VERSION}}", VERSION);
+    let mut r = Response::new(full(html));
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+    r.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
+    no_store(&mut r);
+    r
+}
+
+/// Only same-site relative paths are accepted as redirect targets.
+fn safe_redirect(r: &str) -> &str {
+    let ok = r.starts_with('/')
+        && !r.starts_with("//")
+        && !r.starts_with("/\\")
+        && !r.starts_with(INTERNAL_PREFIX)
+        && !r.bytes().any(|b| b < 0x20 || b == 0x7f);
+    if ok { r } else { "/" }
+}
+
+fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incoming>) -> Response<Body> {
+    let asset = |ctype: &'static str, body: &'static [u8]| {
+        let mut r = Response::new(full(body));
+        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(ctype));
+        r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=31536000, immutable"));
+        r.headers_mut().insert("x-content-type-options", HeaderValue::from_static("nosniff"));
+        r
+    };
+    match rest {
+        "challenge.js" => asset("text/javascript; charset=utf-8", CHALLENGE_JS.as_bytes()),
+        "challenge.css" => asset("text/css; charset=utf-8", CHALLENGE_CSS.as_bytes()),
+        "worker.js" => asset("text/javascript; charset=utf-8", WORKER_JS.as_bytes()),
+        "pow.wasm" => asset("application/wasm", POW_WASM),
+        "verify" if req.method() == Method::GET => {
+            let now = now_secs();
+            let c = util::query_param(&ctx.query, "c").unwrap_or_default();
+            let n = util::query_param(&ctx.query, "n").unwrap_or_default();
+            let target = util::query_param(&ctx.query, "r").unwrap_or_default();
+            let target = safe_redirect(&target);
+            let bind = app.bind_key(rt, ctx.ip);
+            let mut resp = Response::new(crate::proxy::empty());
+            *resp.status_mut() = StatusCode::SEE_OTHER;
+            no_store(&mut resp);
+            // Either way the browser goes back to where it was headed; without
+            // a pass it simply meets a fresh challenge there.
+            if let Ok(v) = HeaderValue::from_str(target) {
+                resp.headers_mut().insert(header::LOCATION, v);
+            } else {
+                resp.headers_mut().insert(header::LOCATION, HeaderValue::from_static("/"));
+            }
+            match app.challenger.verify(&c, &n, &bind, &ctx.user_agent, rt.cfg.challenge.challenge_ttl_secs, now) {
+                Ok(_) => {
+                    let ttl = rt.cfg.challenge.cookie_ttl_secs;
+                    let pass = app.challenger.issue_pass(&bind, now + ttl);
+                    let https = req.headers().get("x-forwarded-proto").is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"https"));
+                    let cookie = format!(
+                        "{}={}; Path=/; Max-Age={}; HttpOnly; SameSite=Lax{}",
+                        rt.cfg.challenge.cookie_name,
+                        pass,
+                        ttl,
+                        if https { "; Secure" } else { "" }
+                    );
+                    if let Ok(v) = HeaderValue::from_str(&cookie) {
+                        resp.headers_mut().insert(header::SET_COOKIE, v);
+                    }
+                    app.events.count(KIND_SOLVED, ctx.ip, "challenge", now);
+                    let mut ev = ctx.event("solved", "challenge", 0, false, Some(303));
+                    ev.path = util::truncate(target.split('?').next().unwrap_or("/"), 200).to_string();
+                    ev.query = String::new();
+                    app.events.push(ev);
+                }
+                Err(e) => {
+                    app.events.failed_challenges.fetch_add(1, Relaxed);
+                    let mut ev = ctx.event("failed", e.as_str(), 0, false, Some(303));
+                    ev.query = String::new();
+                    app.events.push(ev);
+                }
+            }
+            resp
+        }
+        _ => plain(StatusCode::NOT_FOUND, "Not found\n"),
+    }
+}
+
+fn no_store(r: &mut Response<Body>) {
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+}
+
+pub fn plain(status: StatusCode, msg: &'static str) -> Response<Body> {
+    let mut r = Response::new(full(msg));
+    *r.status_mut() = status;
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; charset=utf-8"));
+    no_store(&mut r);
+    r
+}
+
+fn text_page(status: StatusCode, rt: &Runtime, title: &str, text: &str) -> Response<Body> {
+    let html = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">Protected by Koha Sentinel</p></main></body></html>",
+        brand = util::html_escape(&rt.cfg.challenge.brand),
+    );
+    let mut r = Response::new(full(html));
+    *r.status_mut() = status;
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+    no_store(&mut r);
+    r
+}
+
+/// Parses "1.2.3.4" or "1.2.3.0/24" for the ban API.
+pub fn parse_ban_target(s: &str) -> Result<IpNet, String> {
+    parse_net(s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redirects_stay_on_site() {
+        assert_eq!(safe_redirect("/cgi-bin/koha/opac-search.pl?q=a"), "/cgi-bin/koha/opac-search.pl?q=a");
+        assert_eq!(safe_redirect("//evil.example/"), "/");
+        assert_eq!(safe_redirect("/\\evil.example"), "/");
+        assert_eq!(safe_redirect("https://evil.example/"), "/");
+        assert_eq!(safe_redirect("/koha-sentinel/verify?c=1"), "/");
+        assert_eq!(safe_redirect("/a\r\nSet-Cookie: x"), "/");
+        assert_eq!(safe_redirect(""), "/");
+    }
+
+    #[test]
+    fn bans() {
+        let dir = std::env::temp_dir().join(format!("ks-bans-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("bans.json");
+        let b = Bans::load(file.clone());
+        let mk = |net: &str, expires| Ban { net: parse_net(net).unwrap(), expires, reason: "test".into(), created: 1 };
+        b.add(mk("203.0.113.5", 0));
+        b.add(mk("198.51.100.0/24", 500));
+        assert!(b.find(&"203.0.113.5".parse().unwrap(), 100).is_some());
+        assert!(b.find(&"203.0.113.6".parse().unwrap(), 100).is_none());
+        assert!(b.find(&"198.51.100.77".parse().unwrap(), 100).is_some());
+        assert!(b.find(&"198.51.100.77".parse().unwrap(), 600).is_none());
+        // Reload from disk.
+        let b2 = Bans::load(file);
+        assert_eq!(b2.list().len(), 2);
+        b2.prune(600);
+        assert_eq!(b2.list().len(), 1);
+        assert!(b2.remove(&parse_net("203.0.113.5").unwrap()));
+        assert!(b2.list().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn adaptive_trips_and_holds() {
+        let a = Adaptive::default();
+        for _ in 0..9 {
+            a.tick_hot(100, 10, 60);
+        }
+        assert!(!a.active(100, true));
+        a.tick_hot(100, 10, 60);
+        assert!(a.active(100, true));
+        assert!(a.active(159, true));
+        assert!(!a.active(160, true));
+        assert!(!a.active(120, false));
+        a.forced_until.store(u64::MAX, Relaxed);
+        assert!(a.active(10_000, false));
+    }
+}

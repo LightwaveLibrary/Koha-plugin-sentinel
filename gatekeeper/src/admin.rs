@@ -1,0 +1,309 @@
+//! Admin API used by the Koha plugin (settings, live feed, bans, updates).
+//! Listens on a private unix socket or loopback port and needs a bearer token.
+
+use crate::app::{App, Ban, Runtime, VERSION, parse_ban_target, plain};
+use crate::config::Config;
+use crate::policy::Verdict;
+use crate::proxy::{Body, BoxError, full};
+use crate::util::{now_secs, query_param};
+use bytes::Bytes;
+use http::{HeaderValue, Method, Request, Response, StatusCode, header};
+use http_body_util::{BodyExt, StreamBody};
+use hyper::body::{Frame, Incoming};
+use serde_json::{Value, json};
+use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
+use subtle::ConstantTimeEq;
+
+fn json_resp(status: StatusCode, v: Value) -> Response<Body> {
+    let mut r = Response::new(full(serde_json::to_vec(&v).unwrap_or_default()));
+    *r.status_mut() = status;
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    r
+}
+
+fn bad(msg: impl Into<String>) -> Response<Body> {
+    json_resp(StatusCode::BAD_REQUEST, json!({ "error": msg.into() }))
+}
+
+fn authorized(app: &App, req: &Request<Incoming>) -> bool {
+    req.headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .is_some_and(|t| t.as_bytes().ct_eq(app.admin_token.as_bytes()).unwrap_u8() == 1)
+}
+
+async fn read_body(req: Request<Incoming>) -> Result<Bytes, Response<Body>> {
+    http_body_util::Limited::new(req.into_body(), 2 * 1024 * 1024)
+        .collect()
+        .await
+        .map(|c| c.to_bytes())
+        .map_err(|_| bad("request body too large or unreadable"))
+}
+
+fn status_json(app: &App) -> Value {
+    let rt = app.rt.load();
+    let now = now_secs();
+    let forced = app.adaptive.forced_until.load(Relaxed);
+    json!({
+        "version": VERSION,
+        "instance": rt.cfg.instance,
+        "mode": rt.cfg.server.mode,
+        "uptime_secs": app.started.elapsed().as_secs(),
+        "started": app.started_unix,
+        "config_loaded": rt.loaded_at,
+        "config_path": app.config_path,
+        "upstream": rt.upstream.describe,
+        "listen": rt.cfg.server.listen,
+        "under_attack": app.adaptive.active(now, rt.cfg.adaptive.enabled),
+        "under_attack_forced": forced > now,
+        "under_attack_until": if forced > now { forced } else { app.adaptive.until.load(Relaxed) },
+        "hot_rps": app.adaptive.last_rps.load(Relaxed),
+        "difficulty": rt.cfg.challenge.difficulty,
+        "rules": rt.policy.rule_names().iter().map(|r| r.to_string()).collect::<Vec<_>>(),
+        "in_flight": app.in_flight.load(Relaxed),
+        "last_seq": app.events.last_seq(),
+    })
+}
+
+fn stats_json(app: &App, window: usize, top: usize) -> Value {
+    let now = now_secs();
+    let t = |v: Verdict| app.events.totals[v.index()].load(Relaxed);
+    json!({
+        "now": now,
+        "totals": {
+            "allow": t(Verdict::Allow),
+            "pass": t(Verdict::Pass),
+            "challenge": t(Verdict::Challenge),
+            "deny": t(Verdict::Deny),
+            "throttle": t(Verdict::Throttle),
+            "solved": app.events.totals[crate::events::KIND_SOLVED].load(Relaxed),
+            "failed_challenges": app.events.failed_challenges.load(Relaxed),
+            "upstream_errors": app.events.upstream_errors.load(Relaxed),
+        },
+        "series": app.events.series(now, window),
+        "top_ips": app.events.top_ips(top),
+        "top_rules": app.events.top_rules(top).into_iter().map(|(rule, count)| json!({"rule": rule, "count": count})).collect::<Vec<_>>(),
+        "tracked_ips": app.events.tracked_ips(),
+        "limiter_entries": app.limiter.len(),
+        "bans": app.bans.list().len(),
+    })
+}
+
+fn metrics_text(app: &App) -> String {
+    let rt = app.rt.load();
+    let inst = &rt.cfg.instance;
+    let mut s = String::with_capacity(1024);
+    s.push_str("# HELP koha_sentinel_requests_total Requests by decision.\n# TYPE koha_sentinel_requests_total counter\n");
+    for v in Verdict::ALL {
+        s.push_str(&format!(
+            "koha_sentinel_requests_total{{instance=\"{inst}\",decision=\"{}\"}} {}\n",
+            v.as_str(),
+            app.events.totals[v.index()].load(Relaxed)
+        ));
+    }
+    let mut gauge = |name: &str, help: &str, kind: &str, val: u64| {
+        s.push_str(&format!("# HELP {name} {help}\n# TYPE {name} {kind}\n{name}{{instance=\"{inst}\"}} {val}\n"));
+    };
+    gauge("koha_sentinel_challenges_solved_total", "Challenges solved.", "counter", app.events.totals[crate::events::KIND_SOLVED].load(Relaxed));
+    gauge("koha_sentinel_challenges_failed_total", "Challenge answers rejected.", "counter", app.events.failed_challenges.load(Relaxed));
+    gauge("koha_sentinel_upstream_errors_total", "Errors talking to Koha.", "counter", app.events.upstream_errors.load(Relaxed));
+    gauge("koha_sentinel_under_attack", "1 while under-attack mode is on.", "gauge", app.adaptive.active(now_secs(), rt.cfg.adaptive.enabled) as u64);
+    gauge("koha_sentinel_uptime_seconds", "Seconds since start.", "gauge", app.started.elapsed().as_secs());
+    s
+}
+
+/// Server-sent events stream of the live feed.
+fn sse(app: &App) -> Response<Body> {
+    use tokio::sync::broadcast::error::RecvError;
+    let stream = unfold(app.events.subscribe(), |mut rx| async move {
+        loop {
+            let frame = match tokio::time::timeout(std::time::Duration::from_secs(15), rx.recv()).await {
+                Err(_) => Bytes::from_static(b": keep-alive\n\n"),
+                Ok(Ok(ev)) => match serde_json::to_string(&ev) {
+                    Ok(js) => Bytes::from(format!("id: {}\ndata: {js}\n\n", ev.seq)),
+                    Err(_) => continue,
+                },
+                Ok(Err(RecvError::Lagged(n))) => Bytes::from(format!("event: lagged\ndata: {n}\n\n")),
+                Ok(Err(RecvError::Closed)) => return None,
+            };
+            return Some((Ok::<_, BoxError>(Frame::data(frame)), rx));
+        }
+    });
+    let mut r = Response::new(StreamBody::new(stream).boxed());
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/event-stream"));
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    r
+}
+
+/// Minimal `stream::unfold` so we do not need the futures crate.
+fn unfold<T, F, Fut, Item>(seed: T, f: F) -> Unfold<T, F, Fut>
+where
+    F: FnMut(T) -> Fut,
+    Fut: std::future::Future<Output = Option<(Item, T)>>,
+{
+    Unfold { f, state: Some(seed), fut: None }
+}
+
+pub struct Unfold<T, F, Fut> {
+    f: F,
+    state: Option<T>,
+    fut: Option<std::pin::Pin<Box<Fut>>>,
+}
+
+impl<T, F, Fut> Unpin for Unfold<T, F, Fut> {}
+
+impl<T, F, Fut, Item> futures_core::Stream for Unfold<T, F, Fut>
+where
+    F: FnMut(T) -> Fut,
+    Fut: std::future::Future<Output = Option<(Item, T)>>,
+{
+    type Item = Item;
+    fn poll_next(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Item>> {
+        let this = &mut *self;
+        if this.fut.is_none() {
+            let Some(state) = this.state.take() else { return std::task::Poll::Ready(None) };
+            this.fut = Some(Box::pin((this.f)(state)));
+        }
+        match this.fut.as_mut().unwrap().as_mut().poll(cx) {
+            std::task::Poll::Pending => std::task::Poll::Pending,
+            std::task::Poll::Ready(None) => {
+                this.fut = None;
+                std::task::Poll::Ready(None)
+            }
+            std::task::Poll::Ready(Some((item, state))) => {
+                this.fut = None;
+                this.state = Some(state);
+                std::task::Poll::Ready(Some(item))
+            }
+        }
+    }
+}
+
+
+pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
+    let path = req.uri().path().to_string();
+    let query = req.uri().query().unwrap_or("").to_string();
+    let method = req.method().clone();
+
+    if path == "/healthz" {
+        return json_resp(StatusCode::OK, json!({ "ok": true, "version": VERSION }));
+    }
+    if !authorized(&app, &req) {
+        return json_resp(StatusCode::UNAUTHORIZED, json!({ "error": "missing or wrong bearer token" }));
+    }
+    let num = |name: &str, default: usize| query_param(&query, name).and_then(|v| v.parse().ok()).unwrap_or(default);
+
+    match (&method, path.as_str()) {
+        (&Method::GET, "/api/v1/status") => json_resp(StatusCode::OK, status_json(&app)),
+        (&Method::GET, "/api/v1/stats") => json_resp(StatusCode::OK, stats_json(&app, num("window", 300), num("top", 20).min(200))),
+        (&Method::GET, "/api/v1/events") => {
+            let since = num("since", 0) as u64;
+            let events = app.events.since(since, num("limit", 200).min(2000));
+            json_resp(StatusCode::OK, json!({ "last_seq": app.events.last_seq(), "events": events }))
+        }
+        (&Method::GET, "/api/v1/events/stream") => sse(&app),
+        // Everything the dashboard needs in one round trip.
+        (&Method::GET, "/api/v1/dashboard") => {
+            let since = num("since", 0) as u64;
+            json_resp(StatusCode::OK, json!({
+                "status": status_json(&app),
+                "stats": stats_json(&app, num("window", 300), num("top", 20).min(200)),
+                "events": app.events.since(since, num("limit", 200).min(2000)),
+                "bans": app.bans.list(),
+            }))
+        }
+        (&Method::GET, "/metrics") => {
+            let mut r = Response::new(full(metrics_text(&app)));
+            r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; version=0.0.4"));
+            r
+        }
+        (&Method::GET, "/api/v1/config") => json_resp(StatusCode::OK, serde_json::to_value(&app.rt.load().cfg).unwrap_or(Value::Null)),
+        (&Method::POST, "/api/v1/config/validate") => {
+            let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
+            match validate(&body) {
+                Ok(_) => json_resp(StatusCode::OK, json!({ "ok": true })),
+                Err(e) => json_resp(StatusCode::OK, json!({ "ok": false, "error": e })),
+            }
+        }
+        // Validate, write atomically, then switch over. A bad config never lands.
+        (&Method::PUT, "/api/v1/config") => {
+            let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
+            if let Err(e) = validate(&body) {
+                return bad(e);
+            }
+            let tmp = app.config_path.with_extension("tmp");
+            if let Err(e) = std::fs::write(&tmp, &body).and_then(|_| std::fs::rename(&tmp, &app.config_path)) {
+                return json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": format!("writing config: {e}") }));
+            }
+            match app.reload() {
+                Ok(()) => json_resp(StatusCode::OK, json!({ "ok": true })),
+                Err(e) => json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": e })),
+            }
+        }
+        (&Method::POST, "/api/v1/reload") => match app.reload() {
+            Ok(()) => json_resp(StatusCode::OK, json!({ "ok": true })),
+            Err(e) => bad(e),
+        },
+        (&Method::GET, "/api/v1/bans") => json_resp(StatusCode::OK, json!({ "bans": app.bans.list() })),
+        (&Method::POST, "/api/v1/bans") => {
+            let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
+            let Ok(v) = serde_json::from_slice::<Value>(&body) else { return bad("body must be JSON") };
+            let Some(target) = v.get("target").and_then(Value::as_str) else { return bad("missing \"target\" (IP or CIDR)") };
+            let net = match parse_ban_target(target) { Ok(n) => n, Err(e) => return bad(e) };
+            if net.prefix_len() < 8 {
+                return bad("refusing to ban a network larger than /8");
+            }
+            let now = now_secs();
+            let ttl = v.get("ttl_secs").and_then(Value::as_u64).unwrap_or(0);
+            let ban = Ban {
+                net,
+                expires: if ttl == 0 { 0 } else { now + ttl },
+                reason: v.get("reason").and_then(Value::as_str).unwrap_or("manual").chars().take(120).collect(),
+                created: now,
+            };
+            app.bans.add(ban.clone());
+            tracing::info!(target = %net, ttl, "ban added");
+            json_resp(StatusCode::OK, json!({ "ok": true, "ban": ban }))
+        }
+        (&Method::DELETE, "/api/v1/bans") => {
+            let Some(target) = query_param(&query, "target") else { return bad("missing ?target=") };
+            match parse_ban_target(&target) {
+                Ok(net) => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.remove(&net) })),
+                Err(e) => bad(e),
+            }
+        }
+        // {"on": true, "secs": 3600}  (secs 0 = until switched off)
+        (&Method::POST, "/api/v1/attack") => {
+            let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
+            let Ok(v) = serde_json::from_slice::<Value>(&body) else { return bad("body must be JSON") };
+            let on = v.get("on").and_then(Value::as_bool).unwrap_or(false);
+            let secs = v.get("secs").and_then(Value::as_u64).unwrap_or(0);
+            let until = match (on, secs) {
+                (false, _) => 0,
+                (true, 0) => u64::MAX,
+                (true, s) => now_secs() + s,
+            };
+            app.adaptive.forced_until.store(until, Relaxed);
+            if !on {
+                app.adaptive.until.store(0, Relaxed);
+            }
+            json_resp(StatusCode::OK, json!({ "ok": true, "under_attack": on }))
+        }
+        // Exit so systemd starts the (possibly updated) binary again.
+        (&Method::POST, "/api/v1/restart") => {
+            app.restart_requested.store(true, Relaxed);
+            app.shutdown.notify_waiters();
+            json_resp(StatusCode::OK, json!({ "ok": true }))
+        }
+        _ => plain(StatusCode::NOT_FOUND, "Not found\n"),
+    }
+}
+
+fn validate(body: &[u8]) -> Result<(), String> {
+    let text = std::str::from_utf8(body).map_err(|_| "config is not UTF-8".to_string())?;
+    let cfg = Config::parse(text).map_err(|e| e.to_string())?;
+    Runtime::build(cfg).map(|_| ())
+}

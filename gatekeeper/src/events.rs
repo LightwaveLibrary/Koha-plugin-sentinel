@@ -1,0 +1,304 @@
+//! In-memory event feed and counters behind the dashboard.
+
+use crate::policy::Verdict;
+use dashmap::DashMap;
+use serde::Serialize;
+use std::collections::VecDeque;
+use std::net::IpAddr;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
+use tokio::sync::broadcast;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Event {
+    pub seq: u64,
+    /// Milliseconds since the Unix epoch.
+    pub ts: u64,
+    pub ip: IpAddr,
+    pub country: Option<String>,
+    pub method: String,
+    pub path: String,
+    pub query: String,
+    pub user_agent: String,
+    /// allow | pass | challenge | deny | throttle | solved | failed
+    pub action: &'static str,
+    pub rule: String,
+    pub weight: i32,
+    /// True when monitor mode let a challenge/deny/throttle through.
+    pub monitor: bool,
+    /// Upstream status for proxied requests.
+    pub status: Option<u16>,
+    /// Total handling time in microseconds.
+    pub micros: u64,
+}
+
+const SERIES_SECS: usize = 900;
+/// allow, pass, challenge, deny, throttle, solved
+const SERIES_KINDS: usize = 6;
+pub const KIND_SOLVED: usize = 5;
+
+struct SeriesSlot {
+    stamp: AtomicU64,
+    counts: [AtomicU32; SERIES_KINDS],
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct IpStat {
+    pub allowed: u64,
+    pub passed: u64,
+    pub challenged: u64,
+    pub denied: u64,
+    pub throttled: u64,
+    pub solved: u64,
+    pub last_seen: u64,
+    pub country: Option<String>,
+    pub user_agent: String,
+}
+
+pub struct Events {
+    seq: AtomicU64,
+    ring: Mutex<VecDeque<Event>>,
+    capacity: usize,
+    tx: broadcast::Sender<Event>,
+    pub totals: [AtomicU64; SERIES_KINDS],
+    pub failed_challenges: AtomicU64,
+    pub upstream_errors: AtomicU64,
+    series: Vec<SeriesSlot>,
+    ips: DashMap<IpAddr, IpStat>,
+    rules: DashMap<String, u64>,
+    allow_sample: AtomicU32,
+    sample_counter: AtomicU32,
+    log: Mutex<Option<std::fs::File>>,
+}
+
+#[derive(Serialize)]
+pub struct SeriesPoint {
+    pub t: u64,
+    pub allow: u32,
+    pub pass: u32,
+    pub challenge: u32,
+    pub deny: u32,
+    pub throttle: u32,
+    pub solved: u32,
+}
+
+#[derive(Serialize)]
+pub struct IpRow {
+    pub ip: IpAddr,
+    #[serde(flatten)]
+    pub stat: IpStat,
+}
+
+impl Events {
+    pub fn new(capacity: usize, allow_sample: u32) -> Self {
+        let (tx, _) = broadcast::channel(1024);
+        Self {
+            seq: AtomicU64::new(0),
+            ring: Mutex::new(VecDeque::with_capacity(capacity.min(65536))),
+            capacity: capacity.max(100),
+            tx,
+            totals: Default::default(),
+            failed_challenges: AtomicU64::new(0),
+            upstream_errors: AtomicU64::new(0),
+            series: (0..SERIES_SECS)
+                .map(|_| SeriesSlot { stamp: AtomicU64::new(0), counts: Default::default() })
+                .collect(),
+            ips: DashMap::new(),
+            rules: DashMap::new(),
+            allow_sample: AtomicU32::new(allow_sample.max(1)),
+            sample_counter: AtomicU32::new(0),
+            log: Mutex::new(None),
+        }
+    }
+
+    pub fn configure(&self, allow_sample: u32, log_file: Option<&std::path::Path>) {
+        self.allow_sample.store(allow_sample.max(1), Relaxed);
+        let file = log_file.and_then(|p| {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(p)
+                .map_err(|e| tracing::warn!("cannot open event log {}: {e}", p.display()))
+                .ok()
+        });
+        *self.log.lock().unwrap() = file;
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<Event> {
+        self.tx.subscribe()
+    }
+
+    fn bump_series(&self, kind: usize, now_secs: u64) {
+        let slot = &self.series[(now_secs as usize) % SERIES_SECS];
+        if slot.stamp.swap(now_secs, Relaxed) != now_secs {
+            for c in &slot.counts {
+                c.store(0, Relaxed);
+            }
+        }
+        slot.counts[kind].fetch_add(1, Relaxed);
+    }
+
+    /// Counts a decision; returns true when the caller should also `push` a
+    /// full event (always for anything but a plain allow, sampled otherwise).
+    pub fn count(&self, kind: usize, ip: IpAddr, rule: &str, now_secs: u64) -> bool {
+        self.totals[kind].fetch_add(1, Relaxed);
+        self.bump_series(kind, now_secs);
+        if kind != Verdict::Allow.index() {
+            *self.rules.entry(rule.to_string()).or_insert(0) += 1;
+        }
+        if self.ips.len() < 50_000 || self.ips.contains_key(&ip) {
+            let mut s = self.ips.entry(ip).or_default();
+            match kind {
+                0 => s.allowed += 1,
+                1 => s.passed += 1,
+                2 => s.challenged += 1,
+                3 => s.denied += 1,
+                4 => s.throttled += 1,
+                _ => s.solved += 1,
+            }
+            s.last_seen = now_secs;
+        }
+        if kind == Verdict::Allow.index() || kind == Verdict::Pass.index() {
+            let n = self.allow_sample.load(Relaxed);
+            self.sample_counter.fetch_add(1, Relaxed) % n == 0
+        } else {
+            true
+        }
+    }
+
+    pub fn note_client(&self, ip: IpAddr, country: Option<&str>, ua: &str) {
+        if let Some(mut s) = self.ips.get_mut(&ip) {
+            if s.user_agent.is_empty() {
+                s.user_agent = crate::util::truncate(ua, 160).to_string();
+            }
+            if s.country.is_none() {
+                s.country = country.map(str::to_string);
+            }
+        }
+    }
+
+    pub fn push(&self, mut ev: Event) {
+        ev.seq = self.seq.fetch_add(1, Relaxed) + 1;
+        if !matches!(ev.action, "allow" | "pass") {
+            if let Some(f) = self.log.lock().unwrap().as_mut() {
+                use std::io::Write;
+                if let Ok(line) = serde_json::to_string(&ev) {
+                    let _ = writeln!(f, "{line}");
+                }
+            }
+        }
+        {
+            let mut ring = self.ring.lock().unwrap();
+            if ring.len() >= self.capacity {
+                ring.pop_front();
+            }
+            ring.push_back(ev.clone());
+        }
+        let _ = self.tx.send(ev);
+    }
+
+    pub fn since(&self, seq: u64, limit: usize) -> Vec<Event> {
+        let ring = self.ring.lock().unwrap();
+        let start = ring.partition_point(|e| e.seq <= seq);
+        let n = ring.len() - start;
+        let skip = n.saturating_sub(limit);
+        ring.iter().skip(start + skip).cloned().collect()
+    }
+
+    pub fn last_seq(&self) -> u64 {
+        self.seq.load(Relaxed)
+    }
+
+    pub fn series(&self, now_secs: u64, secs: usize) -> Vec<SeriesPoint> {
+        let secs = secs.clamp(1, SERIES_SECS - 1);
+        (0..secs)
+            .map(|i| {
+                let t = now_secs - (secs - 1 - i) as u64;
+                let slot = &self.series[(t as usize) % SERIES_SECS];
+                let live = slot.stamp.load(Relaxed) == t;
+                let c = |k: usize| if live { slot.counts[k].load(Relaxed) } else { 0 };
+                SeriesPoint { t, allow: c(0), pass: c(1), challenge: c(2), deny: c(3), throttle: c(4), solved: c(5) }
+            })
+            .collect()
+    }
+
+    /// Clients ranked by blocked activity (deny + throttle + unsolved challenges).
+    pub fn top_ips(&self, n: usize) -> Vec<IpRow> {
+        let mut rows: Vec<IpRow> = self
+            .ips
+            .iter()
+            .filter(|e| e.denied + e.throttled + e.challenged > 0)
+            .map(|e| IpRow { ip: *e.key(), stat: e.value().clone() })
+            .collect();
+        let score = |s: &IpStat| s.denied + s.throttled + s.challenged.saturating_sub(s.solved);
+        rows.sort_unstable_by(|a, b| score(&b.stat).cmp(&score(&a.stat)));
+        rows.truncate(n);
+        rows
+    }
+
+    pub fn top_rules(&self, n: usize) -> Vec<(String, u64)> {
+        let mut v: Vec<_> = self.rules.iter().map(|e| (e.key().clone(), *e.value())).collect();
+        v.sort_unstable_by(|a, b| b.1.cmp(&a.1));
+        v.truncate(n);
+        v
+    }
+
+    pub fn tracked_ips(&self) -> usize {
+        self.ips.len()
+    }
+
+    pub fn prune(&self, now_secs: u64) {
+        self.ips.retain(|_, s| now_secs.saturating_sub(s.last_seen) < 24 * 3600);
+        if self.rules.len() > 10_000 {
+            self.rules.clear();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ev(action: &'static str) -> Event {
+        Event {
+            seq: 0, ts: 0, ip: "203.0.113.1".parse().unwrap(), country: None,
+            method: "GET".into(), path: "/".into(), query: String::new(), user_agent: String::new(),
+            action, rule: "r".into(), weight: 0, monitor: false, status: None, micros: 0,
+        }
+    }
+
+    #[test]
+    fn ring_and_cursor() {
+        let e = Events::new(100, 1);
+        for _ in 0..150 {
+            e.push(ev("deny"));
+        }
+        assert_eq!(e.last_seq(), 150);
+        let all = e.since(0, 1000);
+        assert_eq!(all.len(), 100);
+        assert_eq!(all[0].seq, 51);
+        assert_eq!(e.since(148, 1000).len(), 2);
+        let tail = e.since(0, 10);
+        assert_eq!((tail.len(), tail[9].seq), (10, 150));
+    }
+
+    #[test]
+    fn counting_and_series() {
+        let e = Events::new(100, 10);
+        let ip = "203.0.113.1".parse().unwrap();
+        let mut sampled = 0;
+        for _ in 0..100 {
+            if e.count(0, ip, "default", 1000) {
+                sampled += 1;
+            }
+        }
+        assert_eq!(sampled, 10);
+        assert!(e.count(3, ip, "ai", 1000));
+        assert!(e.count(3, ip, "ai", 1001));
+        let s = e.series(1001, 5);
+        assert_eq!(s.len(), 5);
+        assert_eq!((s[3].allow, s[3].deny, s[4].deny), (100, 1, 1));
+        assert_eq!(e.top_ips(5)[0].stat.denied, 2);
+        assert_eq!(e.top_rules(5), vec![("ai".to_string(), 2)]);
+    }
+}
