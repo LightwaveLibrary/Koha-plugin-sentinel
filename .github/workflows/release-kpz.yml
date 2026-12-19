@@ -1,0 +1,82 @@
+# Builds the installable plugin (.kpz) and attaches it to a GitHub release.
+#
+# Runs when a release is published. The release tag must match the plugin
+# version (tag v0.1.9 for $VERSION = '0.1.9'), so a release can never carry
+# a package of a different version. Can also be run by hand from the
+# Actions tab to get the .kpz as a downloadable build artifact.
+name: Build kpz for release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-kpz-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the plugin version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(sed -n "s/^our \$VERSION *= *'\([^']*\)';/\1/p" Koha/Plugin/Com/LightwaveLibrary/Sentinel.pm)"
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Release tag $TAG does not match plugin version $version. Tag the release v$version."
+            exit 1
+          fi
+
+      - name: Rust toolchain and targets
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add wasm32-unknown-unknown x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Gatekeeper tests
+        run: cargo test -q -p koha-sentinel
+
+      - name: Build the kpz
+        run: bash scripts/build-kpz.sh
+
+      - name: End-to-end tests against the release binary
+        run: SENTINEL_BIN=target/x86_64-unknown-linux-musl/release/koha-sentinel python3 tests/e2e/run.py
+
+      - name: Attach the kpz to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/koha-plugin-sentinel-v*.kpz --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Keep the kpz as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: koha-plugin-sentinel-kpz
+          path: dist/koha-plugin-sentinel-v*.kpz
+          if-no-files-found: error
