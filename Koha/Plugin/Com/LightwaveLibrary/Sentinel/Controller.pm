@@ -137,6 +137,17 @@ sub put_settings {
     };
 }
 
+# Downloads the country database now (the Settings page's button, and the
+# first time it is switched on). The gatekeeper picks it up within 30 s.
+sub country_db {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $result = $gk->update_country_db( force => 1 );
+        return $c->render( status => 200, openapi => $result );
+    } );
+}
+
 sub get_setup {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {

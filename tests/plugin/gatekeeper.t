@@ -137,4 +137,43 @@ unlike( $gk->apache_config, qr/sip|:6001/i, 'nothing but HTTP paths are touched'
     is( $class->new( instance => 'demo', sites_dir => "$tmp/none" )->instance_listed, undef, 'unknown when the sites folder cannot be read' );
 }
 
+# Country database download: this month missing (404), last month served.
+{
+    require IO::Socket::INET;
+    require IO::Compress::Gzip;
+    srand 7;    # varied rows, so the gzip is big enough to look like the real file
+    my $csv = join '', map { my $n = int rand 2**31; sprintf "%d,%d,%s\n", $n, $n + int rand 4096, ( 'FR', 'US', 'BR', 'DE' )[ rand 4 ] } 1 .. 30000;
+    IO::Compress::Gzip::gzip( \$csv => \my $gz ) or die;
+    my $srv = IO::Socket::INET->new( LocalAddr => '127.0.0.1', LocalPort => 0, Listen => 5, ReuseAddr => 1 ) or die $!;
+    my $port = $srv->sockport;
+    my $pid = fork // die;
+    if ( !$pid ) {
+        for ( 1 .. 2 ) {
+            my $cl = $srv->accept or next;
+            my $line = <$cl>;
+            1 while ( my $h = <$cl> ) !~ /^\r?\n$/;
+            if ( $line =~ m{-2026-11\.csv\.gz} ) {
+                print $cl "HTTP/1.1 200 OK\r\nContent-Length: " . length($gz) . "\r\nConnection: close\r\n\r\n" . $gz;
+            } else {
+                print $cl "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            }
+            close $cl;
+        }
+        POSIX::_exit(0);
+    }
+    local $ENV{no_proxy} = "127.0.0.1";
+    my $g = $class->new( instance => 'demo', state_dir => "$tmp/geo-state" );
+    my $now = 1797724800;    # 2026-12-19 UTC
+    my $r = $g->update_country_db( url => "http://127.0.0.1:$port/dbip-country-lite-%s.csv.gz", now => $now );
+    waitpid $pid, 0;
+    is( $r->{month}, '2026-11', 'falls back to last month when this one is not out yet' );
+    ok( -s "$tmp/geo-state/geo/incoming.csv.gz" == length $gz, 'download is placed for the gatekeeper' );
+    my @left = glob "$tmp/geo-state/geo/.incoming.part.*";
+    is( scalar @left, 0, 'no partial files left behind' );
+    open my $fh, '>', "$tmp/geo-state/geo/country.bin"; close $fh;
+    is_deeply( $g->update_country_db( url => 'http://127.0.0.1:1/%s', now => $now ), { ok => 1, fresh => 1 }, 'a fresh table is not downloaded again' );
+    eval { $g->update_country_db( url => 'http://127.0.0.1:1/%s', now => $now, force => 1 ) };
+    like( $@, qr/Could not download the country database.*download\.db-ip\.com/s, 'a failed download says why' );
+}
+
 done_testing;

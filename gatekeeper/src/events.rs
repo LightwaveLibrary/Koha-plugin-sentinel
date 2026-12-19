@@ -417,6 +417,22 @@ impl Events {
         self.ips.iter().any(|e| e.country.is_some())
     }
 
+    /// Countries in the last day's traffic, busiest first: (code, requests, addresses).
+    pub fn country_traffic(&self, n: usize) -> Vec<(String, u64, u64)> {
+        let mut by: std::collections::HashMap<String, (u64, u64)> = Default::default();
+        for e in self.ips.iter() {
+            if let Some(c) = &e.country {
+                let s = by.entry(c.clone()).or_default();
+                s.0 += e.allowed + e.passed + e.challenged + e.denied + e.throttled;
+                s.1 += 1;
+            }
+        }
+        let mut v: Vec<_> = by.into_iter().map(|(c, (r, a))| (c, r, a)).collect();
+        v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        v.truncate(n);
+        v
+    }
+
     pub fn tracked_ips(&self) -> usize {
         self.ips.len()
     }

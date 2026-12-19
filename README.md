@@ -40,7 +40,8 @@ stopped and what gets through.
 | | |
 |---|---|
 | 🛡️ **Browser check** | Searches and record pages need a quick one-time check that a real browser solves on its own. Bots that can't run it never reach Koha. |
-| 🚦 **Rate limits** | Per address and per network, with a softer path for readers who already passed the check. |
+| 🚦 **Rate limits** | Per address and per network, with a softer path for readers who already passed the check. IPv6 is counted per /64, so a bot can't dodge a limit by hopping addresses. |
+| 🗺️ **Countries** | Tap a country's bubble to **always check** it (real people pass, crawlers don't) or **block** it. The country comes from Cloudflare, found by itself, or from an optional offline database on your own server. |
 | 🔥 **Under-attack mode** | Switches on by itself when searches spike, or by hand. Every page then needs the check, and it stays on across restarts until you turn it off. |
 | 📊 **Live tab** | *Stopped before Koha*, *What reached Koha* and why, top offenders, rules at work, and a real-time feed. |
 | 🕸️ **Spread-out crawler groups** | Bots that rent residential proxies (one hit per address) are grouped by browser fingerprint and shown as one attack. |

@@ -2,9 +2,30 @@
   import Field from "./lib/Field.svelte";
   import Help from "./lib/Help.svelte";
   import Lines from "./lib/Lines.svelte";
+  import CountryPicker from "./lib/CountryPicker.svelte";
+  import { compact } from "./lib/format.js";
+  import { post } from "./lib/api.js";
   import { T, has, LANG } from "./lib/i18n.js";
 
-  let { draft = $bindable() } = $props();
+  let { draft = $bindable(), live = null, refresh } = $props();
+
+  const cf = $derived({
+    seen: live?.country?.cloudflare_seen ?? 0,
+    ranges: live?.country?.db_ranges ?? 0,
+    built: live?.country?.db_built ?? 0,
+    error: live?.country?.db_error ?? "",
+  });
+  let dbBusy = $state(false);
+  let dbNote = $state("");
+  let dbError = $state(false);
+  async function download() {
+    dbBusy = true; dbNote = ""; dbError = false;
+    try {
+      const r = await post("/country-db", {});
+      dbNote = T("db_downloaded", { month: r.month ?? "" });
+      setTimeout(() => refresh?.(), 35000);
+    } catch (e) { dbNote = e.message; dbError = true; } finally { dbBusy = false; }
+  }
 
   const MODES = [
     { id: "monitor", title: T("mode_monitor"), text: T("mode_monitor_text") },
@@ -137,14 +158,31 @@
 </div>
 
 <div class="ks-card">
-  <div class="ks-card-head"><h2>{T("countries_title")}</h2><span class="ks-sub">{T("countries_sub")}</span></div>
-  <Field label={T("f_block_countries")} help={T("f_block_countries_help")} hint={T("cc_hint")}>
-    <Lines bind:value={draft.policy.block_countries} placeholder="FR" label={T("f_block_countries")} />
+  <div class="ks-card-head"><h2>{T("countries_title")}</h2></div>
+  <Field label={T("f_country_source")} help={T("f_country_source_help")}>
+    <p class="src" class:on={cf.seen}>{cf.seen ? T("cf_detected", { count: compact(cf.seen) }) : T("cf_not_detected")}</p>
+    <div class="switchrow dbswitch">
+      <label class="ks-switch">
+        <input type="checkbox" checked={!!draft.client_ip.country_db} onchange={(e) => (draft.client_ip.country_db = e.currentTarget.checked)} />
+        <span class="track"></span>
+        <span>{T("country_db")}</span>
+      </label>
+      <Help text={T("country_db_help")} />
+    </div>
+    {#if draft.client_ip.country_db}
+      <p class="dbline">
+        {#if cf.ranges}{T("db_ready", { count: compact(cf.ranges), date: cf.built ? new Date(cf.built * 1000).toLocaleDateString() : "" })}{:else}{T("db_missing")}{/if}
+        <button type="button" class="ks-btn small" disabled={dbBusy} onclick={download}>{dbBusy ? T("db_downloading") : T("db_download")}</button>
+        <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>
+      </p>
+      {#if dbNote}<p class="ks-note {dbError ? 'error' : 'good'}">{dbNote}</p>{/if}
+      {#if cf.error}<p class="ks-note error">{cf.error}</p>{/if}
+    {/if}
   </Field>
-  <Field label={T("f_check_countries")} help={T("f_check_countries_help")} hint={T("cc_hint")}>
-    <Lines bind:value={draft.policy.check_countries} placeholder="FR" label={T("f_check_countries")} />
-  </Field>
-  <p class="ks-note">{T("countries_note")}</p>
+  {#if !cf.seen && !draft.client_ip.country_db && (draft.policy.block_countries.length || draft.policy.check_countries.length)}
+    <p class="ks-note warn">{T("cc_no_source")}</p>
+  {/if}
+  <CountryPicker bind:block={draft.policy.block_countries} bind:check={draft.policy.check_countries} traffic={live?.country_traffic ?? []} />
 </div>
 
 <div class="ks-card">
@@ -173,6 +211,10 @@
 </div>
 
 <style>
+  .src { margin: 0 0 8px; font-size: 13px; color: var(--ks-muted); }
+  .src.on { color: var(--ks-accent-ink); }
+  .dbline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+
   .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 760px) { .modes { grid-template-columns: 1fr; } }
   .mode { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--ks-line-strong); border-radius: 10px; cursor: pointer; margin: 0; font-weight: 400; position: relative; }

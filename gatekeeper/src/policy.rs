@@ -225,6 +225,9 @@ impl Policy {
                     let Some(id) = rule.limit else { continue };
                     let limit = &self.limits[id as usize];
                     let key = match limit.key {
+                        // One IPv6 address is not one client: a home or phone
+                        // gets a whole /64 and can rotate through it freely.
+                        LimitKey::Ip if req.ip.is_ipv6() => subnet_of(req.ip, 32, self.v6_prefix.min(64)),
                         LimitKey::Ip => req.ip,
                         LimitKey::Subnet => subnet_of(req.ip, self.v4_prefix, self.v6_prefix),
                     };
@@ -358,7 +361,8 @@ impl Rule {
             return false;
         }
         if !self.countries.is_empty() {
-            let cc = req.headers.get("cf-ipcountry").and_then(|v| v.to_str().ok()).unwrap_or("");
+            // The resolved country only: a raw CF-IPCountry header can be sent by anyone.
+            let cc = req.country.unwrap_or("");
             if !self.countries.iter().any(|c| c.eq_ignore_ascii_case(cc)) {
                 return false;
             }

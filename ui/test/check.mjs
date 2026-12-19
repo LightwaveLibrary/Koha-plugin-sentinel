@@ -41,7 +41,7 @@ check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]',
 
 console.log("Settings");
 await tab("Settings");
-check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
 check("nothing to save at first", (await text(".savebar .msg")) === "All changes are saved.");
 await page.$eval('.mode input[value="monitor"]', (e) => e.click()); await wait(200);
 check("changing mode marks the page unsaved", (await text(".savebar .msg")).startsWith("You have changes"));
@@ -51,12 +51,27 @@ check("saving reports success", (await text(".savebar .msg")).startsWith("Saved.
 check("status pill follows: Watching only", (await text(".top .ks-badge")) === "Watching only");
 await page.$eval('.mode input[value="enforce"]', (e) => e.click()); await clickButton("Save changes"); await wait(1500);
 check("back to Protecting", (await text(".top .ks-badge")) === "Protecting");
-const ccBox = 'textarea[aria-label="Block these countries"]';
-check("countries card is shown", (await page.$$(ccBox)).length === 1);
-await page.type(ccBox, "USA"); await wait(200);
+check("Cloudflare is detected by itself", /Cloudflare found/.test(await text(".src")), await text(".src"));
+check("countries seen in traffic are shown as bubbles with flags", await page.$$eval(".picker h3 + .bubbles .bubble", (b) => b.length >= 3 && b.every((x) => x.querySelector(".flag").textContent.length > 0)));
+const tapFirst = () => page.$eval(".picker .bubbles .bubble", (b) => { b.click(); return b.querySelector(".code").textContent; });
+const firstCc = await tapFirst(); await wait(150);
+check("one tap marks a country always checked", await page.$eval(".picker .bubbles .bubble", (b) => b.classList.contains("check")));
+await tapFirst(); await wait(150);
+check("a second tap blocks it", await page.$eval(".picker .bubbles .bubble", (b) => b.classList.contains("block")));
+await tapFirst(); await wait(150);
+check("a third tap sets it back", await page.$eval(".picker .bubbles .bubble", (b) => !b.className.match(/check|block/)));
+check(`and nothing is left to save (${firstCc})`, !(await text(".savebar .msg")).startsWith("You have changes"), await text(".savebar .msg"));
+await clickButton("Show all countries"); await wait(200);
+await page.type('.picker input[type="search"]', "france"); await wait(200);
+check("the full list can be searched by name", await page.$$eval(".picker .bubbles.all .bubble .code", (c) => c.length === 1 && c[0].textContent === "FR"));
+await page.$eval(".picker .bubbles.all .bubble", (b) => b.click()); await clickButton("Save changes"); await wait(1500);
+check("an always-checked country saves", (await text(".savebar .msg")).startsWith("Saved."), await text(".savebar .msg"));
+check("and is listed under Also set", await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "FR")));
+await page.evaluate(() => [...document.querySelectorAll(".ks-switch")].find((l) => l.textContent.includes("without Cloudflare")).querySelector("input").click()); await wait(200);
 await clickButton("Save changes"); await wait(1500);
-check("a bad country code is refused with the reason", /USA.*two-letter/.test(await text(".savebar .msg")), await text(".savebar .msg"));
-await clickButton("Discard changes"); await wait(300);
+await clickButton("Download now"); await wait(1500);
+check("the country database can be downloaded from the page", /Downloaded the 2026-12 database/.test(await text("#koha-sentinel")));
+await shot("countries");
 
 console.log("Advanced");
 await tab("Advanced");
@@ -83,7 +98,7 @@ check("a country filter offers block and always-check", (await clickButton("Alwa
 await wait(1500);
 check("always-check is saved and confirmed", (await text(".ks-note.good")).includes("ZZ"), await text("#koha-sentinel"));
 await tab("Settings");
-check("and it shows up in the Countries card", await page.$eval('textarea[aria-label="Always check these countries"]', (t) => t.value.includes("ZZ")));
+check("and it shows up in the Countries card", await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "ZZ")));
 await tab("Logs");
 
 console.log("Setup");

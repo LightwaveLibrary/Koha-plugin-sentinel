@@ -10,6 +10,7 @@ mod config;
 mod dnsverify;
 mod i18n;
 mod events;
+mod geo;
 mod history;
 mod policy;
 mod proxy;
@@ -164,6 +165,10 @@ async fn run(config: PathBuf) -> i32 {
             a.check_relays();
             if n % 6 == 0 {
                 a.housekeeping();
+                if a.geo.incoming().exists() {
+                    let g = a.clone();
+                    tokio::task::spawn_blocking(move || g.geo.import_incoming());
+                }
             }
             n = n.wrapping_add(1);
         }

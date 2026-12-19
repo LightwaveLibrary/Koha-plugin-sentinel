@@ -160,7 +160,7 @@
   {:else if !draft}
     <div class="ks-empty">{T("loading_settings")}</div>
   {:else if tab === "settings"}
-    <Settings bind:draft />
+    <Settings bind:draft live={setup?.status?.live} refresh={loadSetup} />
   {:else}
     <Advanced bind:draft reset={resetToRecommended} />
   {/if}

@@ -19,7 +19,7 @@ use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.11';
+our $VERSION  = '0.1.12';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -106,6 +106,17 @@ sub upgrade {
     return 1;
 }
 
+# Koha runs this every night (misc/cronjobs/plugins_nightly.pl, part of
+# koha-common's daily cron). It refreshes the country database about once a
+# month, and only when the library has switched it on.
+sub cronjob_nightly {
+    my ($self) = @_;
+    my $settings = $self->settings;
+    return unless ref $settings eq 'HASH' && $settings->{client_ip} && $settings->{client_ip}{country_db};
+    try { $self->gatekeeper->update_country_db } catch { warn "Koha Sentinel: $_" };
+    return;
+}
+
 sub uninstall {
     my ($self) = @_;
     return 1;
@@ -175,6 +186,7 @@ sub api_routes {
         '/setup/deploy'      => { post => $route->( 'deploy',       'configure' ) },
         '/setup/rollback'    => { post => $route->( 'rollback',     'configure' ) },
         '/setup/restart'     => { post => $route->( 'restart',      'configure' ) },
+        '/country-db'        => { post => $route->( 'country_db',   'configure' ) },
     };
 }
 

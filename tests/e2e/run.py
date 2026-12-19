@@ -119,13 +119,18 @@ try:
     bot_cookie = h["Set-Cookie"].split(";")[0]
     statuses = [req(SEARCH, ip="198.51.100.40", cookie=bot_cookie)[0] for _ in range(40)]
     check("bot holding a pass is throttled on search (429 after about 30)", 30 <= statuses.count(200) <= 36 and statuses[-1] == 429, json.dumps([(e["action"], e["rule"]) for e in json.loads(admin("GET", "/api/v1/events?since=0&limit=2000")[2])["events"] if e["ip"] == "198.51.100.40"][:6]))
+    s, h, b = req(SEARCH, ip="2001:db8:77::1")
+    (s, h, _), *_ = solve_challenge(b, "2001:db8:77::1")
+    v6_cookie = h["Set-Cookie"].split(";")[0]
+    statuses = [req(SEARCH, ip=f"2001:db8:77::{i + 2:x}", cookie=v6_cookie)[0] for i in range(40)]
+    check("an IPv6 bot rotating through its /64 shares one search limit", 30 <= statuses.count(200) <= 36 and statuses[-1] == 429, str(statuses))
 
     print("Admin API")
     check("no token is refused", admin("GET", "/api/v1/status", token="nope")[0] == 401)
     s, _, b = admin("GET", "/api/v1/status"); st = json.loads(b)
     check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 14, b[:200])
     s, _, b = admin("GET", "/api/v1/stats"); stats = json.loads(b); t = stats["totals"]
-    check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 2 and t["throttle"] >= 10 and t["failed_challenges"] == 2, json.dumps(t))
+    check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 3 and t["throttle"] >= 10 and t["failed_challenges"] == 2, json.dumps(t))
     check("top offenders are ranked", stats["top_ips"][0]["ip"] in ("198.51.100.30", "198.51.100.40"), json.dumps(stats["top_ips"][:2]))
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=500"); ev = json.loads(b)
     actions = {e["action"] for e in ev["events"]}
@@ -136,6 +141,10 @@ try:
     check("ban is accepted", s == 200)
     check("banned address is denied at once", req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.200")[0] == 403)
     admin("DELETE", "/api/v1/bans?target=203.0.113.200")
+    s, _, b = admin("POST", "/api/v1/bans", {"target": "2001:db8:88::5", "ttl_secs": 3600})
+    check("blocking an IPv6 address blocks its /64", s == 200 and json.loads(b)["ban"]["net"] == "2001:db8:88::/64" and req("/cgi-bin/koha/opac-main.pl", ip="2001:db8:88::abcd")[0] == 403, b[:200])
+    admin("DELETE", "/api/v1/bans?target=2001:db8:88::/64")
+    check("and unblocking the /64 lets it back in", req("/cgi-bin/koha/opac-main.pl", ip="2001:db8:88::abcd")[0] == 200)
     check("unban restores access", req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.200")[0] == 200)
     s, _, b = admin("POST", "/api/v1/bans", {"target": "127.0.0.1"})
     check("a trusted proxy cannot be blocked", s == 400 and "trusted proxy" in b, f"{s} {b[:120]}")
@@ -185,6 +194,29 @@ try:
     cfg["policy"]["block_countries"] = ["Korea"]
     json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
     check("a country name instead of a code is refused in words", s != 200 and "country code" in b, b[:120])
+    print("Local country database")
+    os.makedirs(os.path.join(work, "geo"), exist_ok=True)
+    subprocess.check_call([sys.executable, os.path.join(os.path.dirname(__file__), "mkgeo.py"), os.path.join(work, "geo", "incoming.csv.gz")])
+    for _ in range(40):
+        st = json.loads(admin("GET", "/api/v1/status")[2])
+        if st["country"]["db_ranges"]: break
+        time.sleep(1)
+    check("a downloaded country file is turned into a table by itself", st["country"]["db_ranges"] > 0 and not os.path.exists(os.path.join(work, "geo", "incoming.csv.gz")) and os.path.exists(os.path.join(work, "geo", "country.bin")), json.dumps(st["country"]))
+    check("Cloudflare traffic is noticed", st["country"]["cloudflare_seen"] > 0, json.dumps(st["country"]))
+    req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.90")
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("with the database off, visitors outside Cloudflare have no country", all(not e.get("country") for e in ev if e["ip"] == "203.0.113.90"))
+    cfg["client_ip"]["country_db"] = True; cfg["policy"]["block_countries"] = ["BR"]; cfg["policy"]["check_countries"] = []
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("switching the database on is accepted", s == 200, b[:200])
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.91")
+    check("with it on, a blocked country is refused without Cloudflare", s == 403, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="198.51.100.92")
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("and other visitors get their country from it", s == 200 and any(e.get("country") == "US" for e in ev if e["ip"] == "198.51.100.92"), f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.93"})
+    check("Cloudflare's own country wins over the database", s == 200, f"{s}")
+    cfg["client_ip"]["country_db"] = False
     cfg["policy"]["block_countries"] = []; cfg["policy"]["check_countries"] = []
     json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
     spread_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SpreadCrawler/1.0"
