@@ -121,12 +121,23 @@ impl ClientIpResolver {
         self.trusted.nets().iter().any(|t| t.contains(&net.network()) || net.contains(&t.network()))
     }
 
+    pub fn is_trusted(&self, ip: &IpAddr) -> bool {
+        self.trusted.contains(ip)
+    }
+
     /// `peer` is the socket peer (None for unix sockets, which only local
     /// processes such as Apache can reach).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn resolve(&self, peer: Option<IpAddr>, headers: &HeaderMap) -> ClientAddr {
+        self.resolve_with(peer, headers, &[])
+    }
+
+    /// As `resolve`, also trusting the relays in `extra` (found automatically).
+    pub fn resolve_with(&self, peer: Option<IpAddr>, headers: &HeaderMap, extra: &[IpAddr]) -> ClientAddr {
+        let trusted = |ip: &IpAddr| self.trusted.contains(ip) || extra.contains(ip);
         let peer_trusted = match peer {
             None => true,
-            Some(p) => self.trusted.contains(&canonical(p)),
+            Some(p) => trusted(&canonical(p)),
         };
         let mut hop = peer.map(canonical).unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
 
@@ -141,12 +152,12 @@ impl ClientIpResolver {
                     if found.is_none() {
                         found = Some(ip);
                     }
-                    if !self.trusted.contains(&ip) {
+                    if !trusted(&ip) {
                         found = Some(ip);
                         break;
                     }
                 }
-                if found.is_some_and(|ip| !self.trusted.contains(&ip)) {
+                if found.is_some_and(|ip| !trusted(&ip)) {
                     break;
                 }
             }
@@ -169,6 +180,12 @@ impl ClientIpResolver {
         }
         ClientAddr { ip: hop, via_cloudflare: false }
     }
+}
+
+/// True when X-Forwarded-For names any public address: a relay in front of
+/// Apache is passing on where its visitors really came from.
+pub fn forwards_public(headers: &HeaderMap) -> bool {
+    headers.get_all("x-forwarded-for").iter().filter_map(|v| v.to_str().ok()).flat_map(|s| s.split(',')).filter_map(parse_ip_loose).any(|ip| !is_internal(&canonical(ip)))
 }
 
 fn parse_ip_loose(s: &str) -> Option<IpAddr> {

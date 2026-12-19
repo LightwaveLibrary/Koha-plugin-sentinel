@@ -59,6 +59,7 @@ fn status_json(app: &App) -> Value {
         "listen": rt.cfg.server.listen,
         "under_attack": app.adaptive.active(now, rt.cfg.adaptive.enabled),
         "under_attack_forced": forced > now,
+        "auto_trusted": app.relays.auto.load().iter().map(|ip| ip.to_string()).collect::<Vec<_>>(),
         "under_attack_until": if forced > now { forced } else { app.adaptive.until.load(Relaxed) },
         "hot_rps": app.adaptive.last_rps.load(Relaxed),
         "difficulty": rt.cfg.challenge.difficulty,
@@ -71,8 +72,7 @@ fn status_json(app: &App) -> Value {
 /// Guardrail for manual blocks: never block the proxy everyone arrives
 /// through, which would shut the whole catalog.
 fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
-    let rt = app.rt.load();
-    if rt.ips.overlaps_trusted(net) {
+    if app.relay_trusted(net) {
         return Some(format!("{net} includes a trusted proxy. Every visitor arrives through it, so blocking it would block the whole catalog."));
     }
     let (share, total) = app.events.share_of(net);
@@ -86,9 +86,8 @@ fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
 }
 
 fn proxy_suspect_json(app: &App) -> Value {
-    let rt = app.rt.load();
     match app.events.proxy_suspect(100, 0.6) {
-        Some((ip, share)) if !rt.ips.overlaps_trusted(&ipnet::IpNet::from(ip)) => json!({ "ip": ip.to_string(), "share": share }),
+        Some((ip, share)) if !app.relay_trusted(&ipnet::IpNet::from(ip)) => json!({ "ip": ip.to_string(), "share": share }),
         _ => Value::Null,
     }
 }

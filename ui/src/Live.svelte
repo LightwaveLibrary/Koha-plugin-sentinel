@@ -118,6 +118,9 @@
   {/if}
   {#if actionError}<div class="ks-note error" style="margin-bottom:14px">{actionError}</div>{/if}
   {#if trustNote}<div class="ks-note good" style="margin-bottom:14px">{trustNote}</div>{/if}
+  {#if data.status.auto_trusted?.length}
+    <div class="ks-note good" style="margin-bottom:14px">{T("auto_trusted_note", { ip: data.status.auto_trusted.join(", ") })}</div>
+  {/if}
   {#if suspect}
     <div class="ks-note warn proxy" style="margin-bottom:14px">
       <div><strong>{T("proxy_title", { ip: suspect.ip, share: Math.round(suspect.share * 100) })}</strong> {T("proxy_text")}</div>
