@@ -5,6 +5,7 @@
   import Settings from "./Settings.svelte";
   import Advanced from "./Advanced.svelte";
   import Setup from "./Setup.svelte";
+  import Logs from "./Logs.svelte";
   import { T } from "./lib/i18n.js";
   import mascot from "./assets/mascot.svg";
 
@@ -13,6 +14,7 @@
 
   const TABS = [
     { id: "live", label: T("tab_live") },
+    { id: "logs", label: T("tab_logs") },
     { id: "settings", label: T("tab_settings") },
     { id: "advanced", label: T("tab_advanced") },
     { id: "setup", label: T("tab_setup") },
@@ -125,6 +127,8 @@
 <div role="tabpanel" aria-labelledby="ks-tab-{tab}">
   {#if tab === "live"}
     <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} />
+  {:else if tab === "logs"}
+    <Logs />
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}

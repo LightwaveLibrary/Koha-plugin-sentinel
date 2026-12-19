@@ -171,11 +171,14 @@
   .checks li.ok::before { content: "\2713"; color: var(--ks-accent); }
   .checks li.unknown { color: var(--ks-muted); }
   .checks li.unknown::before { content: "?"; }
-  .cmd { position: relative; width: 100%; }
-  .cmd .ks-btn { position: absolute; top: 8px; right: 8px; }
+  /* Long command lines wrap instead of widening the page, and the Copy
+     button stays pinned to the box's top right corner, never off-screen. */
+  .cmd { position: relative; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .cmd .ks-btn { position: absolute; top: 8px; right: 8px; z-index: 1; }
   .cmd pre {
-    margin: 0; padding: 14px 16px; max-height: 300px; overflow: auto; background: #17211f; color: #e6efec; border: 0;
-    border-radius: 8px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; tab-size: 2;
+    margin: 0; padding: 14px 96px 14px 16px; max-height: 300px; overflow: auto; background: #17211f; color: #e6efec; border: 0;
+    border-radius: 8px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 2;
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; max-width: 100%; box-sizing: border-box;
   }
   .cmd pre:focus-visible { outline: 2px solid var(--ks-accent); outline-offset: 2px; }
 </style>

@@ -122,9 +122,27 @@
   </Field>
   <Field label={T("f_relays")} help={T("f_relays_help")} hint={T("one_per_line")}>
     <Lines bind:value={draft.client_ip.trusted_proxies} placeholder="10.0.0.5" label={T("f_relays")} />
+    <div class="switchrow" style="margin-top:8px">
+      <label class="ks-switch">
+        <input type="checkbox" checked={draft.client_ip.auto_trust_relay !== false} onchange={(e) => (draft.client_ip.auto_trust_relay = e.currentTarget.checked)} />
+        <span class="track"></span>
+        <span>{T("auto_relay")}</span>
+      </label>
+      <Help text={T("auto_relay_help")} />
+    </div>
   </Field>
   <Field label={T("f_deny")} help={T("f_deny_help")} hint={T("one_per_line")}>
     <Lines bind:value={draft.policy.deny_cidrs} placeholder="203.0.113.0/24" label={T("deny_label")} />
+  </Field>
+</div>
+
+<div class="ks-card">
+  <div class="ks-card-head"><h2>{T("hist_title")}</h2></div>
+  <Field label={T("f_hist_days")} help={T("f_hist_days_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="30" value={draft.events?.history_days ?? 5} oninput={(e) => { draft.events ??= {}; draft.events.history_days = Number(e.currentTarget.value); }} /><span>{T("unit_days")}</span></div>
+  </Field>
+  <Field label={T("f_hist_mb")} help={T("f_hist_mb_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="5" max="5000" value={draft.events?.history_mb ?? 100} oninput={(e) => { draft.events ??= {}; draft.events.history_mb = Number(e.currentTarget.value); }} /><span>{T("unit_mb")}</span></div>
   </Field>
 </div>
 

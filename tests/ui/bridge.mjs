@@ -83,6 +83,7 @@ http.createServer(async (req, res) => {
     const r = await admin("GET", `/api/v1/dashboard?since=${Number(url.searchParams.get("since")) || 0}&window=300&limit=300&top=15`);
     return send(200, r.ok ? { running: 1, ...r.json } : { running: 0 });
   }
+  if (p === "/logs") return relay(await admin("GET", "/api/v1/logs?" + url.searchParams.toString()));
   if (p === "/bans" && req.method === "POST") return relay(await admin("POST", "/api/v1/bans", json));
   if (p === "/bans" && req.method === "DELETE") return relay(await admin("DELETE", "/api/v1/bans?target=" + encodeURIComponent(url.searchParams.get("target"))));
   if (p === "/attack") return relay(await admin("POST", "/api/v1/attack", json));

@@ -1,0 +1,237 @@
+<script>
+  // Search the stored event history: time range, address or network,
+  // outcome, rule, country, page and free text, with top lists to drill into.
+  import { get, post } from "./lib/api.js";
+  import { T } from "./lib/i18n.js";
+  import { num, ACTIONS } from "./lib/format.js";
+  import Help from "./lib/Help.svelte";
+
+  const RANGES = [
+    { id: "1h", secs: 3600, label: T("range_1h") },
+    { id: "6h", secs: 6 * 3600, label: T("range_6h") },
+    { id: "24h", secs: 86400, label: T("range_24h") },
+    { id: "all", secs: 30 * 86400, label: T("range_all") },
+  ];
+  const OUTCOMES = [
+    { id: "", label: T("out_all") },
+    { id: "challenge,deny,throttle,failed", label: T("out_stopped") },
+    { id: "challenge", label: T("act_challenge") },
+    { id: "deny", label: T("act_deny") },
+    { id: "throttle", label: T("act_throttle") },
+    { id: "failed", label: T("act_failed") },
+    { id: "solved", label: T("act_solved") },
+    { id: "allow,pass", label: T("out_allowed") },
+    { id: "monitor", label: T("out_monitor") },
+  ];
+  const PAGES = ["home", "search", "record", "api", "account", "other"];
+  const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
+
+  let range = $state("24h");
+  let f = $state({ ip: "", action: "", rule: "", country: "", page: "", text: "" });
+  let data = $state(null);
+  let events = $state([]);
+  let error = $state("");
+  let busy = $state(false);
+  let more = $state(false);
+  let note = $state("");
+
+  function params(before) {
+    const now = Math.floor(Date.now() / 1000);
+    const secs = RANGES.find((r) => r.id === range).secs;
+    const q = new URLSearchParams({ from: String(now - secs), to: String(now), limit: "200" });
+    for (const [k, v] of Object.entries(f)) if (v.trim()) q.set(k, v.trim());
+    if (before) q.set("before", String(before));
+    return q.toString();
+  }
+
+  async function search(before) {
+    busy = true; error = ""; note = "";
+    try {
+      const r = await get("/logs?" + params(before));
+      if (before) events = [...events, ...r.result.events];
+      else { data = r; events = r.result.events; }
+      more = r.result.events.length === 200;
+    } catch (e) { error = e.message; } finally { busy = false; }
+  }
+  const older = () => search(events[events.length - 1]?.ts);
+  function pick(key, value) { f[key] = f[key] === value ? "" : value; search(); }
+  function clear() { f = { ip: "", action: "", rule: "", country: "", page: "", text: "" }; search(); }
+  async function block(ip) {
+    try { await post("/bans", { target: ip, ttl_secs: 86400, reason: T("ban_reason") }); note = T("blocked_note", { ip }); }
+    catch (e) { error = e.message; }
+  }
+
+  function csv() {
+    const cols = ["time", "address", "country", "outcome", "watch_only", "rule", "method", "path", "query", "status", "browser", "forwarded"];
+    const cell = (v) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // keep spreadsheets from running it
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    const rows = events.map((e) => [new Date(e.ts).toISOString(), e.ip, e.country, e.action, e.monitor ? "yes" : "", e.rule, e.method, e.path, e.query, e.status, e.user_agent, e.forwarded].map(cell).join(","));
+    const blob = new Blob([cols.join(",") + "\n" + rows.join("\n") + "\n"], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "sentinel-log-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  const when = (ms) => new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const peak = $derived(Math.max(1, ...(data?.result.timeline ?? []).map((b) => b[0] + b[1])));
+  const mb = (b) => (b / 1048576).toLocaleString(undefined, { maximumFractionDigits: 1 });
+
+  search();
+</script>
+
+<div class="ks-card">
+  <div class="ks-card-head"><h2>{T("logs_title")} <Help text={T("logs_help")} /></h2>
+    {#if data}<span class="ks-sub">{T("logs_usage", { days: num(data.usage.days), max: num(data.history_days ?? 5), size: mb(data.usage.bytes) })}</span>{/if}
+  </div>
+  <form class="filters" onsubmit={(e) => { e.preventDefault(); search(); }}>
+    <label><span>{T("f_range")}</span>
+      <select class="ks-select" bind:value={range} onchange={() => search()}>
+        {#each RANGES as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+      </select>
+    </label>
+    <label><span>{T("f_outcome")}</span>
+      <select class="ks-select" bind:value={f.action} onchange={() => search()}>
+        {#each OUTCOMES as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
+      </select>
+    </label>
+    <label><span>{T("f_address")}</span><input class="ks-input" bind:value={f.ip} placeholder="198.51.100.0/24" /></label>
+    <label><span>{T("f_text")}</span><input class="ks-input" bind:value={f.text} placeholder={T("f_text_ph")} /></label>
+    <label><span>{T("f_country")}</span><input class="ks-input cc-in" bind:value={f.country} maxlength="2" placeholder="US" /></label>
+    <label><span>{T("f_page")}</span>
+      <select class="ks-select" bind:value={f.page} onchange={() => search()}>
+        <option value="">{T("out_all")}</option>
+        {#each PAGES as p (p)}<option value={p}>{pageLabel(p)}</option>{/each}
+      </select>
+    </label>
+    <div class="buttons">
+      <button type="submit" class="ks-btn primary" disabled={busy}>{busy ? T("searching") : T("search")}</button>
+      <button type="button" class="ks-btn" onclick={clear}>{T("clear")}</button>
+    </div>
+  </form>
+  {#if f.rule}<p class="chip-line">{T("f_rule")}: <button type="button" class="ks-btn small" onclick={() => pick("rule", f.rule)}>{f.rule} ✕</button></p>{/if}
+</div>
+
+{#if error}<div class="ks-note error" style="margin:14px 0">{error}</div>{/if}
+{#if note}<div class="ks-note good" style="margin:14px 0">{note}</div>{/if}
+
+{#if data}
+  {@const r = data.result}
+  <div class="ks-card" style="margin-top:16px">
+    <div class="ks-card-head">
+      <h2>{T("logs_found", { count: num(r.total) })}</h2>
+      <span class="legend"><i class="stop"></i>{T("filter_stopped")} <i class="ok"></i>{T("out_allowed")}</span>
+    </div>
+    <div class="timeline" role="img" aria-label={T("logs_timeline")} title={T("logs_since", { time: when(r.timeline_from_ms) })}>
+      {#each r.timeline as b, i (i)}
+        <div class="col" title={T("logs_bucket", { stopped: num(b[1]), allowed: num(b[0]) })}>
+          <span class="ok" style="height:{(b[0] / peak) * 100}%"></span><span class="stop" style="height:{(b[1] / peak) * 100}%"></span>
+        </div>
+      {/each}
+    </div>
+    {#if r.total}
+      <div class="facets">
+        <div>
+          <h3>{T("top_addresses")}</h3>
+          <table class="ks-table"><tbody>
+            {#each r.top_ips as x (x.key)}
+              <tr>
+                <td><button type="button" class="ks-btn link ks-mono" onclick={() => pick("ip", x.key)}>{x.key}</button>{#if x.country}<span class="cc">{x.country}</span>{/if}</td>
+                <td class="r">{num(x.count)}</td>
+                <td class="r"><button type="button" class="ks-btn small danger" onclick={() => block(x.key)} title={T("block24_title")}>{T("block24")}</button></td>
+              </tr>
+            {/each}
+          </tbody></table>
+        </div>
+        <div>
+          <h3>{T("f_rule")}</h3>
+          <table class="ks-table"><tbody>
+            {#each r.top_rules as x (x.key)}<tr><td><button type="button" class="ks-btn link" onclick={() => pick("rule", x.key)}>{x.key}</button></td><td class="r">{num(x.count)}</td></tr>{/each}
+          </tbody></table>
+          {#if r.top_countries.length}
+            <h3>{T("top_countries")}</h3>
+            <div class="pills">
+              {#each r.top_countries as x (x.key)}<button type="button" class="pill" class:on={f.country === x.key} onclick={() => pick("country", x.key)}>{x.key} <b>{num(x.count)}</b></button>{/each}
+            </div>
+          {/if}
+          <h3>{T("f_page")}</h3>
+          <div class="pills">
+            {#each r.pages as x (x.key)}<button type="button" class="pill" class:on={f.page === x.key} onclick={() => pick("page", x.key)}>{pageLabel(x.key)} <b>{num(x.count)}</b></button>{/each}
+          </div>
+        </div>
+        <div>
+          <h3>{T("top_browsers")}</h3>
+          <table class="ks-table"><tbody>
+            {#each r.top_agents as x (x.key)}<tr><td class="ks-clip"><button type="button" class="ks-btn link ua-link" title={x.key} onclick={() => { f.text = x.key; search(); }}>{x.key || T("none_sent")}</button></td><td class="r">{num(x.count)}</td></tr>{/each}
+          </tbody></table>
+        </div>
+      </div>
+    {/if}
+  </div>
+
+  <div class="ks-card" style="margin-top:16px">
+    <div class="ks-card-head">
+      <h2>{T("logs_events")}</h2>
+      <button type="button" class="ks-btn small" disabled={!events.length} onclick={csv}>{T("export_csv")}</button>
+    </div>
+    {#if !events.length}
+      <div class="ks-empty">{T("logs_empty")}</div>
+    {:else}
+      <div class="results">
+        <table class="ks-table">
+          <thead><tr><th>{T("col_time")}</th><th>{T("col_address")}</th><th>{T("col_outcome")}</th><th>{T("col_why")}</th><th>{T("col_request")}</th><th>{T("col_browser")}</th></tr></thead>
+          <tbody>
+            {#each events as e, i (e.ts + ":" + e.seq + ":" + i)}
+              {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
+              <tr>
+                <td class="ks-mono nowrap">{when(e.ts)}</td>
+                <td class="nowrap" title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><button type="button" class="ks-btn link ks-mono" onclick={() => pick("ip", e.ip)}>{e.ip}</button>{#if e.country}<span class="cc">{e.country}</span>{/if}</td>
+                <td class="nowrap"><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
+                <td>{e.rule}</td>
+                <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
+                <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      {#if more}<div class="more"><button type="button" class="ks-btn" disabled={busy} onclick={older}>{T("load_older")}</button></div>{/if}
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; align-items: end; }
+  .filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ks-muted); min-width: 0; }
+  .filters .ks-input, .filters .ks-select { width: 100%; }
+  .buttons { display: flex; gap: 8px; }
+  .chip-line { margin-top: 10px; font-size: 13px; }
+  .legend { font-size: 12px; color: var(--ks-muted); display: flex; gap: 6px; align-items: center; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 8px; }
+  .legend i.stop, .timeline .stop { background: #d0743c; }
+  .legend i.ok, .timeline .ok { background: #3f7fd8; }
+  .timeline { display: flex; align-items: flex-end; gap: 2px; height: 70px; margin: 6px 0 14px; }
+  .timeline .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; min-width: 0; }
+  .timeline .col span { display: block; width: 100%; }
+  .timeline .col span.stop { border-radius: 2px 2px 0 0; }
+  .facets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 1000px) { .facets { grid-template-columns: minmax(0, 1fr); } }
+  .facets h3 { font-size: 13px; margin: 0 0 6px; color: var(--ks-muted); font-weight: 600; }
+  .facets h3:not(:first-child) { margin-top: 14px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { border: 1px solid var(--ks-line-strong); background: var(--ks-surface); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ks-ink); }
+  .pill b { font-weight: 600; color: var(--ks-muted); margin-left: 4px; }
+  .pill.on { border-color: var(--ks-accent); background: #eaf6f1; }
+  .ua-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: left; }
+  .results { max-height: 560px; overflow: auto; border: 1px solid var(--ks-line); border-radius: 8px; }
+  .results :global(thead th) { position: sticky; top: 0; background: var(--ks-surface) !important; z-index: 1; }
+  .nowrap { white-space: nowrap; }
+  .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }
+  .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
+  .cc-in { text-transform: uppercase; }
+  .more { display: flex; justify-content: center; padding-top: 12px; }
+</style>
