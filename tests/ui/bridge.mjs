@@ -4,7 +4,7 @@
 //
 //   node tests/ui/bridge.mjs <state dir> <port>
 import http from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,6 +98,11 @@ http.createServer(async (req, res) => {
   if (p === "/setup") return send(200, { status: await status(), plugin_version: "0.1.0", setup_commands: `sudo bash <<'KOHA_SENTINEL_SETUP'\nset -euo pipefail\nINSTANCE='${settings.instance}'\n# (the real plugin prints the full commands here)\nKOHA_SENTINEL_SETUP\n`, emergency_commands: "# Level 1\nsudo -u x-koha .../koha-sentinel emergency-off --config ...\n", removal_commands: "sudo bash <<'KOHA_SENTINEL_REMOVE'\n# ...\nKOHA_SENTINEL_REMOVE\n" });
   if (p === "/setup/deploy") { fake.installed = true; return send(200, { ok: 1, version: "0.1.0", restarted: 0 }); }
   if (p === "/setup/restart") return relay(await admin("POST", "/api/v1/restart", {}));
+  if (p === "/country-db" && req.method === "POST") {
+    mkdirSync(path.join(stateDir, "geo"), { recursive: true });
+    execFileSync("python3", [path.join(root, "tests/e2e/mkgeo.py"), path.join(stateDir, "geo", "incoming.csv.gz")]);
+    return send(200, { ok: 1, month: "2026-12", bytes: 1 });
+  }
   if (p === "/dev/fake") { Object.assign(fake, json); return send(200, fake); }
   send(404, { error: "not found" });
 }).listen(Number(port), "127.0.0.1", () => console.log("bridge on http://127.0.0.1:" + port));

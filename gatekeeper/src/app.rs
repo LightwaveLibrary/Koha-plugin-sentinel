@@ -289,6 +289,10 @@ pub struct App {
     pub bans: Bans,
     pub adaptive: Adaptive,
     pub relays: Relays,
+    pub geo: crate::geo::Geo,
+    /// Requests that arrived through a Cloudflare edge, and the last time one did.
+    pub cloudflare_seen: AtomicU64,
+    pub cloudflare_last: AtomicU64,
     pub admin_token: String,
     pub started: Instant,
     pub started_unix: u64,
@@ -323,6 +327,9 @@ impl App {
                 a
             },
             relays: Relays::load(dir.join("auto-trusted.json")),
+            geo: crate::geo::Geo::new(dir.join("geo")),
+            cloudflare_seen: AtomicU64::new(0),
+            cloudflare_last: AtomicU64::new(0),
             admin_token,
             started: Instant::now(),
             started_unix: now_secs(),
@@ -444,12 +451,24 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     if crate::clientip::is_internal(&client.ip) && !auto.contains(&client.ip) {
         app.relays.note(client.ip, crate::clientip::forwards_public(req.headers()));
     }
+    // Country: Cloudflare's header when the request came through Cloudflare,
+    // otherwise the local database when it is switched on.
+    let country = if client.via_cloudflare {
+        app.cloudflare_seen.fetch_add(1, Relaxed);
+        app.cloudflare_last.store(now_secs(), Relaxed);
+        req.headers()
+            .get("cf-ipcountry")
+            .and_then(|v| v.to_str().ok())
+            .map(|s| util::truncate(s, 2).to_ascii_uppercase())
+            .filter(|s| s.len() == 2 && s != "XX" && s != "T1")
+    } else if rt.cfg.client_ip.country_db {
+        app.geo.lookup(&client.ip)
+    } else {
+        None
+    };
     let ctx = Ctx {
         ip: client.ip,
-        country: client
-            .via_cloudflare
-            .then(|| req.headers().get("cf-ipcountry").and_then(|v| v.to_str().ok()).map(|s| util::truncate(s, 2).to_string()))
-            .flatten(),
+        country,
         method: req.method().clone(),
         path: path.to_string(),
         query: req.uri().query().unwrap_or("").to_string(),

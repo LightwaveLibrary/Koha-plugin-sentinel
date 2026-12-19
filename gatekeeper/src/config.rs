@@ -92,6 +92,10 @@ pub struct ClientIpConfig {
     /// and passes their real addresses on in X-Forwarded-For.
     #[serde(default = "d_true")]
     pub auto_trust_relay: bool,
+    /// Look up the country of visitors who do not come through Cloudflare in
+    /// a local copy of DB-IP's free country database (downloaded by the plugin).
+    #[serde(default)]
+    pub country_db: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

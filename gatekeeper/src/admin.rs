@@ -60,6 +60,15 @@ fn status_json(app: &App) -> Value {
         "under_attack": app.adaptive.active(now, rt.cfg.adaptive.enabled),
         "under_attack_forced": forced > now,
         "countries_seen": app.events.countries_seen(),
+        "country_traffic": app.events.country_traffic(80).into_iter().map(|(cc, requests, addresses)| json!({ "cc": cc, "requests": requests, "addresses": addresses })).collect::<Vec<_>>(),
+        "country": {
+            "cloudflare_seen": app.cloudflare_seen.load(Relaxed),
+            "cloudflare_last": app.cloudflare_last.load(Relaxed),
+            "db_enabled": rt.cfg.client_ip.country_db,
+            "db_ranges": app.geo.loaded(),
+            "db_built": app.geo.built.load(Relaxed),
+            "db_error": app.geo.last_error.lock().unwrap().clone(),
+        },
         "auto_trusted": app.relays.auto.load().iter().map(|ip| ip.to_string()).collect::<Vec<_>>(),
         "under_attack_until": if forced > now { forced } else { app.adaptive.until.load(Relaxed) },
         "hot_rps": app.adaptive.last_rps.load(Relaxed),
@@ -319,7 +328,14 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
             let Ok(v) = serde_json::from_slice::<Value>(&body) else { return bad("body must be JSON") };
             let Some(target) = v.get("target").and_then(Value::as_str) else { return bad("missing \"target\" (IP or CIDR)") };
-            let net = match parse_ban_target(target) { Ok(n) => n, Err(e) => return bad(e) };
+            let mut net = match parse_ban_target(target) { Ok(n) => n, Err(e) => return bad(e) };
+            // A single IPv6 address is easy to step away from inside its /64,
+            // so blocking one blocks the /64 it belongs to.
+            if let ipnet::IpNet::V6(n) = net
+                && n.prefix_len() == 128
+            {
+                net = ipnet::IpNet::V6(ipnet::Ipv6Net::new(n.addr(), 64).unwrap().trunc());
+            }
             if net.prefix_len() < 8 {
                 return bad("refusing to ban a network larger than /8");
             }

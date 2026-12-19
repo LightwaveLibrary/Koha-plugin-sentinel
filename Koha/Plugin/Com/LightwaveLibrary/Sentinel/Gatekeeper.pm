@@ -247,6 +247,66 @@ sub apply_config {
 
 sub has_config { -f $_[0]->config_path ? 1 : 0 }
 
+# --------------------------------------------------------- country data --
+
+# DB-IP's free "IP to Country Lite" database (CC BY 4.0, refreshed monthly).
+# The file is fetched here, as the instance user, into the gatekeeper's own
+# folder; the gatekeeper turns it into a compact table within half a minute
+# and deletes the download, so it takes a few MB of disk at rest.
+our $COUNTRY_DB_URL = 'https://download.db-ip.com/free/dbip-country-lite-%s.csv.gz';
+
+sub country_db_dir { "$_[0]{state_dir}/geo" }
+
+sub country_db_age_days {
+    my ($self) = @_;
+    my $bin = $self->country_db_dir . '/country.bin';
+    return -f $bin ? -M $bin : undef;
+}
+
+# Returns { ok => 1, month, bytes } once the file is in place, or
+# { ok => 1, fresh => 1 } when the table is under 25 days old and force is
+# not set. Dies with a reason the page can show.
+sub update_country_db {
+    my ( $self, %args ) = @_;
+    my $age = $self->country_db_age_days;
+    return { ok => 1, fresh => 1 } if !$args{force} && defined $age && $age < 25;
+
+    my $dir = $self->country_db_dir;
+    make_path( $dir, { mode => 0750 } );
+    require HTTP::Tiny;
+    my $http = HTTP::Tiny->new( timeout => 60, agent => 'koha-sentinel-country-db' );
+    my $url_fmt = $args{url} // $COUNTRY_DB_URL;
+
+    # This month's file appears a day or two into the month: fall back to the last one.
+    my @t = gmtime( $args{now} // time );
+    my ( $y, $m ) = ( $t[5] + 1900, $t[4] + 1 );
+    my @months = ( sprintf( '%04d-%02d', $y, $m ), $m == 1 ? sprintf( '%04d-12', $y - 1 ) : sprintf( '%04d-%02d', $y, $m - 1 ) );
+
+    my $part = "$dir/.incoming.part.$$";
+    my @tried;
+    for my $month (@months) {
+        my $url = sprintf( $url_fmt, $month );
+        open( my $fh, '>:raw', $part ) or die "Could not write in $dir: $!\n";
+        my $res = $http->get( $url, { data_callback => sub { print {$fh} $_[0] } } );
+        close $fh;
+        my $bytes = -s $part // 0;
+        if ( $res->{success} ) {
+            open( my $in, '<:raw', $part ) or die "Could not read back the download: $!\n";
+            read( $in, my $magic, 2 );
+            close $in;
+            if ( $magic eq "\x1f\x8b" && $bytes > 100_000 ) {
+                rename( $part, "$dir/incoming.csv.gz" ) or die "Could not place the download in $dir: $!\n";
+                return { ok => 1, month => $month, bytes => $bytes };
+            }
+            push @tried, "$month: not a country database";
+        } else {
+            push @tried, "$month: " . ( $res->{status} == 599 ? ( $res->{content} =~ s/\s+\z//r ) : "HTTP $res->{status}" );
+        }
+        unlink $part;
+    }
+    die "Could not download the country database (" . join( '; ', @tried ) . "). The server needs to reach download.db-ip.com over HTTPS.\n";
+}
+
 # ----------------------------------------------------------- admin socket --
 
 sub is_running {
