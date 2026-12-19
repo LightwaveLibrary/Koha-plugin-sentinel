@@ -308,6 +308,7 @@ impl App {
         let events = Events::new(rt.cfg.events.capacity, rt.cfg.events.allow_sample);
         events.configure(rt.cfg.events.allow_sample, rt.cfg.events.log_file.as_deref());
         let dir = config_path.parent().map(PathBuf::from).unwrap_or_default();
+        let _ = events.history.set(crate::history::History::new(dir.join("history"), rt.cfg.events.history_days, rt.cfg.events.history_mb));
         Ok(Arc::new(App {
             dns: DnsVerifier::new(rt.cfg.policy.dns_cache_secs),
             bans: Bans::load(dir.join("bans.json")),
@@ -340,6 +341,10 @@ impl App {
             tracing::warn!("listen addresses changed; they take effect after a restart");
         }
         self.events.configure(rt.cfg.events.allow_sample, rt.cfg.events.log_file.as_deref());
+        if let Some(h) = self.events.history.get() {
+            h.configure(rt.cfg.events.history_days, rt.cfg.events.history_mb);
+            h.prune(now_ms());
+        }
         self.rt.store(Arc::new(rt));
         tracing::info!("configuration reloaded");
         Ok(())
@@ -352,6 +357,11 @@ impl App {
         self.events.prune(s);
         self.dns.prune(s);
         self.bans.prune(s);
+        if let Some(h) = self.events.history.get() {
+            for name in h.prune(ms) {
+                tracing::info!("removed old event history {name}");
+            }
+        }
     }
 
     pub fn check_relays(&self) {

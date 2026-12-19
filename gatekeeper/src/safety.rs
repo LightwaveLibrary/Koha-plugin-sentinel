@@ -88,6 +88,12 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
     if cfg.adaptive.enabled && cfg.adaptive.hot_rps_threshold < 5 {
         return Err("The under-attack spike level must be at least 5 requests per second, or normal use would count as an attack.".into());
     }
+    if !(1..=30).contains(&cfg.events.history_days) {
+        return Err("Keep between 1 and 30 days of log history.".into());
+    }
+    if !(5..=5000).contains(&cfg.events.history_mb) {
+        return Err("The log history size limit must be between 5 and 5000 MB.".into());
+    }
     if cfg.server.upstream_timeout_secs < 5 {
         return Err("Koha needs at least 5 seconds to answer; a shorter timeout would break slow searches.".into());
     }

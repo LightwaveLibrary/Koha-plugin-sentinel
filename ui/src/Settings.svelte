@@ -137,6 +137,16 @@
 </div>
 
 <div class="ks-card">
+  <div class="ks-card-head"><h2>{T("hist_title")}</h2></div>
+  <Field label={T("f_hist_days")} help={T("f_hist_days_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="30" value={draft.events?.history_days ?? 5} oninput={(e) => { draft.events ??= {}; draft.events.history_days = Number(e.currentTarget.value); }} /><span>{T("unit_days")}</span></div>
+  </Field>
+  <Field label={T("f_hist_mb")} help={T("f_hist_mb_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="5" max="5000" value={draft.events?.history_mb ?? 100} oninput={(e) => { draft.events ??= {}; draft.events.history_mb = Number(e.currentTarget.value); }} /><span>{T("unit_mb")}</span></div>
+  </Field>
+</div>
+
+<div class="ks-card">
   <div class="ks-card-head"><h2>{T("attack_title")}</h2></div>
   <div class="switchrow">
     <label class="ks-switch">

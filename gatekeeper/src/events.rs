@@ -75,6 +75,8 @@ pub struct Events {
     allow_sample: AtomicU32,
     sample_counter: AtomicU32,
     log: Mutex<Option<std::fs::File>>,
+    /// Searchable history on disk, set once the state folder is known.
+    pub history: std::sync::OnceLock<crate::history::History>,
 }
 
 #[derive(Serialize)]
@@ -132,6 +134,7 @@ impl Events {
             allow_sample: AtomicU32::new(allow_sample.max(1)),
             sample_counter: AtomicU32::new(0),
             log: Mutex::new(None),
+            history: std::sync::OnceLock::new(),
         }
     }
 
@@ -210,6 +213,9 @@ impl Events {
                     let _ = writeln!(f, "{line}");
                 }
             }
+        }
+        if let Some(h) = self.history.get() {
+            h.append(&ev);
         }
         {
             let mut ring = self.ring.lock().unwrap();

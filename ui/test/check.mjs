@@ -64,10 +64,19 @@ await shot("advanced");
 await clickButton("Discard changes"); await wait(300);
 check("discard restores the saved settings", (await text(".savebar .msg")) === "All changes are saved.");
 
+console.log("Logs");
+await tab("Logs"); await wait(1500);
+check("logs tab finds stored requests", /\d+ matching requests/.test(await text("#koha-sentinel")), (await text("#koha-sentinel")).slice(0, 200));
+const firstAddr = await page.$eval(".facets .ks-btn.link", (b) => b.textContent.trim());
+await page.$eval(".facets .ks-btn.link", (b) => b.click()); await wait(1200);
+check("clicking a top address filters to it", await page.$$eval(".results tbody tr td:nth-child(2) .ks-mono", (c, ip) => c.length > 0 && c.every((x) => x.textContent.trim() === ip), firstAddr));
+await shot("logs");
+
 console.log("Setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));
 await tab("Setup & updates"); await clickButton("Check again"); await wait(800);
 check("unfinished setup shows the commands to paste", (await text(".steps .cmd pre")).includes("KOHA_SENTINEL_SETUP"));
+check("the command box fits the page and its Copy button is in view", await page.evaluate(() => { const c = document.querySelector(".steps .cmd"), b = c.querySelector(".ks-btn"), r = b.getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && r.right <= innerWidth && c.querySelector("pre").scrollWidth <= c.querySelector("pre").clientWidth + 1; }));
 check("it names the detected instance, confirmed by koha-list", (await text(".steps .target")).includes("lightwave") && (await text(".steps .target")).includes("koha-list"));
 check("the emergency switch is always shown", (await text(".emergency pre")).includes("emergency-off"));
 check("status pill explains", (await text(".top .ks-badge")).startsWith("Running, not yet"));
@@ -83,7 +92,7 @@ for (const [lang, live, settings] of [["es-ES", "En directo", "Ajustes"], ["fr-F
     if (view === "advanced") await page.evaluate(() => document.querySelector(".rule .name")?.click());
     const body = await page.$eval("#koha-sentinel", (e) => e.innerText);
     const leaks = (body.match(KEYLIKE) || []).filter((w) => !/^(koha|opac|cgi|ks|search|rate|catalog|deep|ai|no|under|verified|facet|scripted|api|overall)/.test(w));
-    if (view === "live") check(`${lang}: tabs translated`, (await page.$$eval('[role="tab"]', (t) => t.map((x) => x.textContent.trim()))).slice(0, 2).join("|") === `${live}|${settings}`);
+    if (view === "live") check(`${lang}: tabs translated`, ((t) => t.includes(live) && t.includes(settings))(await page.$$eval('[role="tab"]', (t) => t.map((x) => x.textContent.trim()))));
     check(`${lang} ${view}: no untranslated keys showing`, leaks.length === 0, leaks.slice(0, 5).join(", "));
   }
   if (lang === "es-ES") await shot("settings-es");

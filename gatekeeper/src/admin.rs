@@ -232,6 +232,40 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             json_resp(StatusCode::OK, json!({ "last_seq": app.events.last_seq(), "events": events }))
         }
         (&Method::GET, "/api/v1/events/stream") => sse(&app),
+        (&Method::GET, "/api/v1/logs") => {
+            let Some(h) = app.events.history.get() else { return bad("log history is not available") };
+            let now = crate::util::now_ms();
+            let secs = |name: &str| query_param(&query, name).and_then(|v| v.parse::<u64>().ok());
+            let opt = |name: &str| query_param(&query, name).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+            let net = match opt("ip") {
+                Some(v) => match crate::clientip::parse_net(&v) {
+                    Ok(n) => Some(n),
+                    Err(_) => return bad("That is not an IP address or network."),
+                },
+                None => None,
+            };
+            let q = crate::history::Query {
+                from_ms: secs("from").map(|s| s * 1000).unwrap_or(now.saturating_sub(24 * 3_600_000)),
+                to_ms: secs("to").map(|s| s * 1000 + 999).unwrap_or(now),
+                before_ms: secs("before"),
+                net,
+                actions: opt("action").map(|v| v.split(',').map(str::to_string).collect()).unwrap_or_default(),
+                rule: opt("rule"),
+                country: opt("country"),
+                page: opt("page"),
+                text: opt("text").map(|t| t.to_ascii_lowercase()),
+                limit: num("limit", 200).clamp(1, 1000),
+            };
+            let h_dir_ok = h.dir().is_dir();
+            let result = tokio::task::block_in_place(|| h.search(&q));
+            let (bytes, files, oldest) = h.usage();
+            json_resp(StatusCode::OK, json!({
+                "from": q.from_ms / 1000, "to": q.to_ms / 1000, "available": h_dir_ok,
+                "usage": { "bytes": bytes, "days": files, "oldest_day": oldest },
+                "history_days": app.rt.load().cfg.events.history_days,
+                "result": result,
+            }))
+        }
         // Everything the dashboard needs in one round trip.
         (&Method::GET, "/api/v1/dashboard") => {
             let since = num("since", 0) as u64;

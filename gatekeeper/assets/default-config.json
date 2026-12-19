@@ -35,7 +35,9 @@
   },
   "events": {
     "capacity": 5000,
-    "allow_sample": 20
+    "allow_sample": 20,
+    "history_days": 5,
+    "history_mb": 100
   },
   "rate_limits": [
     {

@@ -50,6 +50,28 @@ sub dashboard {
     } );
 }
 
+# Searches the gatekeeper's stored event history (the Logs tab).
+sub search_logs {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my @q;
+        for my $name (qw( from to before limit )) {
+            my $v = $c->param($name);
+            push @q, "$name=$1" if defined $v && $v =~ /\A(\d{1,15})\z/;
+        }
+        for my $name (qw( ip action rule country page text )) {
+            my $v = $c->param($name);
+            next unless defined $v && length $v;
+            $v = substr( $v, 0, 200 );
+            utf8::encode($v) if utf8::is_utf8($v);
+            $v =~ s/([^A-Za-z0-9\-._~,:\/])/sprintf('%%%02X', ord $1)/ge;
+            push @q, "$name=$v";
+        }
+        return _relay( $c, $gk->admin( 'GET', '/api/v1/logs?' . join( '&', @q ), undef, 30 ) );
+    } );
+}
+
 sub add_ban {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {

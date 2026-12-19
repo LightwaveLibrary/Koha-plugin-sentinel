@@ -170,6 +170,12 @@ pub struct EventsConfig {
     /// Optional JSON-lines log of every non-allow decision.
     #[serde(default)]
     pub log_file: Option<PathBuf>,
+    /// Days of searchable history kept on disk (one file per day).
+    #[serde(default = "d_history_days")]
+    pub history_days: u32,
+    /// Largest total size of that history, in megabytes.
+    #[serde(default = "d_history_mb")]
+    pub history_mb: u64,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -320,6 +326,8 @@ fn d_attack_rps() -> u32 { 25 }
 fn d_attack_hold() -> u64 { 600 }
 fn d_event_capacity() -> usize { 5000 }
 fn d_allow_sample() -> u32 { 20 }
+fn d_history_days() -> u32 { 5 }
+fn d_history_mb() -> u64 { 100 }
 fn d_limit_key() -> LimitKey { LimitKey::Ip }
 fn d_on_exceed() -> OnExceed { OnExceed::Challenge }
 fn d_verified_mult() -> u32 { 3 }

@@ -10,6 +10,7 @@ mod config;
 mod dnsverify;
 mod i18n;
 mod events;
+mod history;
 mod policy;
 mod proxy;
 mod ratelimit;
