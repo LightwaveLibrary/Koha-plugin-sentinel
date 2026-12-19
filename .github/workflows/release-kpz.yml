@@ -5,7 +5,10 @@
 # a package of a different version.
 #
 # Run it by hand from the Actions tab (Run workflow) to:
-#   - attach a kpz to a release that already exists: type its tag, e.g. v0.1.9
+#   - make a release: type the new tag, e.g. v0.1.11. If there is no such
+#     release yet, it is created from the branch you run on (main), after
+#     the tests pass, with the kpz attached.
+#   - attach a kpz to a release that already exists: type its tag
 #   - just get a kpz as a downloadable build artifact: leave the tag empty
 name: Build kpz for release
 
@@ -15,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build and attach the kpz to (e.g. v0.1.9). Leave empty for a build artifact only."
+        description: "Release tag, e.g. v0.1.11. A missing release is created from this branch. Leave empty for a build artifact only."
         required: false
         default: ""
 
@@ -33,26 +36,29 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      # Check out the branch the run started from, then move to the tag if it
+      # exists. Checking out a tag that is not there yet would fail with a bare
+      # "git exited with code 1".
+      - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+          fetch-depth: 0
 
-      - name: Check the release exists
+      - name: Find the tag
         if: env.TAG != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || {
-            echo "::error::There is no release with the tag $TAG. Create the release first, or check the spelling."
-            exit 1
-          }
+          if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            git checkout -q "$TAG"
+            echo "Building the existing tag $TAG."
+          else
+            echo "::notice::There is no tag $TAG yet. Building $(git rev-parse --short HEAD) from ${GITHUB_REF_NAME}; the release $TAG will be created from it."
+          fi
 
       - name: Check the tag matches the plugin version
         if: env.TAG != ''
         run: |
           version="$(sed -n "s/^our \$VERSION *= *'\([^']*\)';/\1/p" Koha/Plugin/Com/LightwaveLibrary/Sentinel.pm)"
           if [ "${TAG#v}" != "$version" ]; then
-            echo "::error::Release tag $TAG does not match plugin version $version. Tag the release v$version."
+            echo "::error::Tag $TAG does not match plugin version $version. Use the tag v$version."
             exit 1
           fi
 
@@ -62,14 +68,14 @@ jobs:
           rustup default stable
           rustup target add wasm32-unknown-unknown x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ui/package-lock.json
 
       - name: Cache cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -91,10 +97,15 @@ jobs:
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist/koha-plugin-sentinel-v*.kpz --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
+              --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" dist/koha-plugin-sentinel-v*.kpz --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Keep the kpz as a build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: koha-plugin-sentinel-kpz
           path: dist/koha-plugin-sentinel-v*.kpz
