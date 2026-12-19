@@ -40,6 +40,7 @@ export function until(unixSecs) {
 export const ACTIONS = {
   allow: { key: "act_allow", tone: "ok" },
   pass: { key: "act_pass", tone: "ok" },
+  notfound: { key: "act_notfound", tone: "idle" },
   solved: { key: "act_solved", tone: "ok" },
   challenge: { key: "act_challenge", tone: "check" },
   failed: { key: "act_failed", tone: "stop" },

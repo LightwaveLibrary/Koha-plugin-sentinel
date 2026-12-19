@@ -137,6 +137,17 @@
 </div>
 
 <div class="ks-card">
+  <div class="ks-card-head"><h2>{T("countries_title")}</h2><span class="ks-sub">{T("countries_sub")}</span></div>
+  <Field label={T("f_block_countries")} help={T("f_block_countries_help")} hint={T("cc_hint")}>
+    <Lines bind:value={draft.policy.block_countries} placeholder="FR" label={T("f_block_countries")} />
+  </Field>
+  <Field label={T("f_check_countries")} help={T("f_check_countries_help")} hint={T("cc_hint")}>
+    <Lines bind:value={draft.policy.check_countries} placeholder="FR" label={T("f_check_countries")} />
+  </Field>
+  <p class="ks-note">{T("countries_note")}</p>
+</div>
+
+<div class="ks-card">
   <div class="ks-card-head"><h2>{T("hist_title")}</h2></div>
   <Field label={T("f_hist_days")} help={T("f_hist_days_help")}>
     <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="30" value={draft.events?.history_days ?? 5} oninput={(e) => { draft.events ??= {}; draft.events.history_days = Number(e.currentTarget.value); }} /><span>{T("unit_days")}</span></div>

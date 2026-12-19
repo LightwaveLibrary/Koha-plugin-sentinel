@@ -478,6 +478,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
                 headers: req.headers(),
                 user_agent: &ctx.user_agent,
                 ip: ctx.ip,
+                country: ctx.country.as_deref(),
                 has_pass,
                 under_attack,
             };
@@ -488,21 +489,32 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         app.adaptive.tick_hot(now, rt.cfg.adaptive.hot_rps_threshold, rt.cfg.adaptive.hold_secs);
     }
 
-    let record = app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now);
-    app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
     let monitor = rt.cfg.server.mode == Mode::Monitor;
     let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
+
     if !blocked {
-        app.events.note_reached(&decision.rule, decision.verdict == Verdict::Pass, &ctx.path);
-    } else if monitor {
-        app.events.note_reached("monitor", false, &ctx.path);
+        // Let through: count it once Koha has answered, so a "not found"
+        // page is kept apart from the readers who reached the catalog.
+        let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
+        let record = if is_not_found(status, &ctx.path) {
+            app.events.count_not_found(ctx.ip, now).then_some("notfound")
+        } else {
+            app.events.note_reached(&decision.rule, decision.verdict == Verdict::Pass, &ctx.path);
+            app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now).then_some(decision.verdict.as_str())
+        };
+        app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
+        if let Some(action) = record {
+            app.events.push(ctx.event(action, &decision.rule, decision.weight, false, status));
+        }
+        return resp;
     }
 
-    if !blocked || monitor {
+    app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now);
+    app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
+    if monitor {
+        app.events.note_reached("monitor", false, &ctx.path);
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
-        if record {
-            app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, monitor && blocked, status));
-        }
+        app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, true, status));
         return resp;
     }
 
@@ -661,6 +673,12 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
 
 fn no_store(r: &mut Response<Body>) {
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+}
+
+/// Koha answered "not found", or the visitor landed on one of its error pages
+/// (Koha redirects a missing record to /cgi-bin/koha/errors/404.pl).
+fn is_not_found(status: Option<u16>, path: &str) -> bool {
+    status == Some(404) || path.starts_with("/cgi-bin/koha/errors/")
 }
 
 pub fn plain(status: StatusCode, msg: &'static str) -> Response<Body> {

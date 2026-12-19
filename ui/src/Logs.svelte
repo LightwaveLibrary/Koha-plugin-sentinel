@@ -6,6 +6,8 @@
   import { num, ACTIONS } from "./lib/format.js";
   import Help from "./lib/Help.svelte";
 
+  let { setCountry } = $props();
+
   const RANGES = [
     { id: "1h", secs: 3600, label: T("range_1h") },
     { id: "6h", secs: 6 * 3600, label: T("range_6h") },
@@ -21,6 +23,7 @@
     { id: "failed", label: T("act_failed") },
     { id: "solved", label: T("act_solved") },
     { id: "allow,pass", label: T("out_allowed") },
+    { id: "notfound", label: T("act_notfound") },
     { id: "monitor", label: T("out_monitor") },
   ];
   const PAGES = ["home", "search", "record", "api", "account", "other"];
@@ -56,6 +59,14 @@
   const older = () => search(events[events.length - 1]?.ts);
   function pick(key, value) { f[key] = f[key] === value ? "" : value; search(); }
   function clear() { f = { ip: "", action: "", rule: "", country: "", page: "", text: "" }; search(); }
+  async function countryRule(list) {
+    const cc = f.country.trim().toUpperCase();
+    error = ""; note = "";
+    try {
+      await setCountry(cc, list);
+      note = list === "block_countries" ? T("cc_blocked_note", { cc }) : T("cc_checked_note", { cc });
+    } catch (e) { error = e.message; }
+  }
   async function block(ip) {
     try { await post("/bans", { target: ip, ttl_secs: 86400, reason: T("ban_reason") }); note = T("blocked_note", { ip }); }
     catch (e) { error = e.message; }
@@ -113,6 +124,13 @@
       <button type="button" class="ks-btn" onclick={clear}>{T("clear")}</button>
     </div>
   </form>
+  {#if setCountry && /^[A-Za-z0-9]{2}$/.test(f.country.trim()) && data}
+    <p class="chip-line">
+      <button type="button" class="ks-btn small danger" onclick={() => countryRule("block_countries")}>{T("cc_block_btn", { cc: f.country.trim().toUpperCase() })}</button>
+      <button type="button" class="ks-btn small" onclick={() => countryRule("check_countries")}>{T("cc_check_btn", { cc: f.country.trim().toUpperCase() })}</button>
+      <Help text={T("cc_btn_help")} />
+    </p>
+  {/if}
   {#if f.rule}<p class="chip-line">{T("f_rule")}: <button type="button" class="ks-btn small" onclick={() => pick("rule", f.rule)}>{f.rule} ✕</button></p>{/if}
 </div>
 

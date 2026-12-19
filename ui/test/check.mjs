@@ -51,6 +51,12 @@ check("saving reports success", (await text(".savebar .msg")).startsWith("Saved.
 check("status pill follows: Watching only", (await text(".top .ks-badge")) === "Watching only");
 await page.$eval('.mode input[value="enforce"]', (e) => e.click()); await clickButton("Save changes"); await wait(1500);
 check("back to Protecting", (await text(".top .ks-badge")) === "Protecting");
+const ccBox = 'textarea[aria-label="Block these countries"]';
+check("countries card is shown", (await page.$$(ccBox)).length === 1);
+await page.type(ccBox, "USA"); await wait(200);
+await clickButton("Save changes"); await wait(1500);
+check("a bad country code is refused with the reason", /USA.*two-letter/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+await clickButton("Discard changes"); await wait(300);
 
 console.log("Advanced");
 await tab("Advanced");
@@ -71,6 +77,14 @@ const firstAddr = await page.$eval(".facets .ks-btn.link", (b) => b.textContent.
 await page.$eval(".facets .ks-btn.link", (b) => b.click()); await wait(1200);
 check("clicking a top address filters to it", await page.$$eval(".results tbody tr td:nth-child(2) .ks-mono", (c, ip) => c.length > 0 && c.every((x) => x.textContent.trim() === ip), firstAddr));
 await shot("logs");
+await page.$eval(".cc-in", (i) => { i.value = "ZZ"; i.dispatchEvent(new Event("input", { bubbles: true })); });
+await clickButton("Search"); await wait(1200);
+check("a country filter offers block and always-check", (await clickButton("Always check ZZ")) === true);
+await wait(1500);
+check("always-check is saved and confirmed", (await text(".ks-note.good")).includes("ZZ"), await text("#koha-sentinel"));
+await tab("Settings");
+check("and it shows up in the Countries card", await page.$eval('textarea[aria-label="Always check these countries"]', (t) => t.value.includes("ZZ")));
+await tab("Logs");
 
 console.log("Setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));

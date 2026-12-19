@@ -138,6 +138,7 @@
       <span class="k">{T("tile_reached")}</span>
       <span class="v">{compact(recent.reached)}</span>
       <span class="s">{T("since_start", { count: compact((totals?.allow ?? 0) + (totals?.pass ?? 0)) })}</span>
+      {#if totals?.not_found}<span class="s" title={T("notfound_help")}>{T("notfound_sub", { count: compact(totals.not_found) })}</span>{/if}
     </div>
     <div class="tile">
       <span class="k">{T("tile_checks")}</span>

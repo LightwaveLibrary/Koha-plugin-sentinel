@@ -163,6 +163,30 @@ try:
     check("the relay that hides addresses is not trusted by itself", "10.0.0.5" not in json.loads(b).get("auto_trusted", []))
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=5")
     check("events carry the forwarded chain", all("forwarded" in e for e in json.loads(b)["events"]), b[:200])
+    s, _, b = admin("GET", "/api/v1/stats"); before = json.loads(b)["totals"]
+    req("/cgi-bin/koha/opac-detail.pl?biblionumber=999999", ip="192.0.2.44")
+    req("/cgi-bin/koha/errors/404.pl", ip="192.0.2.44")
+    s, _, b = admin("GET", "/api/v1/stats"); after = json.loads(b)["totals"]
+    check("not-found pages are kept out of the allowed count", after["not_found"] - before["not_found"] == 2 and after["allow"] == before["allow"], f"{before} {after}")
+    s, _, b = admin("GET", "/api/v1/events?since=0&limit=2000")
+    check("and show as not found in the feed", sum(1 for e in json.loads(b)["events"] if e["ip"] == "192.0.2.44" and e["action"] == "notfound") == 2)
+    cfg["policy"]["block_countries"] = ["KP"]; cfg["policy"]["check_countries"] = ["BR"]
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("country lists are accepted", s == 200, b[:120])
+    edge = {"CF-IPCountry": "KP", "CF-Connecting-IP": "203.0.113.77"}
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=edge)
+    check("a blocked country is refused (through Cloudflare)", s == 403, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.78", headers={"CF-IPCountry": "KP"})
+    check("a country header sent without Cloudflare is ignored", s == 200, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "BR", "CF-Connecting-IP": "203.0.113.79"})
+    check("an always-checked country gets the check on every page", s == 200 and "data-challenge" in b, f"{s}")
+    s, _, b = req("/api/v1/public/libraries", ip="173.245.48.10", headers={"CF-IPCountry": "BR", "CF-Connecting-IP": "203.0.113.79"}, accept="application/json")
+    check("but the catalog's own API calls are not checked", "data-challenge" not in b, f"{s}")
+    cfg["policy"]["block_countries"] = ["Korea"]
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("a country name instead of a code is refused in words", s != 200 and "country code" in b, b[:120])
+    cfg["policy"]["block_countries"] = []; cfg["policy"]["check_countries"] = []
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
     spread_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SpreadCrawler/1.0"
     for i in range(12):
         req(f"/cgi-bin/koha/opac-search.pl?q=x{i}&count=50", ip=f"198.51.{i}.7", ua=spread_ua)
