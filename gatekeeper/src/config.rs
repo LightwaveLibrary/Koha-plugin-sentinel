@@ -88,6 +88,10 @@ pub struct ClientIpConfig {
     pub ipv4_subnet: u8,
     #[serde(default = "d_v6_prefix")]
     pub ipv6_subnet: u8,
+    /// Trust a private relay by itself once it clearly carries most visitors
+    /// and passes their real addresses on in X-Forwarded-For.
+    #[serde(default = "d_true")]
+    pub auto_trust_relay: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

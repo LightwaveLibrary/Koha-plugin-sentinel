@@ -156,10 +156,15 @@ async fn run(config: PathBuf) -> i32 {
 
     let a = app.clone();
     tokio::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(30));
+        let mut tick = tokio::time::interval(Duration::from_secs(5));
+        let mut n = 0u32;
         loop {
             tick.tick().await;
-            a.housekeeping();
+            a.check_relays();
+            if n % 6 == 0 {
+                a.housekeeping();
+            }
+            n = n.wrapping_add(1);
         }
     });
 

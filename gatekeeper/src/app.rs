@@ -220,6 +220,65 @@ pub fn save_forced(dir: &std::path::Path, until: u64) {
     }
 }
 
+/// Relays found automatically: a private address that carries most visitors
+/// and passes their public addresses on. Kept in `auto-trusted.json`.
+pub struct Relays {
+    seen: DashMap<IpAddr, (u64, u64)>,
+    pub auto: ArcSwap<Vec<IpAddr>>,
+    file: PathBuf,
+}
+
+impl Relays {
+    fn load(file: PathBuf) -> Self {
+        let auto: Vec<IpAddr> = std::fs::read_to_string(&file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        Self { seen: DashMap::new(), auto: ArcSwap::from_pointee(auto), file }
+    }
+
+    /// Counts a request that resolved to a private address, and whether it
+    /// carried a public address further back in X-Forwarded-For.
+    pub fn note(&self, ip: IpAddr, forwards_public: bool) {
+        if self.seen.len() < 1000 || self.seen.contains_key(&ip) {
+            let mut e = self.seen.entry(ip).or_insert((0, 0));
+            e.0 += 1;
+            e.1 += forwards_public as u64;
+        }
+    }
+
+    fn save(&self) {
+        let list = self.auto.load();
+        if let Err(e) = std::fs::write(&self.file, serde_json::to_string(&**list).unwrap_or_default()) {
+            tracing::warn!("cannot save {}: {e}", self.file.display());
+        }
+    }
+
+    /// Trusts `suspect` when nearly all of its requests forward a public
+    /// address. Returns true when the list changed.
+    pub fn consider(&self, enabled: bool, suspect: Option<IpAddr>, already_trusted: impl Fn(&IpAddr) -> bool) -> bool {
+        if !enabled {
+            if self.auto.load().is_empty() {
+                return false;
+            }
+            self.auto.store(Arc::new(Vec::new()));
+            self.save();
+            return true;
+        }
+        let Some(ip) = suspect else { return false };
+        if already_trusted(&ip) || self.auto.load().contains(&ip) || !crate::clientip::is_internal(&ip) {
+            return false;
+        }
+        let Some((total, fwd)) = self.seen.get(&ip).map(|e| *e) else { return false };
+        if total < 50 || (fwd as f64) < 0.9 * total as f64 {
+            return false;
+        }
+        let mut list = (**self.auto.load()).clone();
+        list.push(ip);
+        self.auto.store(Arc::new(list));
+        self.save();
+        tracing::warn!("trusting relay {ip} automatically: it carries most visitors and forwards their real addresses");
+        true
+    }
+}
+
 pub struct App {
     pub rt: ArcSwap<Runtime>,
     pub config_path: PathBuf,
@@ -229,6 +288,7 @@ pub struct App {
     pub dns: DnsVerifier,
     pub bans: Bans,
     pub adaptive: Adaptive,
+    pub relays: Relays,
     pub admin_token: String,
     pub started: Instant,
     pub started_unix: u64,
@@ -261,6 +321,7 @@ impl App {
                 a.forced_until.store(load_forced(&dir.join("attack-forced")), Relaxed);
                 a
             },
+            relays: Relays::load(dir.join("auto-trusted.json")),
             admin_token,
             started: Instant::now(),
             started_unix: now_secs(),
@@ -291,6 +352,16 @@ impl App {
         self.events.prune(s);
         self.dns.prune(s);
         self.bans.prune(s);
+    }
+
+    pub fn check_relays(&self) {
+        let rt = self.rt.load();
+        self.relays.consider(rt.cfg.client_ip.auto_trust_relay, self.events.proxy_suspect(100, 0.6).map(|(ip, _)| ip), |ip| rt.ips.is_trusted(ip));
+    }
+
+    /// True for configured trusted proxies and relays trusted automatically.
+    pub fn relay_trusted(&self, net: &ipnet::IpNet) -> bool {
+        self.rt.load().ips.overlaps_trusted(net) || self.relays.auto.load().iter().any(|ip| net.contains(ip))
     }
 
     fn bind_key(&self, rt: &Runtime, ip: IpAddr) -> String {
@@ -358,7 +429,11 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         return forward(&app, &rt, req, None).await.0;
     }
 
-    let client = rt.ips.resolve(peer.map(canonical), req.headers());
+    let auto = app.relays.auto.load();
+    let client = rt.ips.resolve_with(peer.map(canonical), req.headers(), &auto);
+    if crate::clientip::is_internal(&client.ip) && !auto.contains(&client.ip) {
+        app.relays.note(client.ip, crate::clientip::forwards_public(req.headers()));
+    }
     let ctx = Ctx {
         ip: client.ip,
         country: client
@@ -675,5 +750,29 @@ mod tests {
         assert!(!a.active(120, false));
         a.forced_until.store(u64::MAX, Relaxed);
         assert!(a.active(10_000, false));
+    }
+
+    #[test]
+    fn relay_is_trusted_only_when_it_forwards_real_addresses() {
+        let dir = std::env::temp_dir().join(format!("ks-relay-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let r = Relays::load(dir.join("auto-trusted.json"));
+        let relay: IpAddr = "10.0.0.5".parse().unwrap();
+        for i in 0..100 {
+            r.note(relay, i % 20 != 0); // 95% forward a public address
+        }
+        assert!(!r.consider(true, Some("203.0.113.9".parse().unwrap()), |_| false), "public addresses are never auto-trusted");
+        assert!(r.consider(true, Some(relay), |_| false));
+        assert_eq!(**r.auto.load(), vec![relay]);
+        assert_eq!(**Relays::load(dir.join("auto-trusted.json")).auto.load(), vec![relay], "kept across restarts");
+        assert!(r.consider(false, None, |_| false), "switching the option off forgets it");
+        assert!(r.auto.load().is_empty());
+
+        let quiet: IpAddr = "10.0.0.6".parse().unwrap();
+        for _ in 0..100 {
+            r.note(quiet, false); // a relay that hides who its visitors are
+        }
+        assert!(!r.consider(true, Some(quiet), |_| false));
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

@@ -2898,7 +2898,7 @@ function e1(e, t) {
 }
 nf(["click", "keydown"]);
 // src/Live.svelte
-var t1 = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), n1 = /* @__PURE__ */ G("<div class=\"ks-card\"><h2> </h2> <p style=\"margin:8px 0 14px\"> </p> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), r1 = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), i1 = /* @__PURE__ */ G("<div class=\"ks-note warn\" style=\"margin-bottom:14px\"> <button type=\"button\" class=\"ks-btn link\"> </button></div>"), a1 = /* @__PURE__ */ G("<div class=\"ks-note warn\" style=\"margin-bottom:14px\"><strong> </strong> </div>"), o1 = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), s1 = /* @__PURE__ */ G("<div class=\"ks-note warn proxy svelte-tr1x4p\" style=\"margin-bottom:14px\"><div><strong> </strong> </div> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), c1 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small\"> </button>"), l1 = /* @__PURE__ */ G("<tr><td> </td><td class=\"ua svelte-tr1x4p\"> </td><td class=\"bar svelte-tr1x4p\"><span class=\"svelte-tr1x4p\"></span></td><td class=\"r\"> </td></tr>"), u1 = /* @__PURE__ */ G("<table class=\"ks-table reached svelte-tr1x4p\"><tbody></tbody></table>"), d1 = /* @__PURE__ */ G("<span class=\"cc svelte-tr1x4p\"> </span>"), f1 = /* @__PURE__ */ G("<tr><td><div class=\"ks-mono gua svelte-tr1x4p\"> </div> <div class=\"ua svelte-tr1x4p\"> <!></div> <div></div></td><td class=\"r svelte-tr1x4p\"><div> </div> <div class=\"ua svelte-tr1x4p\"> </div></td></tr>"), p1 = /* @__PURE__ */ G("<div class=\"ks-card\" style=\"margin-bottom:16px\"><div class=\"ks-card-head\"><h2> <!></h2></div> <table class=\"ks-table groups svelte-tr1x4p\"><tbody></tbody></table></div>"), m1 = /* @__PURE__ */ G("<span class=\"ks-badge check\"> </span>"), h1 = /* @__PURE__ */ G("<span class=\"ks-badge stop\"> </span>"), g1 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small danger\"> </button>"), _1 = /* @__PURE__ */ G("<tr><td><span class=\"ks-mono\"> </span><!> <div class=\"ua svelte-tr1x4p\"> </div></td><td class=\"r\"> </td><td class=\"r\"> </td><td class=\"r\"> </td><td> </td><td class=\"r\"><!></td></tr>"), e0 = /* @__PURE__ */ G("<table class=\"ks-table\"><thead><tr><th> </th><th class=\"r\"> </th><th class=\"r\"> </th><th class=\"r\"> </th><th> </th><th></th></tr></thead><tbody></tbody></table>"), t0 = /* @__PURE__ */ G("<tr><td><span class=\"ks-mono\"> </span><div class=\"ua svelte-tr1x4p\"> </div></td><td class=\"r\"><button type=\"button\" class=\"ks-btn small\"> </button></td></tr>"), n0 = /* @__PURE__ */ G("<table class=\"ks-table\"><tbody></tbody></table>"), r0 = /* @__PURE__ */ G("<tr><td> </td><td class=\"r\"> </td></tr>"), i0 = /* @__PURE__ */ G("<h3 style=\"margin:18px 0 6px\"> </h3> <table class=\"ks-table\"><tbody></tbody></table>", 1), a0 = /* @__PURE__ */ G("<button type=\"button\"> </button>"), o0 = /* @__PURE__ */ G("<span class=\"would svelte-tr1x4p\"> </span>"), s0 = /* @__PURE__ */ G("<tr><td class=\"ks-mono\"> </td><td><span class=\"ks-mono\"> </span><!></td><td><span> </span><!></td><td> </td><td class=\"ks-clip ks-mono\"> </td><td class=\"ks-clip\"> </td></tr>"), c0 = /* @__PURE__ */ G("<div class=\"feed svelte-tr1x4p\"><table class=\"ks-table\"><thead><tr><th> </th><th> </th><th> </th><th> </th><th style=\"width:34%\"> </th><th style=\"width:22%\"> </th></tr></thead><tbody></tbody></table></div> <p class=\"ks-sub\" style=\"margin-top:8px\"> </p>", 1), l0 = /* @__PURE__ */ G("<!> <!> <!> <!> <section class=\"tiles svelte-tr1x4p\"><div class=\"tile stopped svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> </span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> </span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v small svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"><!></span></div></section> <p class=\"ks-sub\" style=\"margin:6px 2px 16px\"> </p> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\" style=\"margin-bottom:16px\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!></div> <!> <div class=\"ks-grid2\"><div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!> <!></div></div> <div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <div class=\"ks-inline\"><div class=\"chips svelte-tr1x4p\" role=\"group\"></div> <button type=\"button\" class=\"ks-btn small\"> </button></div></div> <!></div>", 1), u0 = /* @__PURE__ */ G("<!> <!>", 1);
+var t1 = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), n1 = /* @__PURE__ */ G("<div class=\"ks-card\"><h2> </h2> <p style=\"margin:8px 0 14px\"> </p> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), r1 = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), i1 = /* @__PURE__ */ G("<div class=\"ks-note warn\" style=\"margin-bottom:14px\"> <button type=\"button\" class=\"ks-btn link\"> </button></div>"), a1 = /* @__PURE__ */ G("<div class=\"ks-note warn\" style=\"margin-bottom:14px\"><strong> </strong> </div>"), o1 = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), s1 = /* @__PURE__ */ G("<div class=\"ks-note warn proxy svelte-tr1x4p\" style=\"margin-bottom:14px\"><div><strong> </strong> </div> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), c1 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small\"> </button>"), l1 = /* @__PURE__ */ G("<tr><td> </td><td class=\"ua svelte-tr1x4p\"> </td><td class=\"bar svelte-tr1x4p\"><span class=\"svelte-tr1x4p\"></span></td><td class=\"r\"> </td></tr>"), u1 = /* @__PURE__ */ G("<table class=\"ks-table reached svelte-tr1x4p\"><tbody></tbody></table>"), d1 = /* @__PURE__ */ G("<span class=\"cc svelte-tr1x4p\"> </span>"), f1 = /* @__PURE__ */ G("<tr><td><div class=\"ks-mono gua svelte-tr1x4p\"> </div> <div class=\"ua svelte-tr1x4p\"> <!></div> <div></div></td><td class=\"r svelte-tr1x4p\"><div> </div> <div class=\"ua svelte-tr1x4p\"> </div></td></tr>"), p1 = /* @__PURE__ */ G("<div class=\"ks-card\" style=\"margin-bottom:16px\"><div class=\"ks-card-head\"><h2> <!></h2></div> <table class=\"ks-table groups svelte-tr1x4p\"><tbody></tbody></table></div>"), m1 = /* @__PURE__ */ G("<span class=\"ks-badge check\"> </span>"), h1 = /* @__PURE__ */ G("<span class=\"ks-badge stop\"> </span>"), g1 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small danger\"> </button>"), _1 = /* @__PURE__ */ G("<tr><td><span class=\"ks-mono\"> </span><!> <div class=\"ua svelte-tr1x4p\"> </div></td><td class=\"r\"> </td><td class=\"r\"> </td><td class=\"r\"> </td><td> </td><td class=\"r\"><!></td></tr>"), e0 = /* @__PURE__ */ G("<table class=\"ks-table\"><thead><tr><th> </th><th class=\"r\"> </th><th class=\"r\"> </th><th class=\"r\"> </th><th> </th><th></th></tr></thead><tbody></tbody></table>"), t0 = /* @__PURE__ */ G("<tr><td><span class=\"ks-mono\"> </span><div class=\"ua svelte-tr1x4p\"> </div></td><td class=\"r\"><button type=\"button\" class=\"ks-btn small\"> </button></td></tr>"), n0 = /* @__PURE__ */ G("<table class=\"ks-table\"><tbody></tbody></table>"), r0 = /* @__PURE__ */ G("<tr><td> </td><td class=\"r\"> </td></tr>"), i0 = /* @__PURE__ */ G("<h3 style=\"margin:18px 0 6px\"> </h3> <table class=\"ks-table\"><tbody></tbody></table>", 1), a0 = /* @__PURE__ */ G("<button type=\"button\"> </button>"), o0 = /* @__PURE__ */ G("<span class=\"would svelte-tr1x4p\"> </span>"), s0 = /* @__PURE__ */ G("<tr><td class=\"ks-mono\"> </td><td><span class=\"ks-mono\"> </span><!></td><td><span> </span><!></td><td> </td><td class=\"ks-clip ks-mono\"> </td><td class=\"ks-clip\"> </td></tr>"), c0 = /* @__PURE__ */ G("<div class=\"feed svelte-tr1x4p\"><table class=\"ks-table\"><thead><tr><th> </th><th> </th><th> </th><th> </th><th style=\"width:34%\"> </th><th style=\"width:22%\"> </th></tr></thead><tbody></tbody></table></div> <p class=\"ks-sub\" style=\"margin-top:8px\"> </p>", 1), l0 = /* @__PURE__ */ G("<!> <!> <!> <!> <!> <section class=\"tiles svelte-tr1x4p\"><div class=\"tile stopped svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> </span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> </span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v small svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"><!></span></div></section> <p class=\"ks-sub\" style=\"margin:6px 2px 16px\"> </p> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\" style=\"margin-bottom:16px\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!></div> <!> <div class=\"ks-grid2\"><div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!> <!></div></div> <div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <div class=\"ks-inline\"><div class=\"chips svelte-tr1x4p\" role=\"group\"></div> <button type=\"button\" class=\"ks-btn small\"> </button></div></div> <!></div>", 1), u0 = /* @__PURE__ */ G("<!> <!>", 1);
 function d0(e, t) {
 	_t(t, !0);
 	let n = /* @__PURE__ */ F(""), r = /* @__PURE__ */ F(null), i = /* @__PURE__ */ F(ia([])), a = /* @__PURE__ */ F(""), o = /* @__PURE__ */ F(!1), s = /* @__PURE__ */ F("stopped"), c = /* @__PURE__ */ F(""), l = /* @__PURE__ */ F(""), u = 0, d = [
@@ -3063,6 +3063,13 @@ function d0(e, t) {
 			U(n) && e(D);
 		});
 		var ue = z(le, 2), de = (e) => {
+			var t = o1(), n = R(t, !0);
+			B((e) => q(n, e), [() => Q("auto_trusted_note", { ip: U(r).status.auto_trusted.join(", ") })]), K(e, t);
+		};
+		J(ue, (e) => {
+			U(r).status.auto_trusted?.length && e(de);
+		});
+		var O = z(ue, 2), fe = (e) => {
 			var t = s1(), n = L(t), r = L(n), i = R(r, !0), a = z(r);
 			A(n);
 			var o = z(n, 2), s = R(o, !0);
@@ -3077,86 +3084,86 @@ function d0(e, t) {
 				() => Q("proxy_trust", { ip: U(te).ip })
 			]), W("click", o, () => ie(U(te).ip)), K(e, t);
 		};
-		J(ue, (e) => {
-			U(te) && e(de);
+		J(O, (e) => {
+			U(te) && e(fe);
 		});
-		var O = z(ue, 2), fe = L(O), k = L(fe), pe = L(k), me = z(pe);
+		var k = z(O, 2), pe = L(k), me = L(pe), ge = L(me), _e = z(ge);
 		{
 			let e = /* @__PURE__ */ j(() => Q("stopped_help"));
-			e1(me, { get text() {
+			e1(_e, { get text() {
 				return U(e);
 			} });
 		}
-		A(k);
-		var ge = z(k, 2), _e = R(ge, !0), et = R(z(ge, 2), !0);
-		A(fe);
-		var tt = z(fe, 2), nt = L(tt), rt = R(nt, !0), it = z(nt, 2), at = R(it, !0), ot = R(z(it, 2), !0);
-		A(tt);
-		var st = z(tt, 2), ct = L(st), lt = R(ct, !0), ut = z(ct, 2), dt = R(ut, !0), ft = R(z(ut, 2), !0);
-		A(st);
-		var pt = z(st, 2), mt = L(pt), ht = L(mt), gt = z(ht);
+		A(me);
+		var et = z(me, 2), tt = R(et, !0), nt = R(z(et, 2), !0);
+		A(pe);
+		var rt = z(pe, 2), it = L(rt), at = R(it, !0), ot = z(it, 2), st = R(ot, !0), ct = R(z(ot, 2), !0);
+		A(rt);
+		var lt = z(rt, 2), ut = L(lt), dt = R(ut, !0), ft = z(ut, 2), pt = R(ft, !0), mt = R(z(ft, 2), !0);
+		A(lt);
+		var ht = z(lt, 2), gt = L(ht), _t = L(gt), en = z(_t);
 		{
 			let e = /* @__PURE__ */ j(() => Q("blocked_help"));
-			e1(gt, { get text() {
+			e1(en, { get text() {
 				return U(e);
 			} });
 		}
-		A(mt);
-		var _t = z(mt, 2), en = R(_t, !0), tn = R(z(_t, 2), !0);
-		A(pt);
-		var nn = z(pt, 2), rn = L(nn), an = L(rn), on = z(an);
+		A(gt);
+		var tn = z(gt, 2), nn = R(tn, !0), rn = R(z(tn, 2), !0);
+		A(ht);
+		var an = z(ht, 2), on = L(an), sn = L(on), cn = z(sn);
 		{
 			let e = /* @__PURE__ */ j(() => Q("slowed_help"));
-			e1(on, { get text() {
+			e1(cn, { get text() {
 				return U(e);
 			} });
 		}
-		A(rn);
-		var sn = z(rn, 2), cn = R(sn, !0), ln = R(z(sn, 2), !0);
-		A(nn);
-		var un = z(nn, 2);
-		let dn;
-		var fn = L(un), pn = L(fn), mn = z(pn);
+		A(on);
+		var ln = z(on, 2), un = R(ln, !0), dn = R(z(ln, 2), !0);
+		A(an);
+		var fn = z(an, 2);
+		let pn;
+		var mn = L(fn), M = L(mn), hn = z(M);
 		{
 			let e = /* @__PURE__ */ j(() => Q("attack_help"));
-			e1(mn, { get text() {
+			e1(hn, { get text() {
 				return U(e);
 			} });
 		}
-		A(fn);
-		var M = z(fn, 2), hn = R(M, !0), N = z(M, 2), gn = L(N), _n = (e) => {
+		A(mn);
+		var N = z(mn, 2), gn = R(N, !0), _n = z(N, 2), er = L(_n), P = (e) => {
 			var t = c1(), n = R(t, !0);
 			B((e) => {
 				t.disabled = U(c) === "attack", q(n, e);
 			}, [() => Q("turn_off")]), W("click", t, () => oe(!1)), K(e, t);
-		}, er = (e) => {
+		}, tr = (e) => {
 			var t = mf();
 			B((e) => q(t, e), [() => Q("auto_on")]), K(e, t);
-		}, P = (e) => {
+		}, nr = (e) => {
 			var t = c1(), n = R(t, !0);
 			B((e) => {
 				t.disabled = U(c) === "attack", q(n, e);
 			}, [() => Q("turn_on")]), W("click", t, () => oe(!0)), K(e, t);
 		};
-		J(gn, (e) => {
-			U(r).status.under_attack_forced ? e(_n) : U(r).status.under_attack ? e(er, 1) : e(P, -1);
-		}), A(N), A(un), A(O);
-		var tr = z(O, 2), nr = R(tr, !0), rr = z(tr, 2), ir = L(rr), ar = R(L(ir), !0);
-		A(ir), h_(z(ir, 2), { get series() {
+		J(er, (e) => {
+			U(r).status.under_attack_forced ? e(P) : U(r).status.under_attack ? e(tr, 1) : e(nr, -1);
+		}), A(_n), A(fn), A(k);
+		var rr = z(k, 2), ir = R(rr, !0), ar = z(rr, 2), or = L(ar), sr = R(L(or), !0);
+		A(or), h_(z(or, 2), { get series() {
 			return U(r).stats.series;
-		} }), A(rr);
-		var or = z(rr, 2), sr = L(or), cr = L(sr), lr = L(cr), ur = z(lr);
+		} }), A(ar);
+		var cr = z(ar, 2), lr = L(cr), ur = L(lr), dr = L(ur), fr = z(dr);
 		{
 			let e = /* @__PURE__ */ j(() => Q("reached_help"));
-			e1(ur, { get text() {
+			e1(fr, { get text() {
 				return U(e);
 			} });
 		}
-		A(cr), A(sr);
-		var dr = z(sr, 2), fr = (e) => {
+		A(ur), A(lr);
+		var pr = z(lr, 2), mr = (e) => {
 			var t = r1(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("reached_empty")]), K(e, t);
-		}, pr = (e) => {
+		}, hr = (e) => {
 			var t = u1(), n = L(t);
 			Y(n, 21, () => U(_), (e) => e.why + e.page, (e, t) => {
 				var n = l1(), r = L(n), i = R(r, !0), a = z(r), o = R(a, !0), s = z(a), c = R(s), l = R(z(s), !0);
@@ -3170,10 +3177,10 @@ function d0(e, t) {
 				]), K(e, n);
 			}), A(n), A(t), K(e, t);
 		};
-		J(dr, (e) => {
-			U(_).length === 0 ? e(fr) : e(pr, -1);
-		}), A(or);
-		var mr = z(or, 2), hr = (e) => {
+		J(pr, (e) => {
+			U(_).length === 0 ? e(mr) : e(hr, -1);
+		}), A(cr);
+		var gr = z(cr, 2), _r = (e) => {
 			var t = p1(), n = L(t), i = L(n), a = L(i), o = z(a);
 			{
 				let e = /* @__PURE__ */ j(() => Q("groups_help"));
@@ -3215,21 +3222,21 @@ function d0(e, t) {
 				]), K(e, n);
 			}), A(c), A(s), A(t), B((e) => q(a, `${e ?? ""} `), [() => Q("groups_title")]), K(e, t);
 		};
-		J(mr, (e) => {
-			U(ne).length && e(hr);
+		J(gr, (e) => {
+			U(ne).length && e(_r);
 		});
-		var gr = z(mr, 2), _r = L(gr), ei = L(_r), ti = L(ei), ni = L(ti), ri = z(ni);
+		var ei = z(gr, 2), ti = L(ei), ni = L(ti), ri = L(ni), ii = L(ri), ai = z(ii);
 		{
 			let e = /* @__PURE__ */ j(() => Q("top_help"));
-			e1(ri, { get text() {
+			e1(ai, { get text() {
 				return U(e);
 			} });
 		}
-		A(ti), A(ei);
-		var ii = z(ei, 2), ai = (e) => {
+		A(ri), A(ni);
+		var oi = z(ni, 2), si = (e) => {
 			var t = r1(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("top_empty")]), K(e, t);
-		}, oi = (e) => {
+		}, ci = (e) => {
 			var t = e0(), n = L(t), i = L(n), a = L(i), o = R(a, !0), s = z(a), l = R(s, !0), u = z(s), d = R(u, !0), f = z(u), p = R(f, !0), m = R(z(f), !0);
 			he(), A(i), A(n);
 			var h = z(n);
@@ -3284,21 +3291,21 @@ function d0(e, t) {
 				() => Q("col_last_seen")
 			]), K(e, t);
 		};
-		J(ii, (e) => {
-			U(r).stats.top_ips.length === 0 ? e(ai) : e(oi, -1);
-		}), A(_r);
-		var si = z(_r, 2), ci = L(si), li = L(ci), ui = L(li), di = z(ui);
+		J(oi, (e) => {
+			U(r).stats.top_ips.length === 0 ? e(si) : e(ci, -1);
+		}), A(ti);
+		var li = z(ti, 2), ui = L(li), di = L(ui), fi = L(di), F = z(fi);
 		{
 			let e = /* @__PURE__ */ j(() => Q("bans_help"));
-			e1(di, { get text() {
+			e1(F, { get text() {
 				return U(e);
 			} });
 		}
-		A(li), A(ci);
-		var fi = z(ci, 2), F = (e) => {
+		A(di), A(ui);
+		var pi = z(ui, 2), mi = (e) => {
 			var t = r1(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("bans_empty")]), K(e, t);
-		}, pi = (e) => {
+		}, hi = (e) => {
 			var t = n0(), n = L(t);
 			Y(n, 21, () => U(r).bans, (e) => e.net, (e, t) => {
 				var n = t0(), r = L(n), i = L(r), a = R(i, !0), o = R(z(i), !0);
@@ -3313,10 +3320,10 @@ function d0(e, t) {
 				]), W("click", l, () => ae(U(t).net)), K(e, n);
 			}), A(n), A(t), K(e, t);
 		};
-		J(fi, (e) => {
-			U(r).bans.length === 0 ? e(F) : e(pi, -1);
+		J(pi, (e) => {
+			U(r).bans.length === 0 ? e(mi) : e(hi, -1);
 		});
-		var mi = z(fi, 2), hi = (e) => {
+		var gi = z(pi, 2), _i = (e) => {
 			var t = i0(), n = ma(t), i = R(n, !0), a = z(n, 2), o = L(a);
 			Y(o, 21, () => U(r).stats.top_rules.slice(0, 6), (e) => e.rule, (e, t) => {
 				var n = r0(), r = L(n), i = R(r, !0), a = R(z(r), !0);
@@ -3325,24 +3332,24 @@ function d0(e, t) {
 				}, [() => fg(U(t).count)]), K(e, n);
 			}), A(o), A(a), B((e) => q(i, e), [() => Q("top_rules")]), K(e, t);
 		};
-		J(mi, (e) => {
-			U(r).stats.top_rules.length && e(hi);
-		}), A(si), A(gr);
-		var gi = z(gr, 2), _i = L(gi), ea = L(_i), ta = R(ea, !0), na = z(ea, 2), ra = L(na);
-		Y(ra, 21, () => d, (e) => e.id, (e, t) => {
+		J(gi, (e) => {
+			U(r).stats.top_rules.length && e(_i);
+		}), A(li), A(ei);
+		var ea = z(ei, 2), ta = L(ea), na = L(ta), ra = R(na, !0), ia = z(na, 2), aa = L(ia);
+		Y(aa, 21, () => d, (e) => e.id, (e, t) => {
 			var n = a0();
 			let r;
 			var i = R(n, !0);
 			B(() => {
 				Z(n, "aria-pressed", U(s) === U(t).id), r = im(n, 1, "svelte-tr1x4p", null, r, { active: U(s) === U(t).id }), q(i, U(t).label);
 			}), W("click", n, () => I(s, U(t).id, !0)), K(e, n);
-		}), A(ra);
-		var ia = z(ra, 2), aa = R(ia, !0);
-		A(na), A(_i);
-		var oa = z(_i, 2), sa = (e) => {
+		}), A(aa);
+		var oa = z(aa, 2), sa = R(oa, !0);
+		A(ia), A(ta);
+		var ca = z(ta, 2), la = (e) => {
 			var t = r1(), n = R(t, !0);
 			B((e) => q(n, e), [() => U(i).length ? Q("feed_none_kind") : Q("feed_waiting")]), K(e, t);
-		}, ca = (e) => {
+		}, ua = (e) => {
 			var t = c0(), n = ma(t), r = L(n), i = L(r), a = L(i), o = L(a), s = R(o, !0), c = z(o), l = R(c, !0), u = z(c), d = R(u, !0), f = z(u), p = R(f, !0), m = z(f), h = R(m, !0), g = R(z(m), !0);
 			A(a), A(i);
 			var _ = z(i);
@@ -3391,10 +3398,10 @@ function d0(e, t) {
 				() => Q("feed_note")
 			]), K(e, t);
 		};
-		J(oa, (e) => {
-			U(S).length === 0 ? e(sa) : e(ca, -1);
-		}), A(gi), B((e, t, n, i, a, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, ee) => {
-			Z(O, "aria-label", e), q(pe, `${t ?? ""} `), q(_e, n), q(et, i), q(rt, a), q(at, s), q(ot, c), q(lt, l), q(dt, u), q(ft, d), q(ht, `${f ?? ""} `), q(en, p), q(tn, m), q(an, `${h ?? ""} `), q(cn, g), q(ln, _), dn = im(un, 1, "tile attack svelte-tr1x4p", null, dn, { on: U(r).status.under_attack }), q(pn, `${v ?? ""} `), q(hn, y), q(nr, b), q(ar, x), q(lr, `${S ?? ""} `), q(ni, `${C ?? ""} `), q(ui, `${w ?? ""} `), q(ta, T), Z(ra, "aria-label", E), Z(ia, "aria-pressed", U(o)), q(aa, ee);
+		J(ca, (e) => {
+			U(S).length === 0 ? e(la) : e(ua, -1);
+		}), A(ea), B((e, t, n, i, a, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, ee) => {
+			Z(k, "aria-label", e), q(ge, `${t ?? ""} `), q(tt, n), q(nt, i), q(at, a), q(st, s), q(ct, c), q(dt, l), q(pt, u), q(mt, d), q(_t, `${f ?? ""} `), q(nn, p), q(rn, m), q(sn, `${h ?? ""} `), q(un, g), q(dn, _), pn = im(fn, 1, "tile attack svelte-tr1x4p", null, pn, { on: U(r).status.under_attack }), q(M, `${v ?? ""} `), q(gn, y), q(ir, b), q(sr, x), q(dr, `${S ?? ""} `), q(ii, `${C ?? ""} `), q(fi, `${w ?? ""} `), q(ra, T), Z(aa, "aria-label", E), Z(oa, "aria-pressed", U(o)), q(sa, ee);
 		}, [
 			() => Q("tiles_label"),
 			() => U(C) ? Q("tile_stopped_m") : Q("tile_stopped"),
@@ -3425,7 +3432,7 @@ function d0(e, t) {
 			() => Q("feed_title"),
 			() => Q("feed_show"),
 			() => U(o) ? Q("resume") : Q("pause")
-		]), W("click", ia, () => I(o, !U(o))), K(e, a);
+		]), W("click", oa, () => I(o, !U(o))), K(e, a);
 	};
 	J(ue, (e) => {
 		U(r) && !U(r).running ? e(de) : U(r) ? e(fe, -1) : e(O, 1);
@@ -3489,8 +3496,8 @@ function h0(e, t) {
 }
 nf(["input"]);
 // src/Settings.svelte
-var g0 = /* @__PURE__ */ G("<label><input type=\"radio\" name=\"ks-mode\" class=\"svelte-1v8xn86\"/> <span class=\"t svelte-1v8xn86\"> </span> <span class=\"d svelte-1v8xn86\"> </span></label>"), _0 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" maxlength=\"80\"/>"), ev = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\"/>"), tv = /* @__PURE__ */ G("<option> </option>"), nv = /* @__PURE__ */ G("<select class=\"ks-select\"><!><!></select>"), rv = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"0.1\" max=\"365\" step=\"0.5\"/> <span> </span></div>"), iv = /* @__PURE__ */ G("<div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div>"), av = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), ov = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span><span class=\"ks-sub\"> </span></div>"), sv = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"modes svelte-1v8xn86\" role=\"radiogroup\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!></div>", 1);
-function cv(e, t) {
+var g0 = /* @__PURE__ */ G("<label><input type=\"radio\" name=\"ks-mode\" class=\"svelte-1v8xn86\"/> <span class=\"t svelte-1v8xn86\"> </span> <span class=\"d svelte-1v8xn86\"> </span></label>"), _0 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" maxlength=\"80\"/>"), ev = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\"/>"), tv = /* @__PURE__ */ G("<option> </option>"), nv = /* @__PURE__ */ G("<select class=\"ks-select\"><!><!></select>"), rv = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"0.1\" max=\"365\" step=\"0.5\"/> <span> </span></div>"), iv = /* @__PURE__ */ G("<div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div>"), av = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), ov = /* @__PURE__ */ G("<!> <div class=\"switchrow svelte-1v8xn86\" style=\"margin-top:8px\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div>", 1), sv = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span><span class=\"ks-sub\"> </span></div>"), cv = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"modes svelte-1v8xn86\" role=\"radiogroup\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!></div>", 1);
+function lv(e, t) {
 	_t(t, !0);
 	let n = [], r = mh(t, "draft", 15), i = [
 		{
@@ -3560,7 +3567,7 @@ function cv(e, t) {
 		e.requests = n, e.per_secs = 60, e.burst = Math.max(1, Math.round(n * r));
 	}
 	let p = /* @__PURE__ */ j(() => Math.round(r().challenge.cookie_ttl_secs / 86400 * 10) / 10), m = /* @__PURE__ */ j(() => !a.some((e) => e.bits === r().challenge.difficulty));
-	var h = sv(), g = ma(h), _ = L(g), v = R(L(_), !0);
+	var h = cv(), g = ma(h), _ = L(g), v = R(L(_), !0);
 	A(_);
 	var y = z(_, 2);
 	Y(y, 21, () => i, (e) => e.id, (e, t) => {
@@ -3818,12 +3825,13 @@ function cv(e, t) {
 				return U(n);
 			},
 			children: (e, t) => {
+				var n = ov(), i = ma(n);
 				{
-					let t = /* @__PURE__ */ j(() => Q("f_relays"));
-					h0(e, {
+					let e = /* @__PURE__ */ j(() => Q("f_relays"));
+					h0(i, {
 						placeholder: "10.0.0.5",
 						get label() {
-							return U(t);
+							return U(e);
 						},
 						get value() {
 							return r().client_ip.trusted_proxies;
@@ -3833,6 +3841,20 @@ function cv(e, t) {
 						}
 					});
 				}
+				var a = z(i, 2), o = L(a), s = L(o);
+				X(s);
+				var c = R(z(s, 4), !0);
+				A(o);
+				var l = z(o, 2);
+				{
+					let e = /* @__PURE__ */ j(() => Q("auto_relay_help"));
+					e1(l, { get text() {
+						return U(e);
+					} });
+				}
+				A(a), B((e) => {
+					eh(s, r().client_ip.auto_trust_relay !== !1), q(c, e);
+				}, [() => Q("auto_relay")]), W("change", s, (e) => r(r().client_ip.auto_trust_relay = e.currentTarget.checked, !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
@@ -3896,7 +3918,7 @@ function cv(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var n = ov(), i = L(n);
+				var n = sv(), i = L(n);
 				X(i);
 				var a = z(i), o = R(a, !0), s = R(z(a), !0);
 				A(n), B((e, t) => {
@@ -3923,8 +3945,8 @@ function cv(e, t) {
 }
 nf(["change"]);
 // src/Advanced.svelte
-var lv = /* @__PURE__ */ G("<input class=\"ks-input mono\" type=\"text\"/>"), uv = /* @__PURE__ */ G("<input class=\"ks-input\" style=\"max-width:100%\" type=\"text\"/>"), dv = /* @__PURE__ */ G("<option> </option>"), fv = /* @__PURE__ */ G("<input class=\"ks-input num\" type=\"number\"/><span> </span>", 1), pv = /* @__PURE__ */ G("<select class=\"ks-select\" style=\"max-width:200px\"></select>"), mv = /* @__PURE__ */ G("<div class=\"ks-inline\"><select class=\"ks-select\" style=\"max-width:200px\"></select> <!></div>"), hv = /* @__PURE__ */ G("<input class=\"ks-input mono\" style=\"max-width:100%\" type=\"text\"/>"), gv = /* @__PURE__ */ G("<div class=\"opts svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label></div>"), _v = /* @__PURE__ */ G("<div class=\"edit svelte-2kdfzl\"><!> <!> <!> <!> <!> <!> <!> <!> <!> <!> <button type=\"button\" class=\"ks-btn danger\"> </button></div>"), ey = /* @__PURE__ */ G("<div><div class=\"row svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span></label> <button type=\"button\" class=\"name svelte-2kdfzl\"><span class=\"n svelte-2kdfzl\"> </span> <span class=\"sum svelte-2kdfzl\"> </span></button> <span> </span> <span class=\"order svelte-2kdfzl\"><button type=\"button\" class=\"ks-btn small\">\u2191</button> <button type=\"button\" class=\"ks-btn small\">\u2193</button></span></div> <!></div>"), ty = /* @__PURE__ */ G("<tr><td><input class=\"ks-input mono\" style=\"min-width:130px\" type=\"text\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"1\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"1\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"0\"/></td><td><select class=\"ks-select\" style=\"min-width:110px\"><option> </option><option> </option></select></td><td><select class=\"ks-select\" style=\"min-width:140px\"><option> </option><option> </option></select></td><td><input class=\"ks-input num\" style=\"max-width:70px\" type=\"number\" min=\"1\"/></td><td><button type=\"button\" class=\"ks-btn small danger\"> </button></td></tr>"), ny = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), ry = /* @__PURE__ */ G("<div class=\"ks-inline\"><span>/</span><input class=\"ks-input num\" type=\"number\" min=\"8\" max=\"32\"/></div>"), iy = /* @__PURE__ */ G("<div class=\"ks-inline\"><span>/</span><input class=\"ks-input num\" type=\"number\" min=\"16\" max=\"128\"/></div>"), ay = /* @__PURE__ */ G("<input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"32\"/>"), oy = /* @__PURE__ */ G("<select class=\"ks-select\" style=\"max-width:220px\"><option> </option><option> </option><option> </option></select>"), sy = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"30\"/><span> </span></div>"), cy = /* @__PURE__ */ G("<input class=\"ks-input mono\" style=\"max-width:220px\" type=\"text\"/>"), ly = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"10\"/><span> </span></div>"), uy = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"100\" max=\"50000\"/><span> </span></div>"), dy = /* @__PURE__ */ G("<div class=\"ks-inline\"><span> </span><input class=\"ks-input num\" type=\"number\" min=\"1\"/></div>"), fy = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span></div>"), py = /* @__PURE__ */ G("<div class=\"ks-note\" style=\"margin-bottom:16px\"> </div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <div class=\"rules svelte-2kdfzl\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <div style=\"overflow-x:auto\"><table class=\"ks-table limits svelte-2kdfzl\"><thead><tr><th> </th><th> <!></th><th> </th><th> <!></th><th> <!></th><th> <!></th><th> <!></th><th></th></tr></thead><tbody></tbody></table></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchline svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <!></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn danger\"> </button></div> <p class=\"ks-sub\"> </p></div>", 1);
-function my(e, t) {
+var uv = /* @__PURE__ */ G("<input class=\"ks-input mono\" type=\"text\"/>"), dv = /* @__PURE__ */ G("<input class=\"ks-input\" style=\"max-width:100%\" type=\"text\"/>"), fv = /* @__PURE__ */ G("<option> </option>"), pv = /* @__PURE__ */ G("<input class=\"ks-input num\" type=\"number\"/><span> </span>", 1), mv = /* @__PURE__ */ G("<select class=\"ks-select\" style=\"max-width:200px\"></select>"), hv = /* @__PURE__ */ G("<div class=\"ks-inline\"><select class=\"ks-select\" style=\"max-width:200px\"></select> <!></div>"), gv = /* @__PURE__ */ G("<input class=\"ks-input mono\" style=\"max-width:100%\" type=\"text\"/>"), _v = /* @__PURE__ */ G("<div class=\"opts svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label></div>"), ey = /* @__PURE__ */ G("<div class=\"edit svelte-2kdfzl\"><!> <!> <!> <!> <!> <!> <!> <!> <!> <!> <button type=\"button\" class=\"ks-btn danger\"> </button></div>"), ty = /* @__PURE__ */ G("<div><div class=\"row svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span></label> <button type=\"button\" class=\"name svelte-2kdfzl\"><span class=\"n svelte-2kdfzl\"> </span> <span class=\"sum svelte-2kdfzl\"> </span></button> <span> </span> <span class=\"order svelte-2kdfzl\"><button type=\"button\" class=\"ks-btn small\">\u2191</button> <button type=\"button\" class=\"ks-btn small\">\u2193</button></span></div> <!></div>"), ny = /* @__PURE__ */ G("<tr><td><input class=\"ks-input mono\" style=\"min-width:130px\" type=\"text\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"1\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"1\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"0\"/></td><td><select class=\"ks-select\" style=\"min-width:110px\"><option> </option><option> </option></select></td><td><select class=\"ks-select\" style=\"min-width:140px\"><option> </option><option> </option></select></td><td><input class=\"ks-input num\" style=\"max-width:70px\" type=\"number\" min=\"1\"/></td><td><button type=\"button\" class=\"ks-btn small danger\"> </button></td></tr>"), ry = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), iy = /* @__PURE__ */ G("<div class=\"ks-inline\"><span>/</span><input class=\"ks-input num\" type=\"number\" min=\"8\" max=\"32\"/></div>"), ay = /* @__PURE__ */ G("<div class=\"ks-inline\"><span>/</span><input class=\"ks-input num\" type=\"number\" min=\"16\" max=\"128\"/></div>"), oy = /* @__PURE__ */ G("<input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"32\"/>"), sy = /* @__PURE__ */ G("<select class=\"ks-select\" style=\"max-width:220px\"><option> </option><option> </option><option> </option></select>"), cy = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"30\"/><span> </span></div>"), ly = /* @__PURE__ */ G("<input class=\"ks-input mono\" style=\"max-width:220px\" type=\"text\"/>"), uy = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"10\"/><span> </span></div>"), dy = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"100\" max=\"50000\"/><span> </span></div>"), fy = /* @__PURE__ */ G("<div class=\"ks-inline\"><span> </span><input class=\"ks-input num\" type=\"number\" min=\"1\"/></div>"), py = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span></div>"), my = /* @__PURE__ */ G("<div class=\"ks-note\" style=\"margin-bottom:16px\"> </div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <div class=\"rules svelte-2kdfzl\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <div style=\"overflow-x:auto\"><table class=\"ks-table limits svelte-2kdfzl\"><thead><tr><th> </th><th> <!></th><th> </th><th> <!></th><th> <!></th><th> <!></th><th> <!></th><th></th></tr></thead><tbody></tbody></table></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchline svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <!></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn danger\"> </button></div> <p class=\"ks-sub\"> </p></div>", 1);
+function hy(e, t) {
 	_t(t, !0);
 	let n = mh(t, "draft", 15), r = /* @__PURE__ */ F(-1), i = [
 		{
@@ -3973,7 +3995,7 @@ function my(e, t) {
 			min: e.query_param_min.min
 		})), e.user_agent_regex && t.push(Q("sum_ua")), e.user_agent_missing && t.push(Q("sum_no_ua")), e.cidrs?.length && t.push(Q("sum_networks", { count: e.cidrs.length })), e.countries?.length && t.push(Q("sum_country", { list: e.countries.join(", ") })), e.verify_dns_suffixes?.length && t.push(Q("sum_dns")), e.only_under_attack && t.push(Q("sum_attack")), t.length ? t.join("; ") : Q("sum_every");
 	}
-	var f = py(), p = ma(f), m = R(p, !0), h = z(p, 2), g = L(h), _ = L(g), v = L(_), y = z(v);
+	var f = my(), p = ma(f), m = R(p, !0), h = z(p, 2), g = L(h), _ = L(g), v = L(_), y = z(v);
 	{
 		let e = /* @__PURE__ */ j(() => Q("rules_help"));
 		e1(y, { get text() {
@@ -3985,7 +4007,7 @@ function my(e, t) {
 	A(g);
 	var S = z(g, 2);
 	Y(S, 22, () => n().rules, (e) => e, (e, t, s) => {
-		var f = ey();
+		var f = ty();
 		let p;
 		var m = L(f), h = L(m), g = L(h);
 		X(g), he(2), A(h);
@@ -3994,7 +4016,7 @@ function my(e, t) {
 		var x = z(_, 2), S = R(x), C = z(x, 2), w = L(C), T = z(w, 2);
 		A(C), A(m);
 		var E = z(m, 2), ee = (e) => {
-			var a = _v(), o = L(a);
+			var a = ey(), o = L(a);
 			{
 				let e = /* @__PURE__ */ j(() => Q("f_name")), n = /* @__PURE__ */ j(() => Q("f_name_help"));
 				$(o, {
@@ -4005,7 +4027,7 @@ function my(e, t) {
 						return U(n);
 					},
 					children: (e, n) => {
-						var r = lv();
+						var r = uv();
 						X(r), ih(r, () => t.name, (e) => t.name = e), K(e, r);
 					},
 					$$slots: { default: !0 }
@@ -4022,7 +4044,7 @@ function my(e, t) {
 						return U(n);
 					},
 					children: (e, n) => {
-						var r = uv();
+						var r = dv();
 						X(r), ih(r, () => t.description, (e) => t.description = e), K(e, r);
 					},
 					$$slots: { default: !0 }
@@ -4039,24 +4061,24 @@ function my(e, t) {
 						return U(r);
 					},
 					children: (e, r) => {
-						var a = mv(), o = L(a);
+						var a = hv(), o = L(a);
 						Y(o, 21, () => i, (e) => e.id, (e, t) => {
-							var n = dv(), r = R(n, !0), i = {};
+							var n = fv(), r = R(n, !0), i = {};
 							B(() => {
 								q(r, U(t).label), i !== (i = U(t).id) && (n.value = (n.__value = i) ?? "");
 							}), K(e, n);
 						}), A(o), um(o);
 						var s = z(o, 2), c = (e) => {
-							var n = fv(), r = ma(n);
+							var n = pv(), r = ma(n);
 							X(r);
 							var i = R(z(r), !0);
 							B((e, t) => {
 								Z(r, "aria-label", e), q(i, t);
 							}, [() => Q("suspicion_aria"), () => Q("unit_points")]), ih(r, () => t.weight, (e) => t.weight = e), K(e, n);
 						}, l = (e) => {
-							var r = pv();
+							var r = mv();
 							Y(r, 20, () => n().rate_limits, (e) => e, (e, t) => {
-								var n = dv(), r = R(n, !0), i = {};
+								var n = fv(), r = R(n, !0), i = {};
 								B(() => {
 									q(r, t.name), i !== (i = t.name) && (n.value = (n.__value = i) ?? "");
 								}), K(e, n);
@@ -4111,7 +4133,7 @@ function my(e, t) {
 						return U(n);
 					},
 					children: (e, n) => {
-						var r = hv();
+						var r = gv();
 						X(r), B((e, t) => {
 							Z(r, "placeholder", e), _m(r, t);
 						}, [() => Q("any"), () => c(t, "path_regex")]), W("input", r, (e) => l(t, "path_regex", e.currentTarget.value)), K(e, r);
@@ -4130,7 +4152,7 @@ function my(e, t) {
 						return U(n);
 					},
 					children: (e, n) => {
-						var r = hv();
+						var r = gv();
 						X(r), B((e, t) => {
 							Z(r, "placeholder", e), _m(r, t);
 						}, [() => Q("any"), () => c(t, "query_regex")]), W("input", r, (e) => l(t, "query_regex", e.currentTarget.value)), K(e, r);
@@ -4149,7 +4171,7 @@ function my(e, t) {
 						return U(n);
 					},
 					children: (e, n) => {
-						var r = hv();
+						var r = gv();
 						X(r), B((e, t) => {
 							Z(r, "placeholder", e), _m(r, t);
 						}, [() => Q("any"), () => c(t, "user_agent_regex")]), W("input", r, (e) => l(t, "user_agent_regex", e.currentTarget.value)), K(e, r);
@@ -4227,7 +4249,7 @@ function my(e, t) {
 						return U(e);
 					},
 					children: (e, n) => {
-						var r = gv(), i = L(r), a = L(i);
+						var r = _v(), i = L(r), a = L(i);
 						X(a);
 						var o = R(z(a, 2), !0);
 						A(i);
@@ -4327,7 +4349,7 @@ function my(e, t) {
 	A(rt), he(), A(oe), A(ae);
 	var ot = z(ae);
 	Y(ot, 22, () => n().rate_limits, (e) => e, (e, t, r) => {
-		var i = ty(), a = L(i), o = L(a);
+		var i = ny(), a = L(i), o = L(a);
 		X(o), A(a);
 		var c = z(a), l = L(c);
 		X(l), A(c);
@@ -4380,7 +4402,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = ny(), i = L(r);
+				var r = ry(), i = L(r);
 				X(i);
 				var a = R(z(i), !0);
 				A(r), B((e) => q(a, e), [() => Q("unit_points")]), ih(i, () => n().policy.challenge_threshold, (e) => n(n().policy.challenge_threshold = e, !0)), K(e, r);
@@ -4399,7 +4421,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = ny(), i = L(r);
+				var r = ry(), i = L(r);
 				X(i);
 				var a = R(z(i), !0);
 				A(r), B((e) => q(a, e), [() => Q("unit_points")]), ih(i, () => n().policy.deny_threshold, (e) => n(n().policy.deny_threshold = e, !0)), K(e, r);
@@ -4463,7 +4485,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = ry(), i = z(L(r));
+				var r = iy(), i = z(L(r));
 				X(i), A(r), ih(i, () => n().client_ip.ipv4_subnet, (e) => n(n().client_ip.ipv4_subnet = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
@@ -4480,7 +4502,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = iy(), i = z(L(r));
+				var r = ay(), i = z(L(r));
 				X(i), A(r), ih(i, () => n().client_ip.ipv6_subnet, (e) => n(n().client_ip.ipv6_subnet = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
@@ -4500,7 +4522,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = ay();
+				var r = oy();
 				X(r), ih(r, () => n().challenge.difficulty, (e) => n(n().challenge.difficulty = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
@@ -4517,7 +4539,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = ay();
+				var r = oy();
 				X(r), ih(r, () => n().challenge.attack_difficulty, (e) => n(n().challenge.attack_difficulty = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
@@ -4534,7 +4556,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = oy(), i = L(r), a = R(i, !0);
+				var r = sy(), i = L(r), a = R(i, !0);
 				i.value = i.__value = "subnet";
 				var o = z(i), s = R(o, !0);
 				o.value = o.__value = "ip";
@@ -4561,7 +4583,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = sy(), i = L(r);
+				var r = cy(), i = L(r);
 				X(i);
 				var a = R(z(i), !0);
 				A(r), B((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().challenge.challenge_ttl_secs, (e) => n(n().challenge.challenge_ttl_secs = e, !0)), K(e, r);
@@ -4580,7 +4602,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = cy();
+				var r = ly();
 				X(r), ih(r, () => n().challenge.cookie_name, (e) => n(n().challenge.cookie_name = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
@@ -4600,7 +4622,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = ly(), i = L(r);
+				var r = uy(), i = L(r);
 				X(i);
 				var a = R(z(i), !0);
 				A(r), B((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().adaptive.hold_secs, (e) => n(n().adaptive.hold_secs = e, !0)), K(e, r);
@@ -4619,7 +4641,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = uy(), i = L(r);
+				var r = dy(), i = L(r);
 				X(i);
 				var a = R(z(i), !0);
 				A(r), B((e) => q(a, e), [() => Q("unit_events")]), ih(i, () => n().events.capacity, (e) => n(n().events.capacity = e, !0)), K(e, r);
@@ -4638,7 +4660,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = dy(), i = L(r), a = R(i, !0), o = z(i);
+				var r = fy(), i = L(r), a = R(i, !0), o = z(i);
 				X(o), A(r), B((e) => q(a, e), [() => Q("one_in")]), ih(o, () => n().events.allow_sample, (e) => n(n().events.allow_sample = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
@@ -4655,7 +4677,7 @@ function my(e, t) {
 				return U(t);
 			},
 			children: (e, t) => {
-				var r = fy(), i = L(r);
+				var r = py(), i = L(r);
 				X(i);
 				var a = R(z(i), !0);
 				A(r), B((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().server.upstream_timeout_secs, (e) => n(n().server.upstream_timeout_secs = e, !0)), K(e, r);
@@ -4718,8 +4740,8 @@ nf([
 	"change"
 ]);
 // src/Setup.svelte
-var hy = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), gy = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), _y = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), e2 = /* @__PURE__ */ G("<p class=\"bad svelte-1wxc8fs\"> </p>"), t2 = /* @__PURE__ */ G("<p> <code class=\"ks-code\"> </code></p>"), n2 = /* @__PURE__ */ G("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), r2 = /* @__PURE__ */ G("<span class=\"ks-badge ok\"> </span>"), i2 = /* @__PURE__ */ G("<span class=\"ks-badge stop\"> </span>"), a2 = /* @__PURE__ */ G("<p class=\"target svelte-1wxc8fs\"> <!></p> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), o2 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn primary\"> </button>"), s2 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn\"> </button>"), c2 = /* @__PURE__ */ G("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), l2 = /* @__PURE__ */ G("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), u2 = /* @__PURE__ */ G("<p class=\"ks-sub\"> </p>"), d2 = /* @__PURE__ */ G("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
-function f2(e, t) {
+var gy = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), _y = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), e2 = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), t2 = /* @__PURE__ */ G("<p class=\"bad svelte-1wxc8fs\"> </p>"), n2 = /* @__PURE__ */ G("<p> <code class=\"ks-code\"> </code></p>"), r2 = /* @__PURE__ */ G("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), i2 = /* @__PURE__ */ G("<span class=\"ks-badge ok\"> </span>"), a2 = /* @__PURE__ */ G("<span class=\"ks-badge stop\"> </span>"), o2 = /* @__PURE__ */ G("<p class=\"target svelte-1wxc8fs\"> <!></p> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), s2 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn primary\"> </button>"), c2 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn\"> </button>"), l2 = /* @__PURE__ */ G("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), u2 = /* @__PURE__ */ G("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), d2 = /* @__PURE__ */ G("<p class=\"ks-sub\"> </p>"), f2 = /* @__PURE__ */ G("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
+function p2(e, t) {
 	_t(t, !0);
 	let n = mh(t, "version", 3, ""), r = /* @__PURE__ */ F(""), i = /* @__PURE__ */ F(""), a = /* @__PURE__ */ F(""), o = /* @__PURE__ */ F(""), s = /* @__PURE__ */ F(!1), c = /* @__PURE__ */ j(() => t.setup?.status), l = /* @__PURE__ */ j(() => U(c) && U(c).bundled_version && U(c).installed_version && U(c).bundled_version !== U(c).installed_version), u = /* @__PURE__ */ j(() => U(c) && U(c).running && U(c).running_version && U(c).installed_version && U(c).running_version !== U(c).installed_version);
 	async function d(e, n, o) {
@@ -4745,18 +4767,18 @@ function f2(e, t) {
 		}
 	}
 	var _ = hf(), v = ma(_), y = (e) => {
-		var t = hy(), n = R(t, !0);
+		var t = gy(), n = R(t, !0);
 		B((e) => q(n, e), [() => Q("checking_server")]), K(e, t);
 	}, b = (e) => {
-		var d = d2(), _ = ma(d), v = (e) => {
-			var t = gy(), n = R(t, !0);
+		var d = f2(), _ = ma(d), v = (e) => {
+			var t = _y(), n = R(t, !0);
 			B(() => q(n, U(i))), K(e, t);
 		};
 		J(_, (e) => {
 			U(i) && e(v);
 		});
 		var y = z(_, 2), b = (e) => {
-			var t = _y(), n = R(t, !0);
+			var t = e2(), n = R(t, !0);
 			B(() => q(n, U(a))), K(e, t);
 		};
 		J(y, (e) => {
@@ -4775,18 +4797,18 @@ function f2(e, t) {
 		}
 		A(ce);
 		var ue = z(ce, 2), de = (e) => {
-			var t = e2(), n = R(t, !0);
+			var t = t2(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("unsupported_arch")]), K(e, t);
 		}, O = (e) => {
-			var t = e2(), n = R(t, !0);
+			var t = t2(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("no_binary", { arch: U(c).arch })]), K(e, t);
 		}, fe = (e) => {
-			var t = t2(), n = L(t), r = R(z(n), !0);
+			var t = n2(), n = L(t), r = R(z(n), !0);
 			A(t), B((e) => {
 				q(n, `${e ?? ""} `), q(r, U(c).state_dir);
 			}, [() => Q("installed_in", { version: U(c).installed_version })]), K(e, t);
 		}, k = (e) => {
-			var t = n2(), n = ma(t), i = R(n, !0), a = z(n, 2), o = R(a, !0);
+			var t = r2(), n = ma(t), i = R(n, !0), a = z(n, 2), o = R(a, !0);
 			B((e, t) => {
 				q(i, e), a.disabled = U(r) !== "", q(o, t);
 			}, [() => Q("not_installed_yet"), () => U(r) === "deploy" ? Q("installing") : Q("install_now")]), W("click", a, f), K(e, t);
@@ -4813,11 +4835,11 @@ function f2(e, t) {
 		var ft = R(ut, !0);
 		A(rt);
 		var pt = z(rt, 2), mt = (e) => {
-			var n = a2(), r = ma(n), i = L(r), a = z(i), s = (e) => {
-				var t = r2(), n = R(t, !0);
+			var n = o2(), r = ma(n), i = L(r), a = z(i), s = (e) => {
+				var t = i2(), n = R(t, !0);
 				B((e) => q(n, e), [() => Q("in_koha_list")]), K(e, t);
 			}, l = (e) => {
-				var t = i2(), n = R(t, !0);
+				var t = a2(), n = R(t, !0);
 				B((e) => q(n, e), [() => Q("not_in_koha_list")]), K(e, t);
 			};
 			J(a, (e) => {
@@ -4853,7 +4875,7 @@ function f2(e, t) {
 		var nr = z(_n), rr = L(nr), ir = R(rr, !0), ar = R(z(rr), !0);
 		A(nr), A(un), A(ln);
 		var or = z(ln, 2), sr = L(or), cr = (e) => {
-			var t = o2(), n = R(t, !0);
+			var t = s2(), n = R(t, !0);
 			B((e) => {
 				t.disabled = U(r) !== "", q(n, e);
 			}, [() => U(r) === "deploy" ? Q("updating") : Q("update_to", { version: U(c).bundled_version })]), W("click", t, f), K(e, t);
@@ -4862,7 +4884,7 @@ function f2(e, t) {
 			U(l) && e(cr);
 		});
 		var lr = z(sr, 2), ur = (e) => {
-			var t = s2(), n = R(t, !0);
+			var t = c2(), n = R(t, !0);
 			B((e) => {
 				t.disabled = U(r) !== "", q(n, e);
 			}, [() => U(r) === "restart" ? Q("restarting") : Q("restart")]), W("click", t, m), K(e, t);
@@ -4871,7 +4893,7 @@ function f2(e, t) {
 			U(c).running && e(ur);
 		});
 		var dr = z(lr, 2), fr = (e) => {
-			var t = s2(), n = R(t, !0);
+			var t = c2(), n = R(t, !0);
 			B((e) => {
 				t.disabled = U(r) !== "", q(n, e);
 			}, [() => U(r) === "rollback" ? Q("going_back") : Q("go_back_to", { version: U(c).previous_version })]), W("click", t, p), K(e, t);
@@ -4880,7 +4902,7 @@ function f2(e, t) {
 			U(c).previous_version && e(fr);
 		}), A(or);
 		var pr = z(or, 2), mr = (e) => {
-			var t = c2(), n = R(t);
+			var t = l2(), n = R(t);
 			B((e, t) => q(n, `${e ?? ""} ${t ?? ""}`), [() => Q("running_old", {
 				installed: U(c).installed_version,
 				running: U(c).running_version
@@ -4906,12 +4928,12 @@ function f2(e, t) {
 		var li = z(gr, 2), ui = L(li), di = L(ui), fi = R(di, !0), F = z(di, 2), pi = R(F, !0);
 		A(ui);
 		var mi = z(ui, 2), hi = (e) => {
-			var n = l2(), r = ma(n), i = R(r, !0), a = z(r, 2), s = L(a), c = R(s, !0), l = R(z(s, 2), !0);
+			var n = u2(), r = ma(n), i = R(r, !0), a = z(r, 2), s = L(a), c = R(s, !0), l = R(z(s, 2), !0);
 			A(a), B((e, n) => {
 				q(i, e), q(c, n), q(l, t.setup.removal_commands);
 			}, [() => Q("removal_text"), () => U(o) === "remove" ? Q("copied") : Q("copy")]), W("click", s, () => g("remove", t.setup.removal_commands)), K(e, n);
 		}, gi = (e) => {
-			var t = u2(), n = R(t, !0);
+			var t = d2(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("removal_note")]), K(e, t);
 		};
 		J(mi, (e) => {
@@ -4954,11 +4976,11 @@ function f2(e, t) {
 }
 nf(["click"]);
 // src/assets/mascot.svg
-var p2 = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", m2 = /* @__PURE__ */ G("<button type=\"button\" role=\"tab\"> </button>"), h2 = /* @__PURE__ */ G("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), g2 = /* @__PURE__ */ G("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), _2 = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), e4 = /* @__PURE__ */ G("<span class=\"err svelte-1n46o8q\"> </span>"), t4 = /* @__PURE__ */ G("<span class=\"good svelte-1n46o8q\"> </span>"), n4 = /* @__PURE__ */ G("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), r4 = /* @__PURE__ */ G("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
+var m2 = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", h2 = /* @__PURE__ */ G("<button type=\"button\" role=\"tab\"> </button>"), g2 = /* @__PURE__ */ G("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), _2 = /* @__PURE__ */ G("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), e4 = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), t4 = /* @__PURE__ */ G("<span class=\"err svelte-1n46o8q\"> </span>"), n4 = /* @__PURE__ */ G("<span class=\"good svelte-1n46o8q\"> </span>"), r4 = /* @__PURE__ */ G("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), i4 = /* @__PURE__ */ G("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
 nf(["keydown", "click"]);
 // src/main.js
-var i4 = document.getElementById("koha-sentinel");
-i4 && (i4.replaceChildren(), function(e, t) {
+var a4 = document.getElementById("koha-sentinel");
+a4 && (a4.replaceChildren(), function(e, t) {
 	return function(e, t) {
 		return ep(e, t);
 	}(e, t);
@@ -5058,13 +5080,13 @@ i4 && (i4.replaceChildren(), function(e, t) {
 			text: Q("state_off")
 		};
 	});
-	var S = r4(), C = ma(S), w = L(C), T = L(w), E = z(T, 2), ee = R(z(L(E), 2), !0);
+	var S = i4(), C = ma(S), w = L(C), T = L(w), E = z(T, 2), ee = R(z(L(E), 2), !0);
 	A(E), A(w);
 	var te = z(w, 2), ne = R(te, !0);
 	A(C);
 	var re = z(C, 2);
 	Y(re, 21, () => a, (e) => e.id, (e, t) => {
-		var n = m2();
+		var n = h2();
 		let r;
 		var i = R(n, !0);
 		B(() => {
@@ -5080,7 +5102,7 @@ i4 && (i4.replaceChildren(), function(e, t) {
 			trustProxy: b
 		});
 	}, se = (e) => {
-		f2(e, {
+		p2(e, {
 			get version() {
 				return r();
 			},
@@ -5093,20 +5115,20 @@ i4 && (i4.replaceChildren(), function(e, t) {
 			}
 		});
 	}, ce = (e) => {
-		var t = h2(), n = L(t), r = z(n), i = R(r, !0);
+		var t = g2(), n = L(t), r = z(n), i = R(r, !0);
 		A(t), B((e, t) => {
 			q(n, `${e ?? ""} `), q(i, t);
 		}, [() => Q("install_first"), () => Q("open_setup")]), W("click", r, () => I(o, "setup")), K(e, t);
 	}, le = (e) => {
-		var t = g2(), n = L(t), r = z(n), i = R(r, !0);
+		var t = _2(), n = L(t), r = z(n), i = R(r, !0);
 		A(t), B((e) => {
 			q(n, `${U(l) ?? ""} `), q(i, e);
 		}, [() => Q("try_again")]), W("click", r, h), K(e, t);
 	}, D = (e) => {
-		var t = _2(), n = R(t, !0);
+		var t = e4(), n = R(t, !0);
 		B((e) => q(n, e), [() => Q("loading_settings")]), K(e, t);
 	}, ue = (e) => {
-		cv(e, {
+		lv(e, {
 			get draft() {
 				return U(c);
 			},
@@ -5115,7 +5137,7 @@ i4 && (i4.replaceChildren(), function(e, t) {
 			}
 		});
 	}, de = (e) => {
-		my(e, {
+		hy(e, {
 			reset: y,
 			get draft() {
 				return U(c);
@@ -5129,13 +5151,13 @@ i4 && (i4.replaceChildren(), function(e, t) {
 		U(o) === "live" ? e(oe) : U(o) === "setup" ? e(se, 1) : U(l) && U(p)?.status && !U(p).status.installed_version ? e(ce, 2) : U(l) ? e(le, 3) : U(c) ? U(o) === "settings" ? e(ue, 5) : e(de, -1) : e(D, 4);
 	}), A(ie);
 	var O = z(ie, 2), fe = (e) => {
-		var t = n4();
+		var t = r4();
 		let n;
 		var r = L(t), i = L(r), a = (e) => {
-			var t = e4(), n = R(t, !0);
+			var t = t4(), n = R(t, !0);
 			B((e) => q(n, e), [() => Q("not_saved", { reason: U(u) })]), K(e, t);
 		}, o = (e) => {
-			var t = t4(), n = R(t, !0);
+			var t = n4(), n = R(t, !0);
 			B(() => q(n, U(f))), K(e, t);
 		}, s = (e) => {
 			var t = mf();
@@ -5155,7 +5177,7 @@ i4 && (i4.replaceChildren(), function(e, t) {
 	J(O, (e) => {
 		(U(o) === "settings" || U(o) === "advanced") && U(c) && e(fe);
 	}), B((e, t) => {
-		Z(T, "src", p2), q(ee, e), im(te, 1, `ks-badge ${U(x).tone ?? ""}`, "svelte-1n46o8q"), q(ne, U(x).text), Z(re, "aria-label", t), Z(ie, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
+		Z(T, "src", m2), q(ee, e), im(te, 1, `ks-badge ${U(x).tone ?? ""}`, "svelte-1n46o8q"), q(ne, U(x).text), Z(re, "aria-label", t), Z(ie, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
 	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), W("keydown", re, function(e) {
 		let t = a.findIndex((e) => e.id === U(o));
 		if (e.key === "ArrowRight") I(o, a[(t + 1) % a.length].id, !0);
@@ -5164,11 +5186,11 @@ i4 && (i4.replaceChildren(), function(e, t) {
 		document.getElementById("ks-tab-" + U(o))?.focus();
 	}), K(e, S), en();
 }, {
-	target: i4,
+	target: a4,
 	props: {
-		view: i4.dataset.view || "live",
-		api: i4.dataset.api || "/api/v1/contrib/sentinel",
-		version: i4.dataset.version || "",
-		instance: i4.dataset.instance || ""
+		view: a4.dataset.view || "live",
+		api: a4.dataset.api || "/api/v1/contrib/sentinel",
+		version: a4.dataset.version || "",
+		instance: a4.dataset.instance || ""
 	}
 }));
