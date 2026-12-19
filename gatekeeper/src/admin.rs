@@ -59,6 +59,7 @@ fn status_json(app: &App) -> Value {
         "listen": rt.cfg.server.listen,
         "under_attack": app.adaptive.active(now, rt.cfg.adaptive.enabled),
         "under_attack_forced": forced > now,
+        "countries_seen": app.events.countries_seen(),
         "auto_trusted": app.relays.auto.load().iter().map(|ip| ip.to_string()).collect::<Vec<_>>(),
         "under_attack_until": if forced > now { forced } else { app.adaptive.until.load(Relaxed) },
         "hot_rps": app.adaptive.last_rps.load(Relaxed),
@@ -106,6 +107,7 @@ fn stats_json(app: &App, window: usize, top: usize) -> Value {
             "solved": app.events.totals[crate::events::KIND_SOLVED].load(Relaxed),
             "failed_challenges": app.events.failed_challenges.load(Relaxed),
             "upstream_errors": app.events.upstream_errors.load(Relaxed),
+            "not_found": app.events.not_found.load(Relaxed),
         },
         "series": app.events.series(now, window),
         "top_ips": app.events.top_ips(top),
@@ -136,6 +138,7 @@ fn metrics_text(app: &App) -> String {
     };
     gauge("koha_sentinel_challenges_solved_total", "Challenges solved.", "counter", app.events.totals[crate::events::KIND_SOLVED].load(Relaxed));
     gauge("koha_sentinel_challenges_failed_total", "Challenge answers rejected.", "counter", app.events.failed_challenges.load(Relaxed));
+    gauge("koha_sentinel_not_found_total", "Let-through requests that ended on a not-found page.", "counter", app.events.not_found.load(Relaxed));
     gauge("koha_sentinel_upstream_errors_total", "Errors talking to Koha.", "counter", app.events.upstream_errors.load(Relaxed));
     gauge("koha_sentinel_under_attack", "1 while under-attack mode is on.", "gauge", app.adaptive.active(now_secs(), rt.cfg.adaptive.enabled) as u64);
     gauge("koha_sentinel_uptime_seconds", "Seconds since start.", "gauge", app.started.elapsed().as_secs());
@@ -295,6 +298,9 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             if let Err(e) = validate(&body) {
                 return bad(e);
             }
+            if let Some(e) = country_lockout(&app, &body) {
+                return bad(e);
+            }
             let tmp = app.config_path.with_extension("tmp");
             if let Err(e) = std::fs::write(&tmp, &body).and_then(|_| std::fs::rename(&tmp, &app.config_path)) {
                 return json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": format!("writing config: {e}") }));
@@ -366,6 +372,31 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
         }
         _ => plain(StatusCode::NOT_FOUND, "Not found\n"),
     }
+}
+
+/// Refuses blocking a country that most real readers (people who solved the
+/// browser check) come from, unless it is blocked already.
+fn country_lockout(app: &App, body: &[u8]) -> Option<String> {
+    let cfg = Config::parse(std::str::from_utf8(body).ok()?).ok()?;
+    let current = &app.rt.load().cfg.policy.block_countries;
+    let (by, total) = app.events.solved_by_country();
+    if total < 20 {
+        return None;
+    }
+    for c in &cfg.policy.block_countries {
+        let c = c.trim().to_ascii_uppercase();
+        if current.iter().any(|x| x.trim().eq_ignore_ascii_case(&c)) {
+            continue;
+        }
+        let share = *by.get(&c).unwrap_or(&0) as f64 / total as f64;
+        if share >= 0.5 {
+            return Some(format!(
+                "{}% of the readers who passed the browser check came from {c}. Blocking {c} would shut most of your real readers out. Use \"always check\" instead, or block individual networks.",
+                (share * 100.0).round()
+            ));
+        }
+    }
+    None
 }
 
 fn validate(body: &[u8]) -> Result<(), String> {

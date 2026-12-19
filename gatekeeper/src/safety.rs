@@ -65,7 +65,27 @@ fn run_now<F: Future>(fut: F) -> Option<F::Output> {
     }
 }
 
+fn check_countries(cfg: &Config) -> Result<(), String> {
+    let p = &cfg.policy;
+    for (list, what) in [(&p.block_countries, "blocked"), (&p.check_countries, "always checked")] {
+        if list.len() > 250 {
+            return Err(format!("The list of {what} countries is too long."));
+        }
+        for c in list {
+            let c = c.trim();
+            if c.len() != 2 || !c.chars().all(|ch| ch.is_ascii_alphanumeric()) {
+                return Err(format!("\"{c}\" is not a country code. Use the two-letter code, such as US, GB or FR."));
+            }
+        }
+    }
+    if let Some(c) = p.block_countries.iter().find(|c| p.check_countries.iter().any(|d| d.trim().eq_ignore_ascii_case(c.trim()))) {
+        return Err(format!("{} is both blocked and always checked. Pick one.", c.trim().to_ascii_uppercase()));
+    }
+    Ok(())
+}
+
 pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
+    check_countries(cfg)?;
     let c = &cfg.challenge;
     if c.difficulty > MAX_DIFFICULTY {
         return Err(format!(
@@ -147,7 +167,7 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
                 let limiter = RateLimiter::new(1024);
                 let dns = DnsVerifier::disabled();
                 for (path, query) in VISIT {
-                    let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: ua, ip, has_pass, under_attack };
+                    let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: ua, ip, country: None, has_pass, under_attack };
                     let Some(d) = run_now(policy.evaluate(&req, &limiter, &dns, 1_000_000)) else { continue };
                     let problem = match d.verdict {
                         Verdict::Deny => "blocked",
@@ -265,5 +285,15 @@ mod tests {
         v["rules"].as_array_mut().unwrap().insert(0, json!({"name": "country", "action": "deny", "countries": ["XX"]}));
         v["rules"].as_array_mut().unwrap().insert(0, json!({"name": "old-tool", "action": "deny", "user_agent_regex": "(?i)sqlmap|nikto"}));
         verdict(v).unwrap();
+    }
+
+    #[test]
+    fn country_lists_are_checked() {
+        let mut v = base();
+        v["policy"]["block_countries"] = json!(["ru", "T1"]);
+        v["policy"]["check_countries"] = json!(["CN"]);
+        assert!(verdict(v).is_ok());
+        rejects(|v| v["policy"]["block_countries"] = json!(["Russia"]), "not a country code");
+        rejects(|v| { v["policy"]["block_countries"] = json!(["RU"]); v["policy"]["check_countries"] = json!(["ru"]); }, "both blocked and always checked");
     }
 }

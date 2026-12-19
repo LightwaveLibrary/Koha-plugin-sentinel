@@ -58,6 +58,8 @@ pub struct RequestView<'a> {
     pub headers: &'a HeaderMap,
     pub user_agent: &'a str,
     pub ip: IpAddr,
+    /// Two-letter country code, when Cloudflare supplied one.
+    pub country: Option<&'a str>,
     pub has_pass: bool,
     pub under_attack: bool,
 }
@@ -103,6 +105,10 @@ pub struct Policy {
     v6_prefix: u8,
     r_allowlist: Arc<str>,
     r_denylist: Arc<str>,
+    block_countries: Vec<String>,
+    check_countries: Vec<String>,
+    r_country_block: Arc<str>,
+    r_country_check: Arc<str>,
     r_weight: Arc<str>,
     r_default: Arc<str>,
 }
@@ -146,6 +152,10 @@ impl Policy {
             v6_prefix: cfg.client_ip.ipv6_subnet,
             r_allowlist: "allow-list".into(),
             r_denylist: "deny-list".into(),
+            block_countries: cfg.policy.block_countries.iter().map(|c| c.trim().to_ascii_uppercase()).collect(),
+            check_countries: cfg.policy.check_countries.iter().map(|c| c.trim().to_ascii_uppercase()).collect(),
+            r_country_block: "country-block".into(),
+            r_country_check: "country-check".into(),
             r_weight: "weight".into(),
             r_default: "default".into(),
         })
@@ -167,6 +177,20 @@ impl Policy {
         }
         if self.allow.contains(&req.ip) {
             return Decision { verdict: Verdict::Allow, rule: self.r_allowlist.clone(), weight: 0, hot: false };
+        }
+        if let Some(cc) = req.country.filter(|c| c.len() == 2) {
+            let cc = cc.to_ascii_uppercase();
+            if self.block_countries.contains(&cc) {
+                return Decision { verdict: Verdict::Deny, rule: self.r_country_block.clone(), weight: 0, hot: false };
+            }
+            // Pages only: the catalog's own scripts call the API and cannot
+            // answer a check, so API requests keep their normal rules.
+            if self.check_countries.contains(&cc) && !req.path.starts_with("/api/") {
+                let verdict = if req.has_pass { Verdict::Pass } else { Verdict::Challenge };
+                if verdict == Verdict::Challenge {
+                    return Decision { verdict, rule: self.r_country_check.clone(), weight: 0, hot: false };
+                }
+            }
         }
 
         let mut weight = 0i32;
@@ -362,6 +386,7 @@ mod tests {
             headers: &headers,
             user_agent: ua,
             ip: ip.parse().unwrap(),
+            country: None,
             has_pass,
             under_attack: false,
         };
@@ -501,6 +526,7 @@ mod default_config_tests {
                 headers: &headers,
                 user_agent: "Mozilla/5.0",
                 ip: "198.51.100.40".parse().unwrap(),
+                country: None,
                 has_pass: true,
                 under_attack: false,
             };

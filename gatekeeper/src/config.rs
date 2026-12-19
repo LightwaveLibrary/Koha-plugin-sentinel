@@ -143,6 +143,12 @@ pub struct PolicyConfig {
     /// Static allow list (CIDR), e.g. staff networks. Checked before rules.
     #[serde(default)]
     pub allow_cidrs: Vec<String>,
+    /// Countries (two-letter codes, from Cloudflare's CF-IPCountry) refused outright.
+    #[serde(default)]
+    pub block_countries: Vec<String>,
+    /// Countries whose visitors always get the browser check, on every page.
+    #[serde(default)]
+    pub check_countries: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

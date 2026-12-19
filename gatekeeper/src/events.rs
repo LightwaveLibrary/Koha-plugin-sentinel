@@ -67,6 +67,9 @@ pub struct Events {
     pub totals: [AtomicU64; SERIES_KINDS],
     pub failed_challenges: AtomicU64,
     pub upstream_errors: AtomicU64,
+    /// Requests let through that Koha answered with "not found"; kept out of
+    /// the allowed totals so a broken link or a probe does not look like a reader.
+    pub not_found: AtomicU64,
     series: Vec<SeriesSlot>,
     ips: DashMap<IpAddr, IpStat>,
     rules: DashMap<String, u64>,
@@ -125,6 +128,7 @@ impl Events {
             totals: Default::default(),
             failed_challenges: AtomicU64::new(0),
             upstream_errors: AtomicU64::new(0),
+            not_found: AtomicU64::new(0),
             series: (0..SERIES_SECS)
                 .map(|_| SeriesSlot { stamp: AtomicU64::new(0), counts: Default::default() })
                 .collect(),
@@ -193,6 +197,17 @@ impl Events {
         }
     }
 
+    /// Counts a let-through request that ended on Koha's "not found" page.
+    /// Returns true when the caller should also `push` the event (sampled).
+    pub fn count_not_found(&self, ip: IpAddr, now_secs: u64) -> bool {
+        self.not_found.fetch_add(1, Relaxed);
+        if let Some(mut s) = self.ips.get_mut(&ip) {
+            s.last_seen = now_secs;
+        }
+        let n = self.allow_sample.load(Relaxed);
+        self.sample_counter.fetch_add(1, Relaxed) % n == 0
+    }
+
     pub fn note_client(&self, ip: IpAddr, country: Option<&str>, ua: &str) {
         if let Some(mut s) = self.ips.get_mut(&ip) {
             if s.user_agent.is_empty() {
@@ -206,7 +221,7 @@ impl Events {
 
     pub fn push(&self, mut ev: Event) {
         ev.seq = self.seq.fetch_add(1, Relaxed) + 1;
-        if !matches!(ev.action, "allow" | "pass") {
+        if !matches!(ev.action, "allow" | "pass" | "notfound") {
             if let Some(f) = self.log.lock().unwrap().as_mut() {
                 use std::io::Write;
                 if let Ok(line) = serde_json::to_string(&ev) {
@@ -379,6 +394,27 @@ impl Events {
         v.sort_unstable_by(|a, b| b.1.cmp(&a.1));
         v.truncate(n);
         v
+    }
+
+    /// Solved browser checks per country (real readers), and their total.
+    pub fn solved_by_country(&self) -> (std::collections::HashMap<String, u64>, u64) {
+        let mut by = std::collections::HashMap::new();
+        let mut total = 0;
+        for e in self.ips.iter() {
+            if e.solved == 0 {
+                continue;
+            }
+            total += e.solved;
+            if let Some(c) = &e.country {
+                *by.entry(c.to_ascii_uppercase()).or_insert(0) += e.solved;
+            }
+        }
+        (by, total)
+    }
+
+    /// True once any visitor arrived with a country (Cloudflare in front).
+    pub fn countries_seen(&self) -> bool {
+        self.ips.iter().any(|e| e.country.is_some())
     }
 
     pub fn tracked_ips(&self) -> usize {

@@ -84,6 +84,18 @@
     draft = structuredClone(res.settings);
   }
 
+  // One click from the Logs tab: block a country, or always check it.
+  async function setCountry(cc, list) {
+    const data = await get("/settings");
+    const next = structuredClone(data.settings);
+    const code = cc.toUpperCase();
+    for (const k of ["block_countries", "check_countries"]) next.policy[k] = (next.policy[k] ?? []).filter((c) => c.toUpperCase() !== code);
+    next.policy[list] = [...next.policy[list], code];
+    const res = await put("/settings", next);
+    saved = res.settings;
+    draft = structuredClone(res.settings);
+  }
+
   onMount(() => { loadSettings(); loadSetup(); });
 
   const state_ = $derived.by(() => {
@@ -128,7 +140,7 @@
   {#if tab === "live"}
     <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} />
   {:else if tab === "logs"}
-    <Logs />
+    <Logs {setCountry} />
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}
