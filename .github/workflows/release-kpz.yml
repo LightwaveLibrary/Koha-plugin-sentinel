@@ -2,33 +2,53 @@
 #
 # Runs when a release is published. The release tag must match the plugin
 # version (tag v0.1.9 for $VERSION = '0.1.9'), so a release can never carry
-# a package of a different version. Can also be run by hand from the
-# Actions tab to get the .kpz as a downloadable build artifact.
+# a package of a different version.
+#
+# Run it by hand from the Actions tab (Run workflow) to:
+#   - attach a kpz to a release that already exists: type its tag, e.g. v0.1.9
+#   - just get a kpz as a downloadable build artifact: leave the tag empty
 name: Build kpz for release
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach the kpz to (e.g. v0.1.9). Leave empty for a build artifact only."
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-kpz-${{ github.event.release.tag_name || github.ref }}
+  group: release-kpz-${{ github.event.release.tag_name || inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - name: Check the release exists
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || {
+            echo "::error::There is no release with the tag $TAG. Create the release first, or check the spelling."
+            exit 1
+          }
 
       - name: Check the tag matches the plugin version
-        if: github.event_name == 'release'
-        env:
-          TAG: ${{ github.event.release.tag_name }}
+        if: env.TAG != ''
         run: |
           version="$(sed -n "s/^our \$VERSION *= *'\([^']*\)';/\1/p" Koha/Plugin/Com/LightwaveLibrary/Sentinel.pm)"
           if [ "${TAG#v}" != "$version" ]; then
@@ -68,10 +88,9 @@ jobs:
         run: SENTINEL_BIN=target/x86_64-unknown-linux-musl/release/koha-sentinel python3 tests/e2e/run.py
 
       - name: Attach the kpz to the release
-        if: github.event_name == 'release'
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" dist/koha-plugin-sentinel-v*.kpz --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Keep the kpz as a build artifact
