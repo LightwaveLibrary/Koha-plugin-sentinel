@@ -21,6 +21,16 @@
   ];
   let tab = $state(TABS.some((t) => t.id === view) ? view : "live");
 
+  // Fill in lists a gatekeeper older than this page does not send yet, so
+  // every field has something to bind to (Svelte refuses to bind undefined).
+  function withDefaults(s) {
+    if (!s) return s;
+    s.policy ??= {};
+    s.client_ip ??= {};
+    for (const k of ["allow_cidrs", "deny_cidrs", "block_countries", "check_countries"]) s.policy[k] ??= [];
+    s.client_ip.trusted_proxies ??= [];
+    return s;
+  }
   let saved = $state(null);      // settings as stored in Koha
   let draft = $state(null);      // the copy being edited
   let loadError = $state("");
@@ -34,8 +44,8 @@
   async function loadSettings() {
     try {
       const data = await get("/settings");
-      saved = data.settings;
-      draft = structuredClone(data.settings);
+      saved = withDefaults(data.settings);
+      draft = structuredClone(withDefaults(data.settings));
       loadError = "";
     } catch (e) {
       loadError = e.message;
@@ -50,8 +60,8 @@
     saving = true; saveError = ""; savedNote = "";
     try {
       const data = await put("/settings", $state.snapshot(draft));
-      saved = data.settings;
-      draft = structuredClone(data.settings);
+      saved = withDefaults(data.settings);
+      draft = structuredClone(withDefaults(data.settings));
       savedNote = data.live ? T("saved_live") : T("saved_later");
       setTimeout(() => (savedNote = ""), 6000);
       loadSetup();
@@ -68,7 +78,7 @@
     try {
       const data = await get("/settings/defaults");
       const keepMode = draft?.server?.mode;
-      draft = structuredClone(data.settings);
+      draft = structuredClone(withDefaults(data.settings));
       if (keepMode) draft.server.mode = keepMode;
       saveError = "";
     } catch (e) { saveError = e.message; }
@@ -77,23 +87,23 @@
   // One click from the Live tab: trust the relay everyone arrives through.
   async function trustProxy(ip) {
     const data = await get("/settings");
-    const next = structuredClone(data.settings);
+    const next = structuredClone(withDefaults(data.settings));
     next.client_ip.trusted_proxies = [...new Set([...(next.client_ip.trusted_proxies ?? []), ip])];
     const res = await put("/settings", next);
-    saved = res.settings;
-    draft = structuredClone(res.settings);
+    saved = withDefaults(res.settings);
+    draft = structuredClone(withDefaults(res.settings));
   }
 
   // One click from the Logs tab: block a country, or always check it.
   async function setCountry(cc, list) {
     const data = await get("/settings");
-    const next = structuredClone(data.settings);
+    const next = structuredClone(withDefaults(data.settings));
     const code = cc.toUpperCase();
     for (const k of ["block_countries", "check_countries"]) next.policy[k] = (next.policy[k] ?? []).filter((c) => c.toUpperCase() !== code);
     next.policy[list] = [...next.policy[list], code];
     const res = await put("/settings", next);
-    saved = res.settings;
-    draft = structuredClone(res.settings);
+    saved = withDefaults(res.settings);
+    draft = structuredClone(withDefaults(res.settings));
   }
 
   onMount(() => { loadSettings(); loadSetup(); });

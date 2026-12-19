@@ -5591,60 +5591,72 @@ f3 && (f3.replaceChildren(), function(e, t) {
 			id: "setup",
 			label: Q("tab_setup")
 		}
-	], o = /* @__PURE__ */ F(ia(a.some((e) => e.id === n()) ? n() : "live")), s = /* @__PURE__ */ F(null), c = /* @__PURE__ */ F(null), l = /* @__PURE__ */ F(""), u = /* @__PURE__ */ F(""), d = /* @__PURE__ */ F(!1), f = /* @__PURE__ */ F(""), p = /* @__PURE__ */ F(null), m = /* @__PURE__ */ M(() => U(s) !== null && JSON.stringify(U(s)) !== JSON.stringify(U(c)));
-	async function h() {
-		try {
-			let e = await og("/settings");
-			I(s, e.settings, !0), I(c, structuredClone(e.settings), !0), I(l, "");
-		} catch (e) {
-			I(l, e.message, !0);
-		}
+	], o = /* @__PURE__ */ F(ia(a.some((e) => e.id === n()) ? n() : "live"));
+	function s(e) {
+		if (!e) return e;
+		e.policy ??= {}, e.client_ip ??= {};
+		for (let t of [
+			"allow_cidrs",
+			"deny_cidrs",
+			"block_countries",
+			"check_countries"
+		]) e.policy[t] ??= [];
+		return e.client_ip.trusted_proxies ??= [], e;
 	}
+	let c = /* @__PURE__ */ F(null), l = /* @__PURE__ */ F(null), u = /* @__PURE__ */ F(""), d = /* @__PURE__ */ F(""), f = /* @__PURE__ */ F(!1), p = /* @__PURE__ */ F(""), m = /* @__PURE__ */ F(null), h = /* @__PURE__ */ M(() => U(c) !== null && JSON.stringify(U(c)) !== JSON.stringify(U(l)));
 	async function g() {
 		try {
-			I(p, await og("/setup"), !0);
-		} catch {}
+			let e = await og("/settings");
+			I(c, s(e.settings), !0), I(l, structuredClone(s(e.settings)), !0), I(u, "");
+		} catch (e) {
+			I(u, e.message, !0);
+		}
 	}
 	async function _() {
-		I(d, !0), I(u, ""), I(f, "");
 		try {
-			let e = await cg("/settings", at(U(c)));
-			I(s, e.settings, !0), I(c, structuredClone(e.settings), !0), I(f, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => I(f, ""), 6e3), g();
+			I(m, await og("/setup"), !0);
+		} catch {}
+	}
+	async function v() {
+		I(f, !0), I(d, ""), I(p, "");
+		try {
+			let e = await cg("/settings", at(U(l)));
+			I(c, s(e.settings), !0), I(l, structuredClone(s(e.settings)), !0), I(p, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => I(p, ""), 6e3), _();
 		} catch (e) {
-			I(u, e.message, !0);
+			I(d, e.message, !0);
 		} finally {
-			I(d, !1);
+			I(f, !1);
 		}
 	}
-	function v() {
-		I(c, structuredClone(at(U(s))), !0), I(u, "");
+	function y() {
+		I(l, structuredClone(at(U(c))), !0), I(d, "");
 	}
-	async function y() {
+	async function b() {
 		try {
-			let e = await og("/settings/defaults"), t = U(c)?.server?.mode;
-			I(c, structuredClone(e.settings), !0), t && (U(c).server.mode = t), I(u, "");
+			let e = await og("/settings/defaults"), t = U(l)?.server?.mode;
+			I(l, structuredClone(s(e.settings)), !0), t && (U(l).server.mode = t), I(d, "");
 		} catch (e) {
-			I(u, e.message, !0);
+			I(d, e.message, !0);
 		}
 	}
-	async function b(e) {
-		let t = await og("/settings"), n = structuredClone(t.settings);
+	async function x(e) {
+		let t = await og("/settings"), n = structuredClone(s(t.settings));
 		n.client_ip.trusted_proxies = [.../* @__PURE__ */ new Set([...n.client_ip.trusted_proxies ?? [], e])];
 		let r = await cg("/settings", n);
-		I(s, r.settings, !0), I(c, structuredClone(r.settings), !0);
+		I(c, s(r.settings), !0), I(l, structuredClone(s(r.settings)), !0);
 	}
-	async function x(e, t) {
-		let n = await og("/settings"), r = structuredClone(n.settings), i = e.toUpperCase();
+	async function S(e, t) {
+		let n = await og("/settings"), r = structuredClone(s(n.settings)), i = e.toUpperCase();
 		for (let e of ["block_countries", "check_countries"]) r.policy[e] = (r.policy[e] ?? []).filter((e) => e.toUpperCase() !== i);
 		r.policy[t] = [...r.policy[t], i];
 		let a = await cg("/settings", r);
-		I(s, a.settings, !0), I(c, structuredClone(a.settings), !0);
+		I(c, s(a.settings), !0), I(l, structuredClone(s(a.settings)), !0);
 	}
 	hh(() => {
-		h(), g();
+		g(), _();
 	});
-	let S = /* @__PURE__ */ M(() => {
-		let e = U(p)?.status;
+	let C = /* @__PURE__ */ M(() => {
+		let e = U(m)?.status;
 		if (!e) return {
 			tone: "idle",
 			text: Q("state_checking")
@@ -5673,87 +5685,87 @@ f3 && (f3.replaceChildren(), function(e, t) {
 			text: Q("state_off")
 		};
 	});
-	var C = d3(), w = ma(C), T = L(w), E = L(T), D = z(E, 2), ee = R(z(L(D), 2), !0);
-	j(D), j(T);
-	var te = z(T, 2), ne = R(te, !0);
-	j(w);
-	var re = z(w, 2);
-	Y(re, 21, () => a, (e) => e.id, (e, t) => {
+	var w = d3(), T = ma(w), E = L(T), D = L(E), ee = z(D, 2), te = R(z(L(ee), 2), !0);
+	j(ee), j(E);
+	var ne = z(E, 2), re = R(ne, !0);
+	j(T);
+	var ie = z(T, 2);
+	Y(ie, 21, () => a, (e) => e.id, (e, t) => {
 		var n = i3();
 		let r;
 		var i = R(n, !0);
 		B(() => {
 			Z(n, "id", `ks-tab-${U(t).id ?? ""}`), Z(n, "aria-selected", U(o) === U(t).id), Z(n, "tabindex", U(o) === U(t).id ? 0 : -1), r = im(n, 1, "svelte-1n46o8q", null, r, { active: U(o) === U(t).id }), q(i, U(t).label);
 		}), W("click", n, () => I(o, U(t).id, !0)), K(e, n);
-	}), j(re);
-	var ie = z(re, 2), ae = L(ie), oe = (e) => {
+	}), j(ie);
+	var ae = z(ie, 2), oe = L(ae), se = (e) => {
 		f0(e, {
 			get setup() {
-				return U(p);
+				return U(m);
 			},
 			goSetup: () => I(o, "setup"),
-			trustProxy: b
+			trustProxy: x
 		});
-	}, se = (e) => {
-		n3(e, { setCountry: x });
 	}, ce = (e) => {
+		n3(e, { setCountry: S });
+	}, O = (e) => {
 		g2(e, {
 			get version() {
 				return r();
 			},
-			reload: g,
+			reload: _,
 			get setup() {
-				return U(p);
+				return U(m);
 			},
 			set setup(e) {
-				I(p, e, !0);
+				I(m, e, !0);
 			}
 		});
-	}, O = (e) => {
+	}, le = (e) => {
 		var t = a3(), n = L(t), r = z(n), i = R(r, !0);
 		j(t), B((e, t) => {
 			q(n, `${e ?? ""} `), q(i, t);
 		}, [() => Q("install_first"), () => Q("open_setup")]), W("click", r, () => I(o, "setup")), K(e, t);
-	}, le = (e) => {
+	}, ue = (e) => {
 		var t = o3(), n = L(t), r = z(n), i = R(r, !0);
 		j(t), B((e) => {
-			q(n, `${U(l) ?? ""} `), q(i, e);
-		}, [() => Q("try_again")]), W("click", r, h), K(e, t);
-	}, ue = (e) => {
+			q(n, `${U(u) ?? ""} `), q(i, e);
+		}, [() => Q("try_again")]), W("click", r, g), K(e, t);
+	}, k = (e) => {
 		var t = s3(), n = R(t, !0);
 		B((e) => q(n, e), [() => Q("loading_settings")]), K(e, t);
-	}, k = (e) => {
+	}, de = (e) => {
 		fv(e, {
 			get draft() {
-				return U(c);
+				return U(l);
 			},
 			set draft(e) {
-				I(c, e, !0);
+				I(l, e, !0);
 			}
 		});
-	}, de = (e) => {
+	}, A = (e) => {
 		e2(e, {
-			reset: y,
+			reset: b,
 			get draft() {
-				return U(c);
+				return U(l);
 			},
 			set draft(e) {
-				I(c, e, !0);
+				I(l, e, !0);
 			}
 		});
 	};
-	J(ae, (e) => {
-		U(o) === "live" ? e(oe) : U(o) === "logs" ? e(se, 1) : U(o) === "setup" ? e(ce, 2) : U(l) && U(p)?.status && !U(p).status.installed_version ? e(O, 3) : U(l) ? e(le, 4) : U(c) ? U(o) === "settings" ? e(k, 6) : e(de, -1) : e(ue, 5);
-	}), j(ie);
-	var A = z(ie, 2), fe = (e) => {
+	J(oe, (e) => {
+		U(o) === "live" ? e(se) : U(o) === "logs" ? e(ce, 1) : U(o) === "setup" ? e(O, 2) : U(u) && U(m)?.status && !U(m).status.installed_version ? e(le, 3) : U(u) ? e(ue, 4) : U(l) ? U(o) === "settings" ? e(de, 6) : e(A, -1) : e(k, 5);
+	}), j(ae);
+	var fe = z(ae, 2), pe = (e) => {
 		var t = u3();
 		let n;
 		var r = L(t), i = L(r), a = (e) => {
 			var t = c3(), n = R(t, !0);
-			B((e) => q(n, e), [() => Q("not_saved", { reason: U(u) })]), K(e, t);
+			B((e) => q(n, e), [() => Q("not_saved", { reason: U(d) })]), K(e, t);
 		}, o = (e) => {
 			var t = l3(), n = R(t, !0);
-			B(() => q(n, U(f))), K(e, t);
+			B(() => q(n, U(p))), K(e, t);
 		}, s = (e) => {
 			var t = mf();
 			B((e) => q(t, e), [() => Q("unsaved")]), K(e, t);
@@ -5762,24 +5774,24 @@ f3 && (f3.replaceChildren(), function(e, t) {
 			B((e) => q(t, e), [() => Q("all_saved")]), K(e, t);
 		};
 		J(i, (e) => {
-			U(u) ? e(a) : U(f) ? e(o, 1) : U(m) ? e(s, 2) : e(c, -1);
+			U(d) ? e(a) : U(p) ? e(o, 1) : U(h) ? e(s, 2) : e(c, -1);
 		}), j(r);
-		var l = z(r, 2), p = R(l, !0), h = z(l, 2), g = R(h, !0);
+		var l = z(r, 2), u = R(l, !0), m = z(l, 2), g = R(m, !0);
 		j(t), B((e, r) => {
-			n = im(t, 1, "savebar svelte-1n46o8q", null, n, { dirty: U(m) }), l.disabled = !U(m) || U(d), q(p, e), h.disabled = !U(m) || U(d), q(g, r);
-		}, [() => Q("discard"), () => U(d) ? Q("saving") : Q("save")]), W("click", l, v), W("click", h, _), K(e, t);
+			n = im(t, 1, "savebar svelte-1n46o8q", null, n, { dirty: U(h) }), l.disabled = !U(h) || U(f), q(u, e), m.disabled = !U(h) || U(f), q(g, r);
+		}, [() => Q("discard"), () => U(f) ? Q("saving") : Q("save")]), W("click", l, y), W("click", m, v), K(e, t);
 	};
-	J(A, (e) => {
-		(U(o) === "settings" || U(o) === "advanced") && U(c) && e(fe);
+	J(fe, (e) => {
+		(U(o) === "settings" || U(o) === "advanced") && U(l) && e(pe);
 	}), B((e, t) => {
-		Z(E, "src", r3), q(ee, e), im(te, 1, `ks-badge ${U(S).tone ?? ""}`, "svelte-1n46o8q"), q(ne, U(S).text), Z(re, "aria-label", t), Z(ie, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
-	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), W("keydown", re, function(e) {
+		Z(D, "src", r3), q(te, e), im(ne, 1, `ks-badge ${U(C).tone ?? ""}`, "svelte-1n46o8q"), q(re, U(C).text), Z(ie, "aria-label", t), Z(ae, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
+	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), W("keydown", ie, function(e) {
 		let t = a.findIndex((e) => e.id === U(o));
 		if (e.key === "ArrowRight") I(o, a[(t + 1) % a.length].id, !0);
 		else if (e.key === "ArrowLeft") I(o, a[(t + a.length - 1) % a.length].id, !0);
 		else return;
 		document.getElementById("ks-tab-" + U(o))?.focus();
-	}), K(e, C), _t();
+	}), K(e, w), _t();
 }, {
 	target: f3,
 	props: {
