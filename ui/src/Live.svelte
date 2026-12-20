@@ -10,6 +10,10 @@
   // Addresses added to "Always blocked" from the feed during this visit.
   let alwaysBlocked = $state([]);
   let blockNote = $state("");
+  // Addresses blocked from the feed: their allowed rows fade, then leave the table.
+  let removedIps = $state([]);
+  const REMOVE_AFTER_MS = 4000;
+  const wasAllowed = (e) => e.action === "allow" || e.action === "pass";
   const isPrivate = (ip) => /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd]|fe[89ab])/i.test(ip);
   let trustNote = $state("");
 
@@ -75,7 +79,7 @@
   const WHY = { pass: "reach_pass", default: "reach_default", "allow-list": "reach_allow_list", api: "reach_api", "verified-search-engines": "reach_verified", monitor: "reach_monitor" };
   const whyLabel = (w) => (WHY[w] ? T(WHY[w]) : w);
   const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
-  const shown = $derived(events.filter(FILTERS.find((f) => f.id === filter).match).slice(0, 120));
+  const shown = $derived(events.filter(FILTERS.find((f) => f.id === filter).match).filter((e) => !(wasAllowed(e) && removedIps.includes(e.ip))).slice(0, 120));
   const monitor = $derived(data?.status?.mode === "monitor");
   const off = $derived(data?.status?.mode === "off");
   const banned = $derived(new Set((data?.bans ?? []).map((b) => b.net.replace(/\/(32|128)$/, ""))));
@@ -93,7 +97,7 @@
   const groups = $derived(data?.stats?.crawler_groups || []);
   const groupUas = $derived(new Set(groups.map((g) => g.user_agent)));
   const trust = (ip) => act("trust", async () => { await trustProxy(ip); trustNote = T("proxy_trusted", { ip }); });
-  const blockAlways = (ip) => act("always:" + ip, async () => { const entry = await alwaysBlock(ip); alwaysBlocked = [...alwaysBlocked, ip]; blockNote = T("always_blocked_note", { entry }); });
+  const blockAlways = (ip) => act("always:" + ip, async () => { const entry = await alwaysBlock(ip); alwaysBlocked = [...alwaysBlocked, ip]; blockNote = T("always_blocked_note", { entry }); setTimeout(() => { removedIps = [...removedIps, ip]; }, REMOVE_AFTER_MS); });
   const unblock = (net) => act("unban:" + net, () => del("/bans?target=" + encodeURIComponent(net)));
   const attack = (on) => act("attack", () => post("/attack", { on, secs: 0 }));
 
@@ -319,7 +323,7 @@
           <tbody>
             {#each shown as e (e.seq)}
               {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
-              <tr>
+              <tr class:leaving={wasAllowed(e) && alwaysBlocked.includes(e.ip)}>
                 <td class="ks-mono">{clock(e.ts)}</td>
                 <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc" title={placeTitle(e)}>{e.country}</span>{/if}{#if e.city || e.region}<div class="place">{placeTitle(e)}</div>{/if}</td>
                 <td><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
@@ -327,7 +331,7 @@
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
                 <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
                 <td class="nowrap">
-                  {#if (e.action === "allow" || e.action === "pass") && !isPrivate(e.ip)}
+                  {#if wasAllowed(e) && !isPrivate(e.ip)}
                     {#if alwaysBlocked.includes(e.ip)}<span class="ks-sub">{T("always_blocked_done")}</span>
                     {:else}<button type="button" class="ks-btn small danger" disabled={busy === "always:" + e.ip} title={T("always_block_title", { ip: e.ip })} onclick={() => blockAlways(e.ip)}>{T("always_block")}</button>{/if}
                   {/if}
@@ -344,6 +348,7 @@
 {/if}
 
 <style>
+  tr.leaving { opacity: 0.45; transition: opacity 3.5s ease-in; }
   .nowrap { white-space: nowrap; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }

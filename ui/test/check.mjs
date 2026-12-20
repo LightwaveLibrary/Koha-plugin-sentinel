@@ -35,6 +35,9 @@ await clickButton("Allowed"); await wait(300);
   if (ip) {
     await page.evaluate((ip) => [...document.querySelectorAll(".feed tbody tr")].find((r) => r.cells[1].querySelector(".ks-mono").textContent === ip).querySelector("button.danger").click(), ip); await wait(1500);
     check(`Always block adds ${ip}/32 to Always blocked`, (await page.evaluate(() => document.querySelector(".feed + .ks-note.good, .ks-note.good")?.textContent ?? "")).includes(ip + "/32"), await page.evaluate(() => document.querySelector(".ks-note.good")?.textContent ?? "none"));
+    check("the blocked row stays a moment, marked done", await page.evaluate((ip) => [...document.querySelectorAll(".feed tbody tr")].some((r) => r.cells[1].querySelector(".ks-mono").textContent === ip && r.classList.contains("leaving")), ip));
+    await wait(4000);
+    check("then its allowed rows leave the table", await page.evaluate((ip) => ![...document.querySelectorAll(".feed tbody tr")].some((r) => r.cells[1].querySelector(".ks-mono").textContent === ip && r.querySelector("td:nth-child(3)").textContent.includes("Allowed")), ip));
   }
 }
 await clickButton("Stopped"); await wait(300);
