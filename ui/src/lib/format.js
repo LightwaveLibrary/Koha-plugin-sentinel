@@ -47,3 +47,22 @@ export const ACTIONS = {
   deny: { key: "act_deny", tone: "stop" },
   throttle: { key: "act_throttle", tone: "stop" },
 };
+
+// A short, readable name for a browser string, so rows that all start with
+// "Mozilla/5.0 (" can be told apart: "Chrome 143 · Windows", "GPTBot 1.2".
+export function uaSummary(ua) {
+  if (!ua) return "";
+  const bot = ua.match(/compatible;\s*([A-Za-z][\w.-]*?)(?:\/([\d.]+))?[;)]/) || ua.match(/\b([A-Za-z][\w-]*(?:bot|spider|crawler|Bot|Spider|Crawler)[\w-]*)(?:\/([\d.]+))?/);
+  if (bot && !/^MSIE$/.test(bot[1])) return bot[2] ? `${bot[1]} ${bot[2]}` : bot[1];
+  if (!/^Mozilla\//.test(ua)) return ua.split(/[\s(]/)[0];
+  const ver = (re) => { const m = ua.match(re); return m ? m[1].split(".")[0] : ""; };
+  let name = "", v = "";
+  if ((v = ver(/Edg(?:e|A|iOS)?\/([\d.]+)/))) name = "Edge";
+  else if ((v = ver(/OPR\/([\d.]+)/))) name = "Opera";
+  else if ((v = ver(/(?:Firefox|FxiOS)\/([\d.]+)/))) name = "Firefox";
+  else if ((v = ver(/HeadlessChrome\/([\d.]+)/))) name = "Headless Chrome";
+  else if ((v = ver(/(?:Chrome|CriOS)\/([\d.]+)/))) name = "Chrome";
+  else if ((v = ver(/Version\/([\d.]+).*Safari/))) name = "Safari";
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "";
+  return [name && (v ? `${name} ${v}` : name), os].filter(Boolean).join(" · ") || ua.slice(0, 40);
+}

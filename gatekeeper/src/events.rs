@@ -198,14 +198,14 @@ impl Events {
     }
 
     /// Counts a let-through request that ended on Koha's "not found" page.
-    /// Returns true when the caller should also `push` the event (sampled).
+    /// Returns true when the caller should also `push` the event.
     pub fn count_not_found(&self, ip: IpAddr, now_secs: u64) -> bool {
         self.not_found.fetch_add(1, Relaxed);
         if let Some(mut s) = self.ips.get_mut(&ip) {
             s.last_seen = now_secs;
         }
-        let n = self.allow_sample.load(Relaxed);
-        self.sample_counter.fetch_add(1, Relaxed) % n == 0
+        // Every one is kept: the Not found tab lists what scanners probe for.
+        true
     }
 
     pub fn note_client(&self, ip: IpAddr, country: Option<&str>, ua: &str) {

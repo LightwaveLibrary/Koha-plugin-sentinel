@@ -179,6 +179,11 @@ try:
     check("not-found pages are kept out of the allowed count", after["not_found"] - before["not_found"] == 2 and after["allow"] == before["allow"], f"{before} {after}")
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=2000")
     check("and show as not found in the feed", sum(1 for e in json.loads(b)["events"] if e["ip"] == "192.0.2.44" and e["action"] == "notfound") == 2)
+    s, _, b = admin("GET", "/api/v1/logs?from=0&to=99999999999&action=notfound")
+    r = json.loads(b)["result"]
+    check("the Not found search lists the missing paths", r["total"] >= 2 and any(x["key"] == "/cgi-bin/koha/errors/404.pl" for x in r["top_paths"]), b[:300])
+    s, _, b = admin("GET", "/api/v1/logs?from=0&to=99999999999&action=%21notfound&ip=192.0.2.44")
+    check("and the All view leaves them out", json.loads(b)["result"]["total"] == 0, b[:200])
     cfg["policy"]["block_countries"] = ["KP"]; cfg["policy"]["check_countries"] = ["BR"]
     json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
     check("country lists are accepted", s == 200, b[:120])
