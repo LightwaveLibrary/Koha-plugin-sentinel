@@ -33,10 +33,10 @@ check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child
 // Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
 const ip = await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (rows) => rows.find((r) => r.querySelector("button.danger"))?.querySelector(".ks-mono")?.textContent);
 await clickButton("Block 24 h"); await wait(1200);
-check(`blocking ${ip} lists it under "Blocked by you"`, (await text(".ks-grid2 .ks-card:nth-child(2)")).includes(ip));
+check(`blocking ${ip} lists it under "Blocked addresses"`, (await text(".ks-grid2 .ks-card:nth-child(2)")).includes(ip));
 await shot("live");
 await clickButton("Unblock"); await wait(1200);
-check("unblocking removes it", (await text(".ks-grid2 .ks-card:nth-child(2)")).includes("No manual blocks"));
+check("unblocking removes it", !(await text(".ks-grid2 .ks-card:nth-child(2)")).includes(ip + "\n") && !(await page.$$eval(".ks-grid2 .ks-card:nth-child(2) .ks-mono", (m, ip) => m.some((x) => x.textContent === ip), ip)));
 await clickButton("Turn on now"); await wait(2500);
 check("under-attack mode can be forced on", (await text(".tile.attack .v")) === "On");
 await clickButton("Turn off"); await wait(2500);
@@ -46,7 +46,7 @@ check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]',
 
 console.log("Settings");
 await tab("Settings");
-check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
 check("nothing to save at first", (await text(".savebar .msg")) === "All changes are saved.");
 await page.$eval('.mode input[value="monitor"]', (e) => e.click()); await wait(200);
 check("changing mode marks the page unsaved", (await text(".savebar .msg")).startsWith("You have changes"));
@@ -76,6 +76,9 @@ await page.evaluate(() => [...document.querySelectorAll(".ks-switch")].find((l) 
 await clickButton("Save changes"); await wait(1500);
 await clickButton("Download now"); await wait(1500);
 check("the country database can be downloaded from the page", /Downloaded the 2026-12 database/.test(await text("#koha-sentinel")));
+await page.evaluate(() => [...document.querySelectorAll(".ks-switch")].find((l) => l.textContent.includes("pass a daily limit")).querySelector("input").click()); await wait(200);
+await page.evaluate(() => { const i = [...document.querySelectorAll(".autoc input[type=number]")][0]; i.value = "50"; i.dispatchEvent(new Event("input", { bubbles: true })); }); await wait(200);
+check("the automatic country block can be switched on with a limit", await page.$eval(".autoc input[type=number]", (i) => !i.disabled && i.value === "50"));
 await shot("countries");
 
 console.log("Advanced");

@@ -78,6 +78,16 @@ fn check_countries(cfg: &Config) -> Result<(), String> {
             }
         }
     }
+    let a = &p.country_auto_block;
+    if a.enabled && a.requests < 50 {
+        return Err("Blocking countries automatically needs a limit of at least 50 requests a day, or ordinary visits would block whole countries.".into());
+    }
+    if a.exempt.len() > 300 {
+        return Err("The list of countries never blocked automatically is too long.".into());
+    }
+    if let Some(c) = a.exempt.iter().find(|c| { let c = c.trim(); c.len() != 2 || !c.chars().all(|x| x.is_ascii_alphanumeric()) }) {
+        return Err(format!("\"{c}\" is not a country code. Use the two-letter code, such as US, GB or FR."));
+    }
     if let Some(c) = p.block_countries.iter().find(|c| p.check_countries.iter().any(|d| d.trim().eq_ignore_ascii_case(c.trim()))) {
         return Err(format!("{} is both blocked and always checked. Pick one.", c.trim().to_ascii_uppercase()));
     }
@@ -92,6 +102,10 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
             "The browser check is set to level {}, which could keep a phone working for minutes. The highest allowed level is {MAX_DIFFICULTY}.",
             c.difficulty
         ));
+    }
+    let nf = &cfg.policy.not_found_block;
+    if nf.enabled && (nf.after == 0 || nf.window_secs < 60 || nf.window_secs > 86400 || nf.block_secs < 60 || nf.block_secs > 30 * 86400) {
+        return Err("Blocking for missing pages needs at least 1 page, a window between 1 minute and 1 day, and a block between 1 minute and 30 days.".into());
     }
     if (1..20).contains(&c.pass_budget) {
         return Err(format!(
@@ -262,6 +276,7 @@ mod tests {
         rejects(|v| v["policy"]["deny_cidrs"] = json!(["::/0"]), "huge part of the internet");
         rejects(|v| v["challenge"]["difficulty"] = json!(30), "highest allowed level is 22");
         rejects(|v| v["challenge"]["pass_budget"] = json!(5), "Use 20 or more");
+        rejects(|v| v["policy"]["not_found_block"] = json!({"enabled": true, "after": 3, "window_secs": 10, "block_secs": 86400}), "window between 1 minute");
         rejects(|v| v["challenge"]["cookie_ttl_secs"] = json!(5), "at least 10 minutes");
         rejects(|v| v["rate_limits"][0]["requests"] = json!(2), "fewer than 6 requests per minute");
         rejects(|v| v["rate_limits"][2]["burst"] = json!(1), "burst below 3");
@@ -301,6 +316,8 @@ mod tests {
         v["policy"]["check_countries"] = json!(["CN"]);
         assert!(verdict(v).is_ok());
         rejects(|v| v["policy"]["block_countries"] = json!(["Russia"]), "not a country code");
+        rejects(|v| v["policy"]["country_auto_block"] = json!({"enabled": true, "requests": 10}), "at least 50 requests");
+        rejects(|v| v["policy"]["country_auto_block"] = json!({"exempt": ["USA"]}), "not a country code");
         rejects(|v| { v["policy"]["block_countries"] = json!(["RU"]); v["policy"]["check_countries"] = json!(["ru"]); }, "both blocked and always checked");
     }
 }

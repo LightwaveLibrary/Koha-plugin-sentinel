@@ -271,7 +271,7 @@
           <tbody>
             {#each data.bans as b (b.net)}
               <tr>
-                <td><span class="ks-mono">{b.net.replace(/\/(32|128)$/, "")}</span><div class="ua">{until(b.expires)}</div></td>
+                <td><span class="ks-mono">{b.net.replace(/\/(32|128)$/, "")}</span><div class="ua">{until(b.expires)}{#if b.reason} · {b.reason}{/if}</div></td>
                 <td class="r"><button type="button" class="ks-btn small" disabled={busy === "unban:" + b.net} onclick={() => unblock(b.net)}>{T("unblock")}</button></td>
               </tr>
             {/each}

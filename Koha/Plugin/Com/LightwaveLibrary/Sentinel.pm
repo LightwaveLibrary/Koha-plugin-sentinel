@@ -19,7 +19,7 @@ use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.14';
+our $VERSION  = '0.1.15';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -167,6 +167,7 @@ sub api_routes {
             post   => $route->( 'add_ban', 'tool', parameters => [$body] ),
             delete => $route->( 'remove_ban', 'tool', parameters => [ $query->('target') ] ),
         },
+        '/country-blocks' => { delete => $route->( 'remove_country_block', 'configure', parameters => [ $query->('cc') ] ) },
         '/attack'   => { post => $route->( 'set_attack', 'tool', parameters => [$body] ) },
         '/logs'     => {
             get => $route->(

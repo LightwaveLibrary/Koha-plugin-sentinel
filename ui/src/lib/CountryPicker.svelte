@@ -40,7 +40,7 @@
     <h3>{T("cc_seen")}</h3>
     <div class="bubbles">
       {#each seen as t (t.cc)}
-        <button type="button" class="bubble {stateOf(t.cc)}" aria-label={label(t.cc)} title={label(t.cc)} onclick={() => tap(t.cc)}>
+        <button type="button" class="bubble {stateOf(t.cc)}" aria-label={label(t.cc) + ". " + T("cc_requests", { n: compact(t.requests) })} title={label(t.cc) + "\n" + T("cc_requests", { n: compact(t.requests) })} onclick={() => tap(t.cc)}>
           <span class="flag" aria-hidden="true">{flag(t.cc)}</span><span class="code">{t.cc}</span><span class="n">{compact(t.requests)}</span>
         </button>
       {/each}
