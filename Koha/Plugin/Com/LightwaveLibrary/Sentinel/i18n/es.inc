@@ -262,6 +262,7 @@
     always_block_title           = 'Añadir {ip} a Siempre bloqueadas en Ajustes, como una sola dirección',
     always_blocked_done          = 'Bloqueada siempre',
     always_blocked_note          = 'Se añadió {entry} a Siempre bloqueadas en Ajustes. Quítela allí para volver a permitirla.',
+    xf_err_apply                 = 'No se pudo incorporar ese archivo ({reason}). No se cambió nada.',
     err_session                  = 'Su sesión de Koha ha caducado o no tiene permiso. Vuelva a iniciar sesión.',
     err_status                   = 'Koha respondió con un error ({status}).',
     ban_permanent                = 'Permanente',
