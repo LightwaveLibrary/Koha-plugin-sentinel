@@ -11,6 +11,8 @@
 
   let data = $state(null);        // latest dashboard answer
   let events = $state([]);        // newest first
+  // "City, Region" from an event, when the gatekeeper knows the place.
+  const placeTitle = (e) => [e.city, e.region ? e.region.split(":").slice(1).join(":") : ""].filter(Boolean).join(", ");
   let error = $state("");
   let paused = $state(false);
   let filter = $state("stopped");
@@ -314,7 +316,7 @@
               {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
               <tr>
                 <td class="ks-mono">{clock(e.ts)}</td>
-                <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc">{e.country}</span>{/if}</td>
+                <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc" title={placeTitle(e)}>{e.country}</span>{/if}{#if e.city || e.region}<div class="place">{placeTitle(e)}</div>{/if}</td>
                 <td><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
                 <td>{why(e)}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
@@ -348,6 +350,7 @@
   .groups .gua { max-width: 640px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
   .groups .cc:first-child { margin-left: 0; }
   .groups td.r { white-space: nowrap; vertical-align: top; }
+  .place { font-size: 11px; color: var(--ks-muted); max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
   .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }
   .chips { display: inline-flex; border: 1px solid var(--ks-line-strong); border-radius: 7px; overflow: hidden; }
