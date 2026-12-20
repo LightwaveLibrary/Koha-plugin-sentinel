@@ -262,6 +262,7 @@
     always_block_title           = 'Ajouter {ip} aux adresses toujours bloquées des Réglages, comme adresse seule',
     always_blocked_done          = 'Toujours bloquée',
     always_blocked_note          = '{entry} ajoutée aux adresses toujours bloquées dans les Réglages. Retirez-la là pour la laisser revenir.',
+    xf_err_apply                 = 'Impossible d\'importer ce fichier ({reason}). Rien n\'a été modifié.',
     err_session                  = 'Votre session Koha a expiré ou vous n’avez pas l’autorisation. Reconnectez-vous.',
     err_status                   = 'Koha a répondu par une erreur ({status}).',
     ban_permanent                = 'Permanent',

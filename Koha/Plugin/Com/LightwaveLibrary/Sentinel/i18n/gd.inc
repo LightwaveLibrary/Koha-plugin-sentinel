@@ -262,6 +262,7 @@
     always_block_title           = 'Cuir {ip} ri Bacte an-còmhnaidh sna Roghainnean, mar aon seòladh',
     always_blocked_done          = 'Bacte an-còmhnaidh',
     always_blocked_note          = 'Chaidh {entry} a chur ri Bacte an-còmhnaidh sna Roghainnean. Thoir air falbh e an sin gus a leigeil a-steach a-rithist.',
+    xf_err_apply                 = 'Cha b\' urrainn am faidhle sin a thoirt a-steach ({reason}). Cha deach dad atharrachadh.',
     err_session                  = 'Dh\'fhalbh an ùine air an t-seisean Koha agad no chan eil cead agad. Clàraich a-steach a-rithist.',
     err_status                   = 'Fhreagair Koha le mearachd ({status}).',
     ban_permanent                = 'Buan',

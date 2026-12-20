@@ -262,6 +262,7 @@
     always_block_title           = 'Ychwanegu {ip} at Wedi’u rhwystro bob tro yn y Gosodiadau, fel un cyfeiriad',
     always_blocked_done          = 'Wedi’i rwystro bob tro',
     always_blocked_note          = 'Ychwanegwyd {entry} at Wedi’u rhwystro bob tro yn y Gosodiadau. Tynnwch ef yno i’w ganiatáu eto.',
+    xf_err_apply                 = 'Methwyd dod â\'r ffeil honno i mewn ({reason}). Ni newidiwyd dim.',
     err_session                  = 'Mae eich sesiwn Koha wedi dod i ben neu does gennych chi ddim caniatâd. Mewngofnodwch eto.',
     err_status                   = 'Atebodd Koha gyda gwall ({status}).',
     ban_permanent                = 'Parhaol',

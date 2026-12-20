@@ -262,6 +262,7 @@
     always_block_title           = 'Cuir {ip} le Blocáilte i gcónaí sna Socruithe, mar sheoladh aonair',
     always_blocked_done          = 'Blocáilte i gcónaí',
     always_blocked_note          = 'Cuireadh {entry} le Blocáilte i gcónaí sna Socruithe. Bain é ansin chun é a ligean isteach arís.',
+    xf_err_apply                 = 'Níorbh fhéidir an comhad sin a thabhairt isteach ({reason}). Níor athraíodh aon rud.',
     err_session                  = 'Tá do sheisiún Koha imithe in éag nó níl cead agat. Sínigh isteach arís.',
     err_status                   = 'D\'fhreagair Koha le hearráid ({status}).',
     ban_permanent                = 'Buan',
