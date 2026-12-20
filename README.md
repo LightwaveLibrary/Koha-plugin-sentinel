@@ -31,7 +31,11 @@ stopped and what gets through.
 > non-web services are never touched, and **the staff interface never goes
 > through Sentinel**.
 
-<!-- VIDEO: explainer video goes here -->
+<p align="center">
+  <a href="docs/video/koha-sentinel-explainer.mp4"><img src="docs/screenshots/video-poster.jpg" alt="Watch the Koha Sentinel explainer video (5 min 33 s)" width="720"></a>
+  <br>
+  <sub>▶️ <a href="docs/video/koha-sentinel-explainer.mp4">Watch the explainer</a> (5 min 33 s) · <a href="docs/video/koha-sentinel-explainer.srt">captions</a></sub>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/live.png" alt="The Live tab: stopped before Koha, what reached Koha, spread-out crawlers" width="900">

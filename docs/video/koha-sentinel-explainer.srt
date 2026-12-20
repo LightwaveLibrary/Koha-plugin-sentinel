@@ -1,0 +1,127 @@
+1
+00:00:00,500 --> 00:00:08,177
+Meet Koha Sentinel: bot protection for your Koha library catalog.
+
+2
+00:00:09,577 --> 00:00:22,257
+AI crawlers and scrapers hammer catalog searches and record pages...
+
+3
+00:00:22,257 --> 00:00:26,490
+...and real readers end up waiting.
+
+4
+00:00:28,682 --> 00:00:40,000
+Sentinel's gatekeeper sits between Apache and one Koha instance's Plack socket.
+
+5
+00:00:40,000 --> 00:00:47,434
+It works with or without Cloudflare, and never touches SIP2 or the staff interface.
+
+6
+00:00:50,355 --> 00:00:57,955
+First it finds the real visitor address. Forwarded headers count only from trusted proxies or Cloudflare.
+
+7
+00:00:57,955 --> 00:01:05,722
+IPv6 visitors are grouped by /64, so hopping between addresses earns no fresh allowance.
+
+8
+00:01:08,957 --> 00:01:16,023
+Every request is checked in the same order: pass cookie, bans, then the rules from top to bottom.
+
+9
+00:01:16,023 --> 00:01:30,786
+The answer is allow, check, refuse or slow down. Checks and refusals never reach Koha.
+
+10
+00:01:33,957 --> 00:01:41,091
+Some cases are clear: self-named AI crawlers are refused, and DNS-confirmed search engines get in.
+
+11
+00:01:41,091 --> 00:01:54,274
+Other signs add points. Ten points earns a browser check; thirty is refused outright.
+
+12
+00:01:56,731 --> 00:02:07,430
+Searches and record pages ask for a browser check: a small proof-of-work puzzle.
+
+13
+00:02:07,430 --> 00:02:14,897
+A reader's browser solves it in a second or two. The pass covers 300 pages and belongs to that browser.
+
+14
+00:02:14,897 --> 00:02:22,597
+Automated browsers, such as headless Chrome or remote-controlled ones, are turned away.
+
+15
+00:02:24,757 --> 00:02:41,023
+Speed limits count requests per address, and per network block for crawlers that rotate addresses.
+
+16
+00:02:41,023 --> 00:02:48,390
+Readers with a pass get a bigger allowance. Past that, they're asked to slow down.
+
+17
+00:02:50,647 --> 00:02:57,447
+If catalog traffic spikes past 25 requests a second, under-attack mode switches on by itself.
+
+18
+00:02:57,447 --> 00:03:04,347
+For 10 minutes every catalog page needs a pass, and the puzzle gets harder.
+
+19
+00:03:06,363 --> 00:03:16,020
+Each country can be left alone, always checked, or blocked, with a tap.
+
+20
+00:03:16,020 --> 00:03:24,453
+Countries come from Cloudflare or an offline database, and a guardrail protects your main readers.
+
+21
+00:03:27,592 --> 00:03:36,782
+Regions and states get their own bubbles: always check, block, or always let through.
+
+22
+00:03:36,782 --> 00:03:46,536
+Country, region and city maps are downloaded once per server and shared by every Koha instance.
+
+23
+00:03:49,471 --> 00:03:58,117
+A hidden trap link on every catalog page catches crawlers that follow it: a 24-hour block.
+
+24
+00:03:58,117 --> 00:04:07,133
+Visitors from cloud and hosting networks get the browser check. MARC, unAPI and OAI are covered.
+
+25
+00:04:09,521 --> 00:04:17,908
+Scanners that keep hitting missing pages are caught: 3 in 10 minutes means a 24-hour block.
+
+26
+00:04:17,908 --> 00:04:26,343
+Optionally, a country over 300 requests in 24 hours is blocked automatically.
+
+27
+00:04:28,986 --> 00:04:36,349
+A single strictness dial runs from 1, Lenient, to 5, Strict. Level 3, Balanced, is the default.
+
+28
+00:04:36,349 --> 00:04:44,849
+It sets thresholds, check difficulty, passes, speed limits, missing pages and spike level together.
+
+29
+00:04:47,620 --> 00:04:53,687
+Start in Watch only: Sentinel records what it would do, but lets everyone through.
+
+30
+00:04:53,687 --> 00:05:09,726
+Live and Logs show who is let in, who is stopped, and where they come from. Then switch to Protect.
+
+31
+00:05:12,211 --> 00:05:21,134
+The cost: about 0.9 milliseconds extra per allowed request at the median, in a worst-case test.
+
+32
+00:05:22,534 --> 00:05:32,507
+Koha Sentinel: install it, watch, then protect.
