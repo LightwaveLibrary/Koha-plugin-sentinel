@@ -261,6 +261,7 @@
     always_block_title           = 'Add {ip} to Always blocked in Settings, as a single address',
     always_blocked_done          = 'Always blocked',
     always_blocked_note          = 'Added {entry} to Always blocked in Settings. Remove it there to let it back in.',
+    xf_err_apply                 = 'That file couldn\'t be brought in ({reason}). Nothing was changed.',
     err_session                  = 'Your Koha session has expired or you lack permission. Sign in again.',
     err_status                   = 'Koha answered with an error ({status}).',
     ban_permanent                = 'Permanent',

@@ -5027,70 +5027,76 @@ function o3(e, t, { sections: n = t.sections, add: r = !1 } = {}) {
 var s3 = /* @__PURE__ */ G("<label class=\"ks-check svelte-1pdaaeg\"><input type=\"checkbox\"/> </label>"), c3 = /* @__PURE__ */ G("<p class=\"ks-note warn\"> </p>"), l3 = /* @__PURE__ */ G("<p class=\"ks-note error\"> </p>"), u3 = /* @__PURE__ */ G("<p class=\"ks-sub\"> </p>"), d3 = /* @__PURE__ */ G("<div class=\"lists svelte-1pdaaeg\" role=\"radiogroup\"><label class=\"ks-check svelte-1pdaaeg\"><input type=\"radio\" name=\"ks-xf-add\"/> </label> <label class=\"ks-check svelte-1pdaaeg\"><input type=\"radio\" name=\"ks-xf-add\"/> </label></div>"), f3 = /* @__PURE__ */ G("<p class=\"from svelte-1pdaaeg\"> </p> <!> <!> <!> <p><button type=\"button\" class=\"ks-btn primary\"> </button></p>", 1), p3 = /* @__PURE__ */ G("<p class=\"ks-note good\"> </p>"), m3 = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <div class=\"cols svelte-1pdaaeg\"><section><h3 class=\"svelte-1pdaaeg\"> </h3> <!> <p><button type=\"button\" class=\"ks-btn\"> </button></p> <!></section> <section><h3 class=\"svelte-1pdaaeg\"> </h3> <label class=\"ks-btn filebtn svelte-1pdaaeg\"> <input type=\"file\" accept=\".json,application/json\" class=\"svelte-1pdaaeg\"/></label> <!> <!> <!></section></div></div>");
 function h3(e, t) {
 	mt(t, !0);
-	let n = mh(t, "version", 3, ""), r = mh(t, "dirty", 3, !1), i = Object.keys(t3), a = {
+	let n = mh(t, "draft", 15), r = mh(t, "version", 3, ""), i = mh(t, "dirty", 3, !1), a = Object.keys(t3), o = {
 		rules: Q("xf_rules"),
 		places: Q("xf_places"),
 		networks: Q("xf_networks")
-	}, o = (e) => a[e] ?? e, s = ra(Object.fromEntries(i.map((e) => [e, !0]))), c = /* @__PURE__ */ I(null), l = /* @__PURE__ */ I(ra({})), u = /* @__PURE__ */ I(!0), d = /* @__PURE__ */ I(""), f = /* @__PURE__ */ I("");
-	function p() {
-		o3(t.draft, U(c), {
-			sections: U(c).sections.filter((e) => U(l)[e]),
-			add: U(u)
-		}), L(d, Q("xf_done"), !0), L(c, null);
+	}, s = (e) => o[e] ?? e, c = ra(Object.fromEntries(a.map((e) => [e, !0]))), l = /* @__PURE__ */ I(null), u = /* @__PURE__ */ I(ra({})), d = /* @__PURE__ */ I(!0), f = /* @__PURE__ */ I(""), p = /* @__PURE__ */ I("");
+	function m() {
+		L(f, ""), L(p, "");
+		try {
+			let e = rt(U(l));
+			n(o3(structuredClone(rt(n())), e, {
+				sections: e.sections.filter((e) => U(u)[e]),
+				add: U(d)
+			})), L(f, Q("xf_done"), !0), L(l, null);
+		} catch (e) {
+			L(p, Q("xf_err_apply", { reason: e?.message ?? String(e) }), !0);
+		}
 	}
-	let m = (e) => {
+	let h = (e) => {
 		let t = new Date(e);
 		return isNaN(t) ? "" : t.toLocaleString();
-	}, h = /* @__PURE__ */ P(() => U(c) && U(c).sections.some((e) => e !== "rules" && U(l)[e]));
-	var g = m3(), _ = R(g), v = R(_), y = R(v), b = V(y);
+	}, g = /* @__PURE__ */ P(() => U(l) && U(l).sections.some((e) => e !== "rules" && U(u)[e]));
+	var _ = m3(), v = R(_), y = R(v), b = R(y), x = V(b);
 	{
 		let e = /* @__PURE__ */ P(() => Q("xf_help"));
-		t1(b, { get text() {
+		t1(x, { get text() {
 			return U(e);
 		} });
 	}
-	N(v), N(_);
-	var x = V(_, 2), S = R(x), C = R(S), w = B(C, !0), T = V(C, 2);
-	Y(T, 16, () => i, (e) => e, (e, t) => {
+	N(y), N(v);
+	var S = V(v, 2), C = R(S), w = R(C), T = B(w, !0), E = V(w, 2);
+	Y(E, 16, () => a, (e) => e, (e, t) => {
 		var n = s3(), r = R(n);
 		X(r);
 		var i = V(r);
-		N(n), H((e) => q(i, ` ${e ?? ""}`), [() => o(t)]), sh(r, () => s[t], (e) => s[t] = e), K(e, n);
+		N(n), H((e) => q(i, ` ${e ?? ""}`), [() => s(t)]), sh(r, () => c[t], (e) => c[t] = e), K(e, n);
 	});
-	var E = V(T, 2), D = R(E), O = B(D, !0);
-	N(E);
-	var ee = V(E, 2), te = (e) => {
+	var D = V(E, 2), O = R(D), ee = B(O, !0);
+	N(D);
+	var te = V(D, 2), ne = (e) => {
 		var t = c3(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("xf_unsaved")]), K(e, t);
 	};
-	J(ee, (e) => {
-		r() && e(te);
-	}), N(S);
-	var ne = V(S, 2), k = R(ne), re = B(k, !0), ie = V(k, 2), ae = R(ie, !0), oe = V(ae);
-	N(ie);
-	var A = V(ie, 2), se = (e) => {
+	J(te, (e) => {
+		i() && e(ne);
+	}), N(C);
+	var k = V(C, 2), re = R(k), ie = B(re, !0), ae = V(re, 2), oe = R(ae, !0), A = V(oe);
+	N(ae);
+	var se = V(ae, 2), ce = (e) => {
 		var t = l3(), n = B(t, !0);
-		H(() => q(n, U(f))), K(e, t);
+		H(() => q(n, U(p))), K(e, t);
 	};
-	J(A, (e) => {
-		U(f) && e(se);
+	J(se, (e) => {
+		U(p) && e(ce);
 	});
-	var ce = V(A, 2), j = (e) => {
+	var j = V(se, 2), le = (e) => {
 		var t = f3(), n = z(t), r = B(n, !0), i = V(n, 2);
-		Y(i, 16, () => U(c).sections, (e) => e, (e, t) => {
+		Y(i, 16, () => U(l).sections, (e) => e, (e, t) => {
 			var n = s3(), r = R(n);
 			X(r);
 			var i = V(r);
-			N(n), H((e) => q(i, ` ${e ?? ""}`), [() => o(t)]), sh(r, () => U(l)[t], (e) => U(l)[t] = e), K(e, n);
+			N(n), H((e) => q(i, ` ${e ?? ""}`), [() => s(t)]), sh(r, () => U(u)[t], (e) => U(u)[t] = e), K(e, n);
 		});
-		var a = V(i, 2), s = (e) => {
+		var a = V(i, 2), o = (e) => {
 			var t = u3(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("xf_rules_note")]), K(e, t);
 		};
 		J(a, (e) => {
-			U(l).rules && e(s);
+			U(u).rules && e(o);
 		});
-		var d = V(a, 2), f = (e) => {
+		var c = V(a, 2), f = (e) => {
 			var t = d3(), n = R(t), r = R(n);
 			X(r);
 			var i = V(r);
@@ -5099,68 +5105,68 @@ function h3(e, t) {
 			X(o);
 			var s = V(o);
 			N(a), N(t), H((e, n, a) => {
-				Z(t, "aria-label", e), eh(r, U(u)), q(i, ` ${n ?? ""}`), eh(o, !U(u)), q(s, ` ${a ?? ""}`);
+				Z(t, "aria-label", e), eh(r, U(d)), q(i, ` ${n ?? ""}`), eh(o, !U(d)), q(s, ` ${a ?? ""}`);
 			}, [
 				() => Q("xf_lists"),
 				() => Q("xf_add"),
 				() => Q("xf_replace")
-			]), W("change", r, () => L(u, !0)), W("change", o, () => L(u, !1)), K(e, t);
+			]), W("change", r, () => L(d, !0)), W("change", o, () => L(d, !1)), K(e, t);
 		};
-		J(d, (e) => {
-			U(h) && e(f);
+		J(c, (e) => {
+			U(g) && e(f);
 		});
-		var g = V(d, 2), _ = R(g), v = B(_, !0);
-		N(g), H((e, t, n) => {
+		var p = V(c, 2), _ = R(p), v = B(_, !0);
+		N(p), H((e, t, n) => {
 			q(r, e), _.disabled = t, q(v, n);
 		}, [
 			() => Q("xf_from", {
-				instance: U(c).from || "?",
-				date: m(U(c).exported)
+				instance: U(l).from || "?",
+				date: h(U(l).exported)
 			}),
-			() => !U(c).sections.some((e) => U(l)[e]),
+			() => !U(l).sections.some((e) => U(u)[e]),
 			() => Q("xf_apply")
-		]), W("click", _, p), K(e, t);
+		]), W("click", _, m), K(e, t);
 	};
-	J(ce, (e) => {
-		U(c) && e(j);
+	J(j, (e) => {
+		U(l) && e(le);
 	});
-	var le = V(ce, 2), M = (e) => {
+	var M = V(j, 2), ue = (e) => {
 		var t = p3(), n = B(t, !0);
-		H(() => q(n, U(d))), K(e, t);
+		H(() => q(n, U(f))), K(e, t);
 	};
-	J(le, (e) => {
-		U(d) && e(M);
-	}), N(ne), N(x), N(g), H((e, t, n, r, i, a) => {
-		q(y, `${e ?? ""} `), q(w, t), D.disabled = n, q(O, r), q(re, i), q(ae, a);
+	J(M, (e) => {
+		U(f) && e(ue);
+	}), N(k), N(S), N(_), H((e, t, n, r, i, a) => {
+		q(b, `${e ?? ""} `), q(T, t), O.disabled = n, q(ee, r), q(ie, i), q(oe, a);
 	}, [
 		() => Q("xf_title"),
 		() => Q("xf_export"),
-		() => !i.some((e) => s[e]),
+		() => !a.some((e) => c[e]),
 		() => Q("xf_export_btn"),
 		() => Q("xf_import"),
 		() => Q("xf_choose")
-	]), W("click", D, function() {
-		let e = i.filter((e) => s[e]), r = n3(rt(t.saved), {
-			version: n(),
+	]), W("click", O, function() {
+		let e = a.filter((e) => c[e]), n = n3(rt(t.saved), {
+			version: r(),
 			sections: e
-		}), a = new Blob([JSON.stringify(r, null, 2) + "\n"], { type: "application/json" }), o = document.createElement("a");
-		o.href = URL.createObjectURL(a), o.download = `sentinel-settings-${(t.saved.instance || "koha").replace(/[^A-Za-z0-9_-]/g, "")}-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, o.click(), setTimeout(() => URL.revokeObjectURL(o.href), 1e3);
-	}), W("change", oe, async function(e) {
+		}), i = new Blob([JSON.stringify(n, null, 2) + "\n"], { type: "application/json" }), o = document.createElement("a");
+		o.href = URL.createObjectURL(i), o.download = `sentinel-settings-${(t.saved.instance || "koha").replace(/[^A-Za-z0-9_-]/g, "")}-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, o.click(), setTimeout(() => URL.revokeObjectURL(o.href), 1e3);
+	}), W("change", A, async function(e) {
 		let t = e.currentTarget.files?.[0];
-		if (e.currentTarget.value = "", L(c, null), L(d, ""), L(f, ""), t) {
-			if (t.size > 2e6) L(f, Q("xf_err_not_export"), !0);
+		if (e.currentTarget.value = "", L(l, null), L(f, ""), L(p, ""), t) {
+			if (t.size > 2e6) L(p, Q("xf_err_not_export"), !0);
 			else try {
-				L(c, i3(await t.text(), { version: n() }), !0), L(l, Object.fromEntries(U(c).sections.map((e) => [e, !0])), !0);
+				L(l, i3(await t.text(), { version: r() }), !0), L(u, Object.fromEntries(U(l).sections.map((e) => [e, !0])), !0);
 			} catch (e) {
 				let t = {
 					not_json: Q("xf_err_not_json"),
-					too_new: Q("xf_err_too_new", { version: n() || "?" }),
+					too_new: Q("xf_err_too_new", { version: r() || "?" }),
 					empty: Q("xf_err_empty")
 				};
-				L(f, t[e.message] ?? Q("xf_err_not_export"), !0);
+				L(p, t[e.message] ?? Q("xf_err_not_export"), !0);
 			}
 		}
-	}), K(e, g), ht();
+	}), K(e, _), ht();
 }
 nf(["click", "change"]);
 // src/Advanced.svelte

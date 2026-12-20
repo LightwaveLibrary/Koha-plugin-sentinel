@@ -139,6 +139,19 @@ check("discard restores the saved settings", (await text(".savebar .msg")) === "
   check("bringing it in leaves changes to save", /Brought in/.test(await page.evaluate(() => document.querySelector(".ks-note.good")?.textContent ?? "")) && (await text(".savebar .msg")) !== "All changes are saved.");
   await clickButton("Save changes"); await wait(1800);
   check("the imported lists save", (await text(".savebar .msg")) !== "" && !/Not saved/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  // A whole export, rules included, as another instance's Download makes it.
+  const full = "/tmp/ks-import-full.json";
+  const cur = await page.evaluate(async () => (await (await fetch(location.origin + "/api/v1/contrib/sentinel/settings")).json()).settings);
+  fs.writeFileSync(full, JSON.stringify({ format: "koha-sentinel-settings", version: 1, instance: "rusk", exported: new Date().toISOString(), sections: {
+    rules: { rules: cur.rules, rate_limits: cur.rate_limits, policy: { strictness: cur.policy.strictness }, challenge: { difficulty: cur.challenge.difficulty }, adaptive: { enabled: cur.adaptive.enabled } },
+    places: { policy: { block_countries: ["AQ", "BV"], check_regions: ["US:Texas"] } },
+    networks: { policy: { allow_cidrs: [], deny_cidrs: ["198.51.100.251/32"] } } } }));
+  await picker.uploadFile(full); await wait(400);
+  await page.evaluate(() => [...document.querySelectorAll('input[name="ks-xf-add"]')][1].click()); await wait(100);
+  await clickButton("Bring these in"); await wait(300);
+  check("a whole export, rules included, is brought in", /Brought in/.test(await page.evaluate(() => document.querySelector(".ks-note.good")?.textContent ?? "")) && (await text(".savebar .msg")) !== "All changes are saved.", await page.evaluate(() => document.querySelector(".ks-note.error")?.textContent ?? "no note"));
+  await clickButton("Save changes"); await wait(1800);
+  check("and saves", !/Not saved/.test(await text(".savebar .msg")) && (await page.evaluate(async () => (await (await fetch(location.origin + "/api/v1/contrib/sentinel/settings")).json()).settings.policy.deny_cidrs)).includes("198.51.100.251/32"), await text(".savebar .msg"));
   const bad = "/tmp/ks-import-bad.json"; fs.writeFileSync(bad, '{"hello": 1}');
   const newer = "/tmp/ks-import-newer.json";
   fs.writeFileSync(newer, JSON.stringify({ format: "koha-sentinel-settings", version: 1, plugin_version: "9.9.9", instance: "other", sections: { places: { policy: { block_countries: ["AQ"] } } } }));

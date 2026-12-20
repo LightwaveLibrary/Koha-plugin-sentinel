@@ -44,9 +44,18 @@
   }
 
   function apply() {
-    importInto(draft, got, { sections: got.sections.filter((n) => take[n]), add });
-    note = T("xf_done");
-    got = null;
+    note = ""; error = "";
+    try {
+      // The file's contents live in reactive state; hand importInto a plain copy
+      // (a reactive proxy can't be cloned, which once made this button do nothing).
+      const plain = $state.snapshot(got);
+      // Work on a copy, so a failure leaves the settings being edited as they were.
+      draft = importInto(structuredClone($state.snapshot(draft)), plain, { sections: plain.sections.filter((n) => take[n]), add });
+      note = T("xf_done");
+      got = null;
+    } catch (err) {
+      error = T("xf_err_apply", { reason: err?.message ?? String(err) });
+    }
   }
 
   const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(); };
