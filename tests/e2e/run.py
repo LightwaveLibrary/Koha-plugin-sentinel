@@ -268,6 +268,10 @@ try:
     for _ in range(3):
         req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.64", accept="image/avif,image/webp,*/*")
     check("a page whose icons are missing is not a scanner", not banned("203.0.113.64/32"))
+    s, h, b = req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.64", headers={"Sec-Fetch-Dest": "image"})
+    check("a missing image gets a small 404 from Sentinel, not Koha's page", s == 404 and '"path"' not in b and "Not found" in b, f"{s} {b[:80]}")
+    s, h, b = req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.66", headers={"Sec-Fetch-Dest": "document"})
+    check("a missing page still gets Koha's own page", '"path"' in b, f"{s} {b[:80]}")
     for _ in range(4):
         req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.65", headers={"Sec-Fetch-Dest": "document"})
     check("a burst of error pages counts as one missing page", not banned("203.0.113.65/32"))

@@ -632,6 +632,19 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     let monitor = rt.cfg.server.mode == Mode::Monitor || relay_pending;
     let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
 
+    if !blocked && ctx.asset && ctx.path.starts_with(MISSING_FILE_PAGE) {
+        // Apache sent a missing image, script or style to Koha's "not found"
+        // page. A browser can't show that page in place of an image, and each
+        // one costs Koha a full page render (a cover carousel with missing
+        // covers kept a small instance's workers busy), so answer it here.
+        let record = app.events.count_not_found(ctx.ip, now).then_some("notfound");
+        app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
+        if let Some(action) = record {
+            app.events.push(ctx.event(action, &decision.rule, decision.weight, false, Some(404)));
+        }
+        return plain(StatusCode::NOT_FOUND, "Not found");
+    }
+
     if !blocked {
         // Let through: count it once Koha has answered, so a "not found"
         // page is kept apart from the readers who reached the catalog.
@@ -1029,6 +1042,9 @@ fn counts_as_probe(path: &str, status: Option<u16>) -> bool {
     // Koha's own error pages, or a 4xx answer other than "log in" and "slow down".
     p.starts_with("/cgi-bin/koha/errors/4") || status.is_some_and(|s| (400..500).contains(&s) && s != 401 && s != 429)
 }
+
+/// Koha's "not found" page, where Apache sends every missing file.
+const MISSING_FILE_PAGE: &str = "/cgi-bin/koha/errors/404.pl";
 
 /// Error-page hits this close together count as one missing page.
 const ERROR_BURST_SECS: u64 = 3;
