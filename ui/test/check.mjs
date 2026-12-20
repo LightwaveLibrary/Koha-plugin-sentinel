@@ -80,6 +80,19 @@ await page.evaluate(() => [...document.querySelectorAll(".ks-switch")].find((l) 
 await page.evaluate(() => { const i = [...document.querySelectorAll(".autoc input[type=number]")][0]; i.value = "50"; i.dispatchEvent(new Event("input", { bubbles: true })); }); await wait(200);
 check("the automatic country block can be switched on with a limit", await page.$eval(".autoc input[type=number]", (i) => !i.disabled && i.value === "50"));
 await shot("countries");
+await clickButton("Discard changes"); await wait(300);
+await clickButton("Check again"); await wait(1200);
+check("the relay can be checked again from Settings", /relay|Sentinel keeps watching/.test(await page.evaluate(() => document.querySelector(".relayline + .ks-note")?.textContent ?? "")), await page.evaluate(() => document.querySelector(".relayline + .ks-note")?.textContent ?? "none"));
+await page.evaluate(() => [...document.querySelectorAll(".setall button")].find((b) => b.textContent.trim() === "Block").click()); await wait(300);
+check("every country can be blocked at once", (await page.$$eval(".picker .bubble.block", (b) => b.length)) > 200);
+await clickButton("Save changes"); await wait(1500);
+check("but blocking the country most readers come from is refused", /Not saved: Most of your readers come from US/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+await page.evaluate(() => [...document.querySelectorAll(".picker .bubble.block")].find((b) => b.querySelector(".code")?.textContent === "US").click()); await wait(300);
+await clickButton("Save changes"); await wait(1500);
+check("tapping that country off lets the rest be saved", !/Not saved/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+await page.evaluate(() => [...document.querySelectorAll(".setall button")].find((b) => b.textContent.trim() === "Clear all").click()); await wait(300);
+await clickButton("Save changes"); await wait(1500);
+check("and Clear all empties both lists", (await page.$$eval(".picker .bubble.block, .picker .bubble.check", (b) => b.filter((x) => !x.closest(".legend")).length)) === 0);
 
 console.log("Advanced");
 await tab("Advanced");

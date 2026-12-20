@@ -22,6 +22,20 @@
   let dbNote = $state("");
   let dbError = $state(false);
   let dbWhere = $state("");
+  // "Find a relay by itself", on demand: forget the automatic choice and
+  // decide again from the private addresses seen so far.
+  let relayBusy = $state(false), relayNote = $state(""), relayError = $state(false), relayFound = $state(null);
+  const relayNow = $derived(relayFound ?? live?.auto_trusted ?? []);
+  async function recheckRelay() {
+    relayBusy = true; relayNote = ""; relayError = false;
+    try {
+      const r = await post("/relays/recheck");
+      relayFound = r.auto_trusted ?? [];
+      relayNote = r.found ? T("relay_found", { ip: r.found }) : r.enabled === false ? T("relay_off") : T("relay_not_found");
+      refresh?.();
+    } catch (e) { relayNote = e.message; relayError = true; } finally { relayBusy = false; }
+  }
+
   async function download(where = "country") {
     dbBusy = true; dbNote = ""; dbError = false; dbWhere = where;
     try {
@@ -210,6 +224,11 @@
       </label>
       <Help text={T("auto_relay_help")} />
     </div>
+    <p class="src relayline" class:on={relayNow.length}>
+      {relayNow.length ? T("relay_trusted_now", { ip: relayNow.join(", ") }) : T("relay_none_yet")}
+      <button type="button" class="ks-btn small" disabled={relayBusy} onclick={recheckRelay}>{relayBusy ? T("relay_checking") : T("relay_recheck")}</button>
+    </p>
+    {#if relayNote}<p class="ks-note {relayError ? 'error' : 'good'}">{relayNote}</p>{/if}
   </Field>
   <Field label={T("f_deny")} help={T("f_deny_help")} hint={T("one_per_line")}>
     <Lines bind:value={draft.policy.deny_cidrs} placeholder="203.0.113.0/24" label={T("deny_label")} />

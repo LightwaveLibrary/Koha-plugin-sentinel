@@ -68,7 +68,7 @@ fn run_now<F: Future>(fut: F) -> Option<F::Output> {
 fn check_countries(cfg: &Config) -> Result<(), String> {
     let p = &cfg.policy;
     for (list, what) in [(&p.block_countries, "blocked"), (&p.check_countries, "always checked")] {
-        if list.len() > 250 {
+        if list.len() > 300 {
             return Err(format!("The list of {what} countries is too long."));
         }
         for c in list {

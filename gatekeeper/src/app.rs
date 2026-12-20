@@ -247,6 +247,40 @@ impl Relays {
         }
     }
 
+    /// Private addresses seen so far: (address, requests, requests that
+    /// forwarded a public address), busiest first.
+    pub fn candidates(&self) -> Vec<(IpAddr, u64, u64)> {
+        let mut v: Vec<_> = self.seen.iter().map(|e| (*e.key(), e.value().0, e.value().1)).collect();
+        v.sort_by(|a, b| b.1.cmp(&a.1));
+        v
+    }
+
+    /// Checks again from scratch: forgets the relays trusted automatically,
+    /// then trusts the busiest private address that forwards nearly all of
+    /// its visitors' public addresses (at least 20 requests seen). Returns
+    /// (forgotten, newly trusted).
+    pub fn recheck(&self, enabled: bool, already_trusted: impl Fn(&IpAddr) -> bool) -> (Vec<IpAddr>, Option<IpAddr>) {
+        let forgot = (**self.auto.load()).clone();
+        self.auto.store(Arc::new(Vec::new()));
+        let found = if enabled {
+            self.candidates().into_iter().find(|(ip, total, fwd)| *total >= 20 && *fwd as f64 >= 0.9 * *total as f64 && !already_trusted(ip)).map(|c| c.0)
+        } else {
+            None
+        };
+        if let Some(ip) = found {
+            self.auto.store(Arc::new(vec![ip]));
+            tracing::warn!("trusting relay {ip} after a manual recheck");
+        }
+        self.save();
+        (forgot, found)
+    }
+
+    /// True when an address in `net` has been seen passing public visitor
+    /// addresses on, that is, when it is a relay.
+    pub fn forwarded_through(&self, net: &ipnet::IpNet) -> bool {
+        self.seen.iter().any(|e| e.value().1 > 0 && net.contains(e.key())) || self.auto.load().iter().any(|ip| net.contains(ip))
+    }
+
     fn save(&self) {
         let list = self.auto.load();
         if let Err(e) = std::fs::write(&self.file, serde_json::to_string(&**list).unwrap_or_default()) {
@@ -474,8 +508,15 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
 
     let auto = app.relays.auto.load();
     let client = rt.ips.resolve_with(peer.map(canonical), req.headers(), &auto);
+    // A private address that passes public ones on is a relay in front of
+    // Koha (a VPN, load balancer or proxy) that is not trusted yet. Until it
+    // is, every visitor shares its address, so nothing is enforced against
+    // it: one speed limit or block would shut out everyone at once.
+    let mut relay_pending = false;
     if crate::clientip::is_internal(&client.ip) && !auto.contains(&client.ip) {
-        app.relays.note(client.ip, crate::clientip::forwards_public(req.headers()));
+        let fwd = crate::clientip::forwards_public(req.headers());
+        app.relays.note(client.ip, fwd);
+        relay_pending = fwd && !rt.ips.is_trusted(&client.ip);
     }
     // Country: Cloudflare's header when the request came through Cloudflare,
     // otherwise the local database when it is switched on.
@@ -519,7 +560,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
 
     let now = now_secs();
     if rt.cfg.policy.trap.enabled && ctx.path == app.trap_path() {
-        return sprung_trap(&app, &rt, &ctx, now);
+        return sprung_trap(&app, &rt, &ctx, now, relay_pending);
     }
     let bind = app.bind_key(&rt, ctx.ip);
     // A pass covers a set number of search and record pages; after that the
@@ -581,7 +622,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         app.adaptive.tick_hot(now, rt.cfg.adaptive.hot_rps_threshold, rt.cfg.adaptive.hold_secs);
     }
 
-    let monitor = rt.cfg.server.mode == Mode::Monitor;
+    let monitor = rt.cfg.server.mode == Mode::Monitor || relay_pending;
     let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
 
     if !blocked {
@@ -828,7 +869,9 @@ fn no_store(r: &mut Response<Body>) {
 /// catalog's API are left out: a missing cover or icon is not a scanner.
 fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) {
     let c = &rt.cfg.policy.not_found_block;
-    if !c.enabled || c.after == 0 || !counts_as_probe(&ctx.path, status) {
+    // Private addresses are relays or the library's own machines: never
+    // blocked automatically.
+    if !c.enabled || c.after == 0 || crate::clientip::is_internal(&ctx.ip) || !counts_as_probe(&ctx.path, status) {
         return;
     }
     // IPv6 visitors rotate through their /64, so count and block the whole /64.
@@ -862,9 +905,9 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
 }
 
 /// A crawler followed the hidden link: block its address (IPv6: its /64).
-fn sprung_trap(app: &App, rt: &Runtime, ctx: &Ctx, now: u64) -> Response<Body> {
-    let exempt = rt.policy.allow_contains(ctx.ip) || SEARCH_ENGINE.is_match(&ctx.user_agent);
-    let monitor = rt.cfg.server.mode == Mode::Monitor;
+fn sprung_trap(app: &App, rt: &Runtime, ctx: &Ctx, now: u64, relay_pending: bool) -> Response<Body> {
+    let exempt = rt.policy.allow_contains(ctx.ip) || SEARCH_ENGINE.is_match(&ctx.user_agent) || crate::clientip::is_internal(&ctx.ip);
+    let monitor = rt.cfg.server.mode == Mode::Monitor || relay_pending;
     if !exempt && !monitor {
         let net = match ctx.ip {
             IpAddr::V6(a) => ipnet::IpNet::V6(ipnet::Ipv6Net::new(a, 64).unwrap().trunc()),
