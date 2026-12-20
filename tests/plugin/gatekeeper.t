@@ -10,6 +10,7 @@ use File::Copy qw( copy );
 use FindBin;
 use lib "$FindBin::Bin/../..";
 use POSIX ();
+use JSON::PP ();
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 my $class = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper';
@@ -174,6 +175,90 @@ unlike( $gk->apache_config, qr/sip|:6001/i, 'nothing but HTTP paths are touched'
     is_deeply( $g->update_country_db( url => 'http://127.0.0.1:1/%s', now => $now ), { ok => 1, fresh => 1 }, 'a fresh table is not downloaded again' );
     eval { $g->update_country_db( url => 'http://127.0.0.1:1/%s', now => $now, force => 1 ) };
     like( $@, qr/Could not download the country database.*download\.db-ip\.com/s, 'a failed download says why' );
+}
+
+# Lookup tables from the geodata release, into the server-wide folder.
+{
+    require IO::Socket::INET;
+    require Digest::SHA;
+    my %files = ( 'country.bin' => "KSCTY02\n" . ( 'c' x 5000 ), 'asn.bin' => "KSASN02\n" . ( 'a' x 7000 ), 'city.bin' => "KSCIT02\n" . ( 'r' x 9000 ) );
+    my $manifest = JSON::PP->new->canonical->encode( {
+        month => '2026-12',
+        files => { map { $_ => { sha256 => Digest::SHA::sha256_hex( $files{$_} ), bytes => length $files{$_} } } keys %files },
+    } );
+    my $serve = sub {
+        my ( $n, %override ) = @_;
+        my $srv = IO::Socket::INET->new( LocalAddr => '127.0.0.1', LocalPort => 0, Listen => 10, ReuseAddr => 1 ) or die $!;
+        my $pid = fork // die;
+        if ( !$pid ) {
+            my $deadline = time + 20;
+            for ( 1 .. $n ) {
+                my $cl = $srv->accept or last;
+                my $line = <$cl> // '';
+                1 while ( my $h = <$cl> ) !~ /^\r?\n$/;
+                my ($name) = $line =~ m{GET /geodata/(\S+) };
+                my $body = $override{ $name // '' } // ( $name && $name eq 'geodata.json' ? $manifest : $files{ $name // '' } );
+                print $cl defined $body
+                    ? "HTTP/1.1 200 OK\r\nContent-Length: " . length($body) . "\r\nConnection: close\r\n\r\n$body"
+                    : "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                close $cl;
+                last if time > $deadline;
+            }
+            POSIX::_exit(0);
+        }
+        return ( "http://127.0.0.1:" . $srv->sockport . "/geodata", $pid );
+    };
+    local $ENV{no_proxy} = "127.0.0.1";
+    make_path("$tmp/shared");
+    my $g = $class->new( instance => 'demo', state_dir => "$tmp/geo2", shared_geo => "$tmp/shared" );
+
+    is_deeply( [ $class->can('tables_wanted')->( {} ) ], ['asn'], 'networks are wanted for the cloud check by default' );
+    is_deeply( [ $class->can('tables_wanted')->( { client_ip => { country_db => 1 }, policy => { cloud_check => { enabled => 0 } } } ) ], [ 'city', 'country' ], 'the local database wants countries and places' );
+    is_deeply( [ $class->can('tables_wanted')->( { policy => { allow_regions => ['US:Texas'], cloud_check => { enabled => 0 } } } ) ], ['city'], 'a region list wants places' );
+
+    my ( $url, $pid ) = $serve->(4);
+    my $r = $g->update_geodata( url => $url );
+    waitpid $pid, 0;
+    is( $r->{month}, '2026-12', 'the release list is read' );
+    ok( $r->{shared}, 'and the tables go to the shared folder' );
+    is_deeply( [ sort @{ $r->{updated} } ], [qw( asn city country )], 'all three tables are downloaded' );
+    is( -s "$tmp/shared/city.bin", length $files{'city.bin'}, 'city table in place' );
+    is( ( stat "$tmp/shared/asn.bin" )[2] & 07777, 0644, 'readable by the other instances' );
+    is( scalar( () = glob "$tmp/shared/.*.part.*" ), 0, 'no partial files left' );
+
+    my $other = $class->new( instance => 'other', state_dir => "$tmp/geo3", shared_geo => "$tmp/shared" );
+    is_deeply( $other->update_geodata( url => 'http://127.0.0.1:1/geodata' ), { ok => 1, fresh => 1, shared => 1 }, 'a second instance on the server downloads nothing' );
+
+    ( $url, $pid ) = $serve->(1);
+    $r = $other->update_geodata( url => $url, force => 1 );
+    waitpid $pid, 0;
+    is_deeply( $r->{updated}, [], 'unchanged tables are skipped even when forced' );
+
+    open my $lk, '>>', "$tmp/shared/.lock"; require Fcntl; flock( $lk, Fcntl::LOCK_EX() );
+    is( $other->update_geodata( url => 'http://127.0.0.1:1/geodata', force => 1 )->{busy}, 1, 'a download already running elsewhere is not repeated' );
+    close $lk;
+
+    unlink "$tmp/shared/asn.bin";
+    ( $url, $pid ) = $serve->( 2, 'asn.bin' => 'tampered' );
+    eval { $other->update_geodata( url => $url, tables => ['asn'] ) };
+    waitpid $pid, 0;
+    like( $@, qr/did not download correctly.*checksum/, 'a damaged download is refused' );
+    ok( !-e "$tmp/shared/asn.bin", 'and not put in place' );
+
+    my $alone = $class->new( instance => 'alone', state_dir => "$tmp/geo4", shared_geo => "$tmp/missing" );
+    eval { $alone->update_geodata( url => 'http://127.0.0.1:1/geodata', tables => ['asn'] ) };
+    like( $@, qr/Could not download the lookup tables.*github\.com/s, 'an unreachable release says why' );
+    is( ( $alone->geo_write_dir )[0], "$tmp/geo4/geo", 'without the shared folder, the instance folder is used' );
+}
+
+# Saved settings from an older version are brought up to date.
+{
+    $gk->install_binary;
+    my $cfg = $gk->default_config;
+    is( $gk->upgrade_config($cfg), undef, 'current settings need no upgrade' );
+    $cfg->{rules} = [ grep { $_->{name} ne 'browser-headers' } @{ $cfg->{rules} } ];
+    my $up = $gk->upgrade_config($cfg);
+    ok( $up && grep( { $_->{name} eq 'browser-headers' } @{ $up->{rules} } ), 'a missing built-in rule is added back' );
 }
 
 done_testing;

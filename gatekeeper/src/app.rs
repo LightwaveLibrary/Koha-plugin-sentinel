@@ -39,6 +39,8 @@ pub struct Runtime {
     pub ips: ClientIpResolver,
     pub upstream: Upstream,
     pub loaded_at: u64,
+    /// Cloud and hosting networks (AS numbers) that always get the check.
+    pub cloud_asns: std::collections::HashSet<u32>,
 }
 
 impl Runtime {
@@ -67,6 +69,7 @@ impl Runtime {
             ips: ClientIpResolver::new(&cfg.client_ip)?,
             upstream: Upstream::new(&cfg.server.upstream, cfg.routes.clone(), cfg.server.upstream_timeout_secs)?,
             loaded_at: now_secs(),
+            cloud_asns: crate::cloud::asn_set(&cfg.policy.cloud_check.extra_asns, &cfg.policy.cloud_check.exempt_asns),
             cfg,
         })
     }
@@ -296,6 +299,8 @@ pub struct App {
     /// Missing pages per address: (count, window start).
     pub misses: DashMap<IpAddr, (u32, u64)>,
     pub countries: crate::countrywatch::CountryWatch,
+    /// Requests per region over the last 24 hours (its block list is unused).
+    pub regions: crate::countrywatch::CountryWatch,
     pub admin_token: String,
     pub started: Instant,
     pub started_unix: u64,
@@ -316,6 +321,7 @@ impl App {
         events.configure(rt.cfg.events.allow_sample, rt.cfg.events.log_file.as_deref());
         let dir = config_path.parent().map(PathBuf::from).unwrap_or_default();
         let _ = events.history.set(crate::history::History::new(dir.join("history"), rt.cfg.events.history_days, rt.cfg.events.history_mb));
+        let shared_geo = rt.cfg.client_ip.shared_geo_dir.clone();
         Ok(Arc::new(App {
             dns: DnsVerifier::new(rt.cfg.policy.dns_cache_secs),
             bans: Bans::load(dir.join("bans.json")),
@@ -330,11 +336,12 @@ impl App {
                 a
             },
             relays: Relays::load(dir.join("auto-trusted.json")),
-            geo: crate::geo::Geo::new(dir.join("geo")),
+            geo: crate::geo::Geo::new(dir.join("geo"), Some(shared_geo)),
             cloudflare_seen: AtomicU64::new(0),
             cloudflare_last: AtomicU64::new(0),
             misses: DashMap::new(),
             countries: crate::countrywatch::CountryWatch::load(dir.join("country-blocks.json")),
+            regions: crate::countrywatch::CountryWatch::load(dir.join("regions-unused.json")),
             admin_token,
             started: Instant::now(),
             started_unix: now_secs(),
@@ -358,6 +365,7 @@ impl App {
             h.prune(now_ms());
         }
         self.rt.store(Arc::new(rt));
+        self.geo.refresh();
         tracing::info!("configuration reloaded");
         Ok(())
     }
@@ -371,6 +379,7 @@ impl App {
         self.bans.prune(s);
         self.misses.retain(|_, m| s.saturating_sub(m.1) < 3600);
         self.countries.prune(s);
+        self.regions.prune(s);
         if let Some(h) = self.events.history.get() {
             for name in h.prune(ms) {
                 tracing::info!("removed old event history {name}");
@@ -388,6 +397,12 @@ impl App {
         self.rt.load().ips.overlaps_trusted(net) || self.relays.auto.load().iter().any(|ip| net.contains(ip))
     }
 
+    /// The hidden trap link's path. Unique per installation, so it cannot be
+    /// listed in advance by a crawler author.
+    pub fn trap_path(&self) -> String {
+        format!("/cgi-bin/koha/opac-archive-{}.pl", self.challenger.tag("trap"))
+    }
+
     fn bind_key(&self, rt: &Runtime, ip: IpAddr) -> String {
         match rt.cfg.challenge.bind.as_str() {
             "ip" => ip.to_string(),
@@ -400,6 +415,8 @@ impl App {
 struct Ctx {
     ip: IpAddr,
     country: Option<String>,
+    region: Option<String>,
+    city: Option<String>,
     method: Method,
     path: String,
     query: String,
@@ -415,6 +432,8 @@ impl Ctx {
             ts: now_ms(),
             ip: self.ip,
             country: self.country.clone(),
+            region: self.region.clone(),
+            city: self.city.clone(),
             method: self.method.as_str().to_string(),
             path: util::truncate(&self.path, 200).to_string(),
             query: util::truncate(&self.query, 300).to_string(),
@@ -473,9 +492,19 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     } else {
         None
     };
+    // Region and city: Cloudflare's visitor-location headers when it sends
+    // them (its "Add visitor location headers" setting), otherwise the
+    // city table.
+    let header = |n: &str| req.headers().get(n).and_then(|v| v.to_str().ok()).map(str::trim).filter(|s| !s.is_empty()).map(|s| util::truncate(s, 80).to_string());
+    let (region, city) = match (client.via_cloudflare, country.as_deref(), header("cf-region")) {
+        (true, Some(cc), Some(name)) => (Some(format!("{cc}:{name}")), header("cf-ipcity")),
+        _ => app.geo.place(&client.ip).unwrap_or((None, None)),
+    };
     let ctx = Ctx {
         ip: client.ip,
         country,
+        region,
+        city,
         method: req.method().clone(),
         path: path.to_string(),
         query: req.uri().query().unwrap_or("").to_string(),
@@ -489,6 +518,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     }
 
     let now = now_secs();
+    if rt.cfg.policy.trap.enabled && ctx.path == app.trap_path() {
+        return sprung_trap(&app, &rt, &ctx, now);
+    }
     let bind = app.bind_key(&rt, ctx.ip);
     // A pass covers a set number of search and record pages; after that the
     // check is asked again, so one solve cannot fuel a long crawl.
@@ -509,13 +541,29 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
                 user_agent: &ctx.user_agent,
                 ip: ctx.ip,
                 country: ctx.country.as_deref(),
+                region: ctx.region.as_deref(),
                 has_pass,
                 under_attack,
             };
             rt.policy.evaluate(&view, &app.limiter, &app.dns, now_ms()).await
         }
     };
-    if let Some(cc) = ctx.country.as_deref().filter(|c| c.len() == 2) {
+    // Cloud and hosting networks: the check on every page until passed.
+    if rt.cfg.policy.cloud_check.enabled
+        && !has_pass
+        && decision.verdict == Verdict::Allow
+        && decision.rule.as_ref() == "default"
+        && !ctx.path.starts_with("/api/")
+        && app.geo.asn(&ctx.ip).is_some_and(|a| rt.cloud_asns.contains(&a))
+    {
+        decision = Decision { verdict: Verdict::Challenge, rule: "cloud-network".into(), weight: 0, hot: false };
+    }
+    if let Some(r) = ctx.region.as_deref() {
+        app.regions.note(r, now);
+    }
+    if let Some(cc) = ctx.country.as_deref().filter(|c| c.len() == 2)
+        && !rt.policy.region_allowed(ctx.region.as_deref())
+    {
         let r = decision.rule.as_ref();
         if !(r == "allow-list" || r == "deny-list" || r == "country-block" || r.starts_with("ban: ")) {
             if app.countries.is_blocked(cc) {
@@ -540,6 +588,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         // Let through: count it once Koha has answered, so a "not found"
         // page is kept apart from the readers who reached the catalog.
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
+        let resp = if rt.cfg.policy.trap.enabled && status == Some(200) { add_trap(resp, &app.trap_path()).await } else { resp };
         let record = if is_not_found(status, &ctx.path) {
             if decision.rule.as_ref() != "allow-list" {
                 note_miss(&app, &rt, &ctx, status, now);
@@ -810,6 +859,65 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
         created: now,
     });
     tracing::info!(target = %net, "blocked after {n} missing pages");
+}
+
+/// A crawler followed the hidden link: block its address (IPv6: its /64).
+fn sprung_trap(app: &App, rt: &Runtime, ctx: &Ctx, now: u64) -> Response<Body> {
+    let exempt = rt.policy.allow_contains(ctx.ip) || SEARCH_ENGINE.is_match(&ctx.user_agent);
+    let monitor = rt.cfg.server.mode == Mode::Monitor;
+    if !exempt && !monitor {
+        let net = match ctx.ip {
+            IpAddr::V6(a) => ipnet::IpNet::V6(ipnet::Ipv6Net::new(a, 64).unwrap().trunc()),
+            ip => ipnet::IpNet::from(ip),
+        };
+        if crate::admin::ban_would_lock_out(app, &net).is_none() {
+            app.bans.add(Ban { net, expires: now + rt.cfg.policy.trap.block_secs, reason: "followed the hidden trap link".into(), created: now });
+            tracing::info!(target = %net, "blocked: followed the trap link");
+        }
+    }
+    app.events.count(Verdict::Deny.index(), ctx.ip, "trap", now);
+    app.events.push(ctx.event("deny", "trap", 0, monitor || exempt, Some(404)));
+    plain(StatusCode::NOT_FOUND, "Not found\n")
+}
+
+static SEARCH_ENGINE: std::sync::LazyLock<regex::Regex> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)googlebot|bingbot|applebot|duckduckbot|yandexbot|baiduspider").unwrap());
+
+/// Adds the hidden trap link to an HTML page from Koha, just before `</body>`.
+/// Pages that are compressed, not HTML, or very large pass unchanged.
+async fn add_trap(resp: Response<Body>, trap: &str) -> Response<Body> {
+    use http_body_util::BodyExt;
+    let is_html = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|c| c.starts_with("text/html"));
+    let encoded = resp.headers().get(header::CONTENT_ENCODING).is_some_and(|v| v != "identity");
+    let len = resp.headers().get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<usize>().ok());
+    if !is_html || encoded || len.is_none_or(|n| n > 4 << 20) {
+        return resp;
+    }
+    let (mut parts, body) = resp.into_parts();
+    let Ok(collected) = body.collect().await else {
+        return Response::from_parts(parts, full(""));
+    };
+    let bytes = collected.to_bytes();
+    let link = format!(
+        r#"<a href="{trap}" rel="nofollow" tabindex="-1" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">archive</a>"#
+    );
+    let out = match find_body_end(&bytes) {
+        Some(i) => {
+            let mut v = Vec::with_capacity(bytes.len() + link.len());
+            v.extend_from_slice(&bytes[..i]);
+            v.extend_from_slice(link.as_bytes());
+            v.extend_from_slice(&bytes[i..]);
+            bytes::Bytes::from(v)
+        }
+        None => bytes,
+    };
+    parts.headers.insert(header::CONTENT_LENGTH, HeaderValue::from(out.len()));
+    Response::from_parts(parts, full(out))
+}
+
+fn find_body_end(b: &[u8]) -> Option<usize> {
+    const TAG: &[u8] = b"</body";
+    (0..b.len().saturating_sub(TAG.len() - 1)).rev().find(|&i| b[i..i + TAG.len()].eq_ignore_ascii_case(TAG))
 }
 
 /// Blocks `cc` once its requests in the last 24 hours pass the limit, unless

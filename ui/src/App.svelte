@@ -27,7 +27,10 @@
     if (!s) return s;
     s.policy ??= {};
     s.client_ip ??= {};
-    for (const k of ["allow_cidrs", "deny_cidrs", "block_countries", "check_countries"]) s.policy[k] ??= [];
+    for (const k of ["allow_cidrs", "deny_cidrs", "block_countries", "check_countries", "block_regions", "check_regions", "allow_regions"]) s.policy[k] ??= [];
+    s.policy.strictness ??= 3;
+    s.policy.trap = { enabled: true, block_secs: 86400, ...(s.policy.trap ?? {}) };
+    s.policy.cloud_check = { enabled: true, extra_asns: [], exempt_asns: [], ...(s.policy.cloud_check ?? {}) };
     s.client_ip.trusted_proxies ??= [];
     s.policy.country_auto_block = { enabled: false, requests: 300, exempt: [], ...(s.policy.country_auto_block ?? {}) };
     s.policy.not_found_block = { enabled: true, after: 3, window_secs: 600, block_secs: 86400, ...(s.policy.not_found_block ?? {}) };

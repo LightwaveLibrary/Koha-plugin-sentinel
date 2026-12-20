@@ -56,7 +56,7 @@ check("saving reports success", (await text(".savebar .msg")).startsWith("Saved.
 check("status pill follows: Watching only", (await text(".top .ks-badge")) === "Watching only");
 await page.$eval('.mode input[value="enforce"]', (e) => e.click()); await clickButton("Save changes"); await wait(1500);
 check("back to Protecting", (await text(".top .ks-badge")) === "Protecting");
-check("Cloudflare is detected by itself", /Cloudflare found/.test(await text(".src")), await text(".src"));
+check("Cloudflare is detected by itself", /Cloudflare found/.test(await text(".cfsrc")), await text(".cfsrc"));
 check("countries seen in traffic are shown as bubbles with flags", await page.$$eval(".picker h3 + .bubbles .bubble", (b) => b.length >= 3 && b.every((x) => x.querySelector(".flag").textContent.length > 0)));
 const tapFirst = () => page.$eval(".picker .bubbles .bubble", (b) => { b.click(); return b.querySelector(".code").textContent; });
 const firstCc = await tapFirst(); await wait(150);
@@ -74,8 +74,8 @@ check("an always-checked country saves", (await text(".savebar .msg")).startsWit
 check("and is listed under Also set", await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "FR")));
 await page.evaluate(() => [...document.querySelectorAll(".ks-switch")].find((l) => l.textContent.includes("without Cloudflare")).querySelector("input").click()); await wait(200);
 await clickButton("Save changes"); await wait(1500);
-await clickButton("Download now"); await wait(1500);
-check("the country database can be downloaded from the page", /Downloaded the 2026-12 database/.test(await text("#koha-sentinel")));
+await page.$eval(".dbline button", (b) => b.click()); await wait(1500);
+check("the country database can be downloaded from the page", /Downloaded the 2026-12 tables/.test(await text("#koha-sentinel")));
 await page.evaluate(() => [...document.querySelectorAll(".ks-switch")].find((l) => l.textContent.includes("pass a daily limit")).querySelector("input").click()); await wait(200);
 await page.evaluate(() => { const i = [...document.querySelectorAll(".autoc input[type=number]")][0]; i.value = "50"; i.dispatchEvent(new Event("input", { bubbles: true })); }); await wait(200);
 check("the automatic country block can be switched on with a limit", await page.$eval(".autoc input[type=number]", (i) => !i.disabled && i.value === "50"));
@@ -83,7 +83,7 @@ await shot("countries");
 
 console.log("Advanced");
 await tab("Advanced");
-check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 14);
+check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 17);
 await page.$eval(".rule:nth-child(2) .name", (e) => e.click()); await wait(200);
 const input = await page.$('.rule.open input[placeholder="Any"]');
 await input.click({ clickCount: 3 }); await input.type("(");

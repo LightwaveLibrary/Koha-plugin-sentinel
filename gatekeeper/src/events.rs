@@ -16,6 +16,11 @@ pub struct Event {
     pub ts: u64,
     pub ip: IpAddr,
     pub country: Option<String>,
+    /// `CC:Region`, when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub city: Option<String>,
     pub method: String,
     pub path: String,
     pub query: String,
@@ -471,7 +476,7 @@ mod tests {
 
     fn ev(action: &'static str) -> Event {
         Event {
-            seq: 0, ts: 0, ip: "203.0.113.1".parse().unwrap(), country: None,
+            seq: 0, ts: 0, ip: "203.0.113.1".parse().unwrap(), country: None, region: None, city: None,
             method: "GET".into(), path: "/".into(), query: String::new(), user_agent: String::new(),
             action, rule: "r".into(), weight: 0, monitor: false, status: None, micros: 0,
             forwarded: String::new(),

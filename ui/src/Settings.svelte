@@ -3,8 +3,9 @@
   import Help from "./lib/Help.svelte";
   import Lines from "./lib/Lines.svelte";
   import CountryPicker from "./lib/CountryPicker.svelte";
+  import RegionPicker from "./lib/RegionPicker.svelte";
   import { compact } from "./lib/format.js";
-  import { currentProfile, applyProfile } from "./lib/profiles.js";
+  import { chosenProfile, matchesProfile, applyProfile } from "./lib/profiles.js";
   import { post, del } from "./lib/api.js";
   import { flag, countryName } from "./lib/countries.js";
   import { T, has, LANG } from "./lib/i18n.js";
@@ -20,11 +21,12 @@
   let dbBusy = $state(false);
   let dbNote = $state("");
   let dbError = $state(false);
-  async function download() {
-    dbBusy = true; dbNote = ""; dbError = false;
+  let dbWhere = $state("");
+  async function download(where = "country") {
+    dbBusy = true; dbNote = ""; dbError = false; dbWhere = where;
     try {
       const r = await post("/country-db", {});
-      dbNote = T("db_downloaded", { month: r.month ?? "" });
+      dbNote = r.busy ? T("db_busy") : r.fresh ? T("db_fresh") : T("db_downloaded", { month: r.month ?? "" });
       setTimeout(() => refresh?.(), 35000);
     } catch (e) { dbNote = e.message; dbError = true; } finally { dbBusy = false; }
   }
@@ -34,12 +36,6 @@
     { id: "enforce", title: T("mode_enforce"), text: T("mode_enforce_text") },
     { id: "off", title: T("mode_off"), text: T("mode_off_text") },
   ];
-  const LEVELS = [
-    { bits: 14, label: T("level_14") },
-    { bits: 16, label: T("level_16") },
-    { bits: 18, label: T("level_18") },
-    { bits: 20, label: T("level_20") },
-  ];
   // Rules worth a switch on the simple page, in plain words.
   const SWITCHES = [
     { name: "catalog-check", label: T("sw_catalog_check") },
@@ -47,6 +43,7 @@
     { name: "verified-search-engines", label: T("sw_search_engines") },
     { name: "scripted-clients", label: T("sw_scripted") },
     { name: "no-user-agent", label: T("sw_no_ua") },
+    { name: "browser-headers", label: T("sw_browser_headers") },
     { name: "facet-explosion", label: T("sw_facets") },
     { name: "deep-paging", label: T("sw_deep_paging") },
   ];
@@ -62,7 +59,15 @@
     const ratio = l.burst && l.requests ? l.burst / l.requests : 0.5;
     l.requests = n; l.per_secs = 60; l.burst = Math.max(1, Math.round(n * ratio));
   }
-  const profile = $derived(currentProfile(draft));
+  const profile = $derived(chosenProfile(draft));
+  const adjusted = $derived(!matchesProfile(draft, profile));
+
+  // Lookup tables.
+  const geo = $derived(live?.geo ?? {});
+  const cc = $derived(draft.policy.cloud_check);
+  const asnText = (l) => (l ?? []).join(" ");
+  const parseAsns = (v) => [...new Set(v.toUpperCase().split(/[^0-9A-Z]+/).map((x) => Number(x.replace(/^AS/, ""))).filter((n) => Number.isInteger(n) && n > 0))];
+  const cloudNames = $derived([...new Set((live?.cloud_networks ?? []).map((c) => c.name))].join(", "));
 
   // Automatic country blocks.
   const cab = $derived(draft.policy.country_auto_block);
@@ -83,6 +88,7 @@
     try { await del("/country-blocks?cc=" + encodeURIComponent(cc)); await refresh?.(); }
     catch (e) { cabError = e.message; } finally { cabBusy = ""; }
   }
+  // Declared before use in the header.
   const PROFILE_NAMES = [
     { n: 1, title: T("profile_1"), text: T("profile_1_text") },
     { n: 2, title: T("profile_2"), text: T("profile_2_text") },
@@ -91,7 +97,6 @@
     { n: 5, title: T("profile_5"), text: T("profile_5_text") },
   ];
   const days = $derived(Math.round((draft.challenge.cookie_ttl_secs / 86400) * 10) / 10);
-  const customLevel = $derived(!LEVELS.some((l) => l.bits === draft.challenge.difficulty));
 </script>
 
 <div class="ks-card">
@@ -108,7 +113,7 @@
 </div>
 
 <div class="ks-card">
-  <div class="ks-card-head"><h2>{T("profile_title")} <Help text={T("profile_help")} /></h2><span class="ks-sub">{profile ? T("profile_sub") : T("profile_custom")}</span></div>
+  <div class="ks-card-head"><h2>{T("profile_title")} <Help text={T("profile_help")} /></h2><span class="ks-sub">{adjusted ? T("profile_adjusted", { level: PROFILE_NAMES[profile - 1].title }) : T("profile_sub")}</span></div>
   <div class="profiles" role="radiogroup" aria-label={T("profile_title")}>
     {#each PROFILE_NAMES as p (p.n)}
       <label class="profile" class:active={profile === p.n}>
@@ -118,7 +123,7 @@
       </label>
     {/each}
   </div>
-  {#if profile}<p class="ptext">{PROFILE_NAMES[profile - 1].text}</p>{/if}
+  <p class="ptext">{PROFILE_NAMES[profile - 1].text}</p>
 </div>
 
 <div class="ks-card">
@@ -128,12 +133,6 @@
   </Field>
   <Field label={T("f_logo")} help={T("f_logo_help")}>
     <input class="ks-input" type="text" placeholder={T("none")} bind:value={draft.challenge.logo_url} />
-  </Field>
-  <Field label={T("f_difficulty")} help={T("f_difficulty_help")}>
-    <select class="ks-select" value={draft.challenge.difficulty} onchange={(e) => (draft.challenge.difficulty = Number(e.currentTarget.value))}>
-      {#each LEVELS as l (l.bits)}<option value={l.bits}>{l.label}</option>{/each}
-      {#if customLevel}<option value={draft.challenge.difficulty}>{T("level_custom", { level: draft.challenge.difficulty })}</option>{/if}
-    </select>
   </Field>
   <Field label={T("f_remember")} help={T("f_remember_help")}>
     <div class="ks-inline">
@@ -215,6 +214,25 @@
   <Field label={T("f_deny")} help={T("f_deny_help")} hint={T("one_per_line")}>
     <Lines bind:value={draft.policy.deny_cidrs} placeholder="203.0.113.0/24" label={T("deny_label")} />
   </Field>
+  <div class="switchrow cloudswitch">
+    <label class="ks-switch">
+      <input type="checkbox" bind:checked={cc.enabled} />
+      <span class="track"></span>
+      <span>{T("cloud_auto")}</span>
+    </label>
+    <Help text={T("cloud_auto_help", { list: cloudNames })} />
+  </div>
+  {#if cc.enabled}
+    <p class="src" class:on={geo.asn?.ranges}>{geo.asn?.ranges ? T("cloud_ready", { count: compact(geo.asn.ranges) }) : T("cloud_missing")}
+      {#if !geo.asn?.ranges}<button type="button" class="ks-btn small" disabled={dbBusy} onclick={() => download("cloud")}>{dbBusy ? T("db_downloading") : T("db_download")}</button>{/if}</p>
+    {#if dbNote && dbWhere === "cloud"}<p class="ks-note {dbError ? 'error' : 'good'}">{dbNote}</p>{/if}
+    <Field label={T("f_cloud_exempt")} help={T("f_cloud_exempt_help")}>
+      <input class="ks-input" type="text" value={asnText(cc.exempt_asns)} placeholder="16509 8075" aria-label={T("f_cloud_exempt")} onchange={(e) => (cc.exempt_asns = parseAsns(e.currentTarget.value))} />
+    </Field>
+    <Field label={T("f_cloud_extra")} help={T("f_cloud_extra_help")}>
+      <input class="ks-input" type="text" value={asnText(cc.extra_asns)} placeholder="AS64500" aria-label={T("f_cloud_extra")} onchange={(e) => (cc.extra_asns = parseAsns(e.currentTarget.value))} />
+    </Field>
+  {/if}
 </div>
 
 <div class="ks-card">
@@ -239,12 +257,20 @@
     <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="720" value={Math.round(draft.policy.not_found_block.block_secs / 3600)} disabled={!draft.policy.not_found_block.enabled}
       oninput={(e) => (draft.policy.not_found_block.block_secs = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)) * 3600)} /><span>{T("unit_hours")}</span></div>
   </Field>
+  <div class="switchrow">
+    <label class="ks-switch">
+      <input type="checkbox" bind:checked={draft.policy.trap.enabled} />
+      <span class="track"></span>
+      <span>{T("trap_auto")}</span>
+    </label>
+    <Help text={T("trap_auto_help")} />
+  </div>
 </div>
 
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("countries_title")}</h2></div>
   <Field label={T("f_country_source")} help={T("f_country_source_help")}>
-    <p class="src" class:on={cf.seen}>{cf.seen ? T("cf_detected", { count: compact(cf.seen) }) : T("cf_not_detected")}</p>
+    <p class="src cfsrc" class:on={cf.seen}>{cf.seen ? T("cf_detected", { count: compact(cf.seen) }) : T("cf_not_detected")}</p>
     <div class="switchrow dbswitch">
       <label class="ks-switch">
         <input type="checkbox" checked={!!draft.client_ip.country_db} onchange={(e) => (draft.client_ip.country_db = e.currentTarget.checked)} />
@@ -256,10 +282,10 @@
     {#if draft.client_ip.country_db}
       <p class="dbline">
         {#if cf.ranges}{T("db_ready", { count: compact(cf.ranges), date: cf.built ? new Date(cf.built * 1000).toLocaleDateString() : "" })}{:else}{T("db_missing")}{/if}
-        <button type="button" class="ks-btn small" disabled={dbBusy} onclick={download}>{dbBusy ? T("db_downloading") : T("db_download")}</button>
+        <button type="button" class="ks-btn small" disabled={dbBusy} onclick={() => download("country")}>{dbBusy ? T("db_downloading") : T("db_download")}</button>
         <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>
       </p>
-      {#if dbNote}<p class="ks-note {dbError ? 'error' : 'good'}">{dbNote}</p>{/if}
+      {#if dbNote && dbWhere === "country"}<p class="ks-note {dbError ? 'error' : 'good'}">{dbNote}</p>{/if}
       {#if cf.error}<p class="ks-note error">{cf.error}</p>{/if}
     {/if}
   </Field>
@@ -267,6 +293,16 @@
     <p class="ks-note warn">{T("cc_no_source")}</p>
   {/if}
   <CountryPicker bind:block={draft.policy.block_countries} bind:check={draft.policy.check_countries} traffic={live?.country_traffic ?? []} />
+
+  <div class="autoc">
+    <h3 class="autoh">{T("rg_title")} <Help text={T("rg_help")} /></h3>
+    {#if !geo.city?.ranges && !(live?.region_day ?? []).length}
+      <p class="ks-note warn">{T("rg_no_source")}
+        <button type="button" class="ks-btn small" disabled={dbBusy} onclick={() => download("region")}>{dbBusy ? T("db_downloading") : T("db_download")}</button></p>
+    {/if}
+    {#if dbNote && dbWhere === "region"}<p class="ks-note {dbError ? 'error' : 'good'}">{dbNote}</p>{/if}
+    <RegionPicker bind:block={draft.policy.block_regions} bind:check={draft.policy.check_regions} bind:allow={draft.policy.allow_regions} traffic={live?.region_day ?? []} />
+  </div>
 
   <div class="autoc">
     <div class="switchrow cabswitch">

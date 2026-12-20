@@ -12,15 +12,17 @@ def hit(path, ip, ua, cc=None):
     h = {"Host": "catalog.example.org", "X-Forwarded-For": ip, "Accept": "text/html"}
     if cc and random.random() < 0.6:   # most traffic through Cloudflare, which names the country
         h.update({"X-Forwarded-For": "173.245.48.10", "CF-Connecting-IP": ip, "CF-IPCountry": cc})
+        if cc == "US": h["CF-Region"] = random.choice(["Texas", "Texas", "Ohio", "California"])
     if ua: h["User-Agent"] = ua
+    if ua == BROWSER: h.update({"Sec-Fetch-Mode": "navigate", "Accept-Language": "en-US,en;q=0.9"})
     c.putrequest("GET", path, skip_host=True, skip_accept_encoding=True)
     for k, v in h.items(): c.putheader(k, v)
     c.endheaders(); r = c.getresponse(); r.read(); c.close()
 random.seed(7); end = time.time() + SECS
 while time.time() < end:
     r = random.random()
-    if r < 0.03:   # scanners probing for files that are not there (each is blocked after 3)
-        hit(random.choice(["/cgi-bin/koha/errors/404.pl", "/cgi-bin/koha/opac-detail.pl?biblionumber=999999"]), f"192.0.2.{random.randint(150, 199)}", random.choice(BOTS))
+    if r < 0.06:   # scanners probing for files that are not there (each is blocked after 3)
+        hit(random.choice(["/cgi-bin/koha/errors/404.pl", "/cgi-bin/koha/opac-detail.pl?biblionumber=999999"]), f"198.18.{random.randint(0, 255)}.{random.randint(1, 254)}", BROWSER)
         continue
     if r < 0.45:   # readers browsing light pages
         hit(random.choice(["/cgi-bin/koha/opac-main.pl", "/cgi-bin/koha/opac-user.pl", "/api/v1/app.pl/api/v1/public/libraries"]), f"198.51.100.{random.randint(2, 60)}", BROWSER, random.choice(["US", "US", "US", "CA", "GB", "MX"]))

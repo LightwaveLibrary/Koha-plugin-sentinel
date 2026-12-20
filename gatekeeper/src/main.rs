@@ -6,6 +6,7 @@ mod admin;
 mod app;
 mod challenge;
 mod clientip;
+mod cloud;
 mod config;
 mod countrywatch;
 mod dnsverify;
@@ -53,6 +54,25 @@ enum Cmd {
         #[arg(short, long)]
         config: PathBuf,
     },
+    /// Turn DB-IP CSV downloads (.csv or .csv.gz) into lookup tables.
+    GeoBuild {
+        /// country, asn or city
+        #[arg(long)]
+        kind: String,
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+    },
+    /// Bring saved settings up to date with this version's built-in rules
+    /// (prints the result as JSON; reads the file given, or "-" for stdin).
+    UpgradeConfig {
+        #[arg(short, long)]
+        config: PathBuf,
+        /// Write the result here instead of printing it.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
     /// Print the recommended starting config for a Koha instance (JSON).
     DefaultConfig {
         #[arg(short, long)]
@@ -80,6 +100,59 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Cmd::GeoBuild { kind, input, output } => {
+            let k = match kind.as_str() {
+                "country" => geo::Kind::Country,
+                "asn" => geo::Kind::Asn,
+                "city" | "region" => geo::Kind::City,
+                _ => {
+                    eprintln!("error: --kind must be country, asn or city");
+                    std::process::exit(2);
+                }
+            };
+            match geo::build_file(k, &input, &output) {
+                Ok(n) => println!("OK: {} ranges in {}", n, output.display()),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Cmd::UpgradeConfig { config, output } => {
+            let text = if config.as_os_str() == "-" {
+                let mut s = String::new();
+                std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map(|_| s)
+            } else {
+                std::fs::read_to_string(&config)
+            };
+            let out = text.map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())).map(|mut v| {
+                let changed = config::upgrade(&mut v);
+                (v, changed)
+            });
+            match out {
+                Ok((v, changed)) => {
+                    let note = if changed.is_empty() { "already up to date".to_string() } else { format!("updated: {}", changed.join(", ")) };
+                    let text = serde_json::to_string_pretty(&v).expect("serialise config");
+                    match output {
+                        Some(o) => {
+                            if let Err(e) = std::fs::write(&o, text) {
+                                eprintln!("error: {}: {e}", o.display());
+                                std::process::exit(1);
+                            }
+                            println!("{note}");
+                        }
+                        None => {
+                            eprintln!("{note}");
+                            println!("{text}");
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Cmd::DefaultConfig { instance } => {
             if instance.is_empty() || !instance.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
                 eprintln!("error: {instance:?} is not a valid Koha instance name");
@@ -166,6 +239,7 @@ async fn run(config: PathBuf) -> i32 {
             a.check_relays();
             if n % 6 == 0 {
                 a.housekeeping();
+                a.geo.refresh();
                 if a.geo.incoming().exists() {
                     let g = a.clone();
                     tokio::task::spawn_blocking(move || g.geo.import_incoming());

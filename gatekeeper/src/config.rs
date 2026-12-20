@@ -96,7 +96,11 @@ pub struct ClientIpConfig {
     /// a local copy of DB-IP's free country database (downloaded by the plugin).
     #[serde(default)]
     pub country_db: bool,
+    /// Server-wide folder of lookup tables shared by every instance.
+    #[serde(default = "d_shared_geo")]
+    pub shared_geo_dir: PathBuf,
 }
+fn d_shared_geo() -> PathBuf { PathBuf::from("/var/lib/koha-sentinel/geo") }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -166,6 +170,54 @@ pub struct PolicyConfig {
     pub not_found_block: NotFoundBlockConfig,
     #[serde(default)]
     pub country_auto_block: CountryAutoBlockConfig,
+    /// Regions as `CC:Name`, for example `US:Texas`.
+    #[serde(default)]
+    pub block_regions: Vec<String>,
+    #[serde(default)]
+    pub check_regions: Vec<String>,
+    /// Regions let through even when their country is blocked or checked.
+    #[serde(default)]
+    pub allow_regions: Vec<String>,
+    /// The Strictness level last chosen on the Settings page, 1 (Lenient)
+    /// to 5 (Strict). 3 (Balanced) when never chosen.
+    #[serde(default = "d_strictness")]
+    pub strictness: u8,
+    #[serde(default)]
+    pub trap: TrapConfig,
+    #[serde(default)]
+    pub cloud_check: CloudCheckConfig,
+}
+
+/// A hidden link added to catalog pages. People never see or follow it;
+/// crawlers that follow every link do, and are blocked.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrapConfig {
+    #[serde(default = "d_true")]
+    pub enabled: bool,
+    #[serde(default = "d_nf_ban")]
+    pub block_secs: u64,
+}
+impl Default for TrapConfig {
+    fn default() -> Self { toml::from_str("").unwrap() }
+}
+
+/// Visitors from cloud and data-center networks get the browser check on
+/// every page until they pass it. Needs the network table.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CloudCheckConfig {
+    #[serde(default = "d_true")]
+    pub enabled: bool,
+    /// Networks (AS numbers) added to the built-in list.
+    #[serde(default)]
+    pub extra_asns: Vec<u32>,
+    /// Networks from the built-in list to leave alone.
+    #[serde(default)]
+    pub exempt_asns: Vec<u32>,
+}
+impl Default for CloudCheckConfig {
+    fn default() -> Self { toml::from_str("").unwrap() }
 }
 
 /// Blocks a country once its requests in the last 24 hours pass a limit.
@@ -372,6 +424,7 @@ fn d_upstream_timeout() -> u64 { 120 }
 fn d_max_body() -> usize { 8 * 1024 * 1024 }
 fn d_trusted() -> Vec<String> { vec!["127.0.0.1/32".into(), "::1/128".into()] }
 fn d_true() -> bool { true }
+fn d_strictness() -> u8 { 3 }
 fn d_v4_prefix() -> u8 { 24 }
 fn d_v6_prefix() -> u8 { 64 }
 fn d_difficulty() -> u8 { 16 }
@@ -427,7 +480,9 @@ impl Config {
     pub fn parse(text: &str) -> anyhow_lite::Result<Config> {
         // The Koha plugin writes JSON; hand-written files may use TOML.
         let mut cfg: Config = if text.trim_start().starts_with('{') {
-            serde_json::from_str(text).map_err(|e| anyhow_lite::err(format!("config: {e}")))?
+            let mut v: serde_json::Value = serde_json::from_str(text).map_err(|e| anyhow_lite::err(format!("config: {e}")))?;
+            upgrade(&mut v);
+            serde_json::from_value(v).map_err(|e| anyhow_lite::err(format!("config: {e}")))?
         } else {
             toml::from_str(text).map_err(|e| anyhow_lite::err(format!("config: {e}")))?
         };
@@ -484,4 +539,52 @@ pub mod anyhow_lite {
     pub fn err(s: impl Into<String>) -> Error {
         Error(s.into())
     }
+}
+
+/// The catalog-page pattern of 0.1.15 and earlier, before unAPI and the MARC
+/// view were covered.
+const OLD_CATALOG_RE: &str = "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$";
+
+/// Brings saved settings up to date with this version's built-in rules
+/// without touching anything the library changed. Returns what was changed.
+pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
+    use serde_json::Value;
+    // Every option spelled out, the way saved settings hold them.
+    let defaults: Value = serde_json::from_str::<Config>(include_str!("../assets/default-config.json"))
+        .and_then(serde_json::to_value)
+        .expect("built-in default config is valid");
+    let builtin = |name: &str| defaults["rules"].as_array().and_then(|r| r.iter().find(|x| x["name"] == name)).cloned();
+    let mut changed = Vec::new();
+    if let Some(rules) = v.get_mut("rules").and_then(Value::as_array_mut) {
+        let new_re = builtin("catalog-check").map(|r| r["path_regex"].clone()).unwrap_or(Value::Null);
+        for r in rules.iter_mut() {
+            let name = r["name"].as_str().unwrap_or("").to_string();
+            if (name == "catalog-check" || name == "catalog-rate") && r["path_regex"] == OLD_CATALOG_RE {
+                r["path_regex"] = new_re.clone();
+                changed.push(format!("{name}: covers unAPI and the MARC view"));
+            }
+        }
+        let has = |rules: &Vec<Value>, n: &str| rules.iter().any(|r| r["name"] == n);
+        let pos = |rules: &Vec<Value>, n: &str| rules.iter().position(|r| r["name"] == n);
+        for (name, after) in [("browser-headers", "scripted-clients"), ("no-language", "browser-headers")] {
+            if !has(rules, name) && let Some(r) = builtin(name) {
+                let at = pos(rules, after).map_or(rules.len(), |i| i + 1);
+                rules.insert(at, r);
+                changed.push(format!("added {name}"));
+            }
+        }
+        if !has(rules, "oai-rate") && let Some(r) = builtin("oai-rate") {
+            let at = pos(rules, "search-rate").unwrap_or(rules.len());
+            rules.insert(at, r);
+            changed.push("added oai-rate".into());
+        }
+    }
+    if let Some(limits) = v.get_mut("rate_limits").and_then(Value::as_array_mut)
+        && !limits.iter().any(|l| l["name"] == "oai")
+        && let Some(l) = defaults["rate_limits"].as_array().and_then(|l| l.iter().find(|x| x["name"] == "oai")).cloned()
+    {
+        limits.push(l);
+        changed.push("added the oai speed limit".into());
+    }
+    changed
 }

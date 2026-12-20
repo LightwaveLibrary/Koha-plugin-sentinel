@@ -31,7 +31,7 @@
 
   let range = $state("24h");
   // "All" leaves out not-found pages: they have their own tab.
-  let f = $state({ ip: "", action: "!notfound", rule: "", country: "", page: "", text: "" });
+  let f = $state({ ip: "", action: "!notfound", rule: "", country: "", region: "", city: "", page: "", text: "" });
   let data = $state(null);
   let events = $state([]);
   let error = $state("");
@@ -59,7 +59,18 @@
   }
   const older = () => search(events[events.length - 1]?.ts);
   function pick(key, value) { f[key] = f[key] === value ? "" : value; search(); }
-  function clear() { f = { ip: "", action: "!notfound", rule: "", country: "", page: "", text: "" }; search(); }
+  function clear() { f = { ip: "", action: "!notfound", rule: "", country: "", region: "", city: "", page: "", text: "" }; search(); }
+  // Country, then region, then city: picking a place also sets the ones above it.
+  const after = (k, n) => k.split(":").slice(n).join(":");
+  function pickPlace(kind, key) {
+    if (f[kind] === key) { f[kind] = ""; if (kind === "region") f.city = ""; search(); return; }
+    const parts = key.split(":");
+    f.country = parts[0];
+    if (kind === "region") { f.region = key; f.city = ""; }
+    if (kind === "city") { f.region = parts.length > 2 ? parts.slice(0, 2).join(":") : ""; f.city = key; }
+    search();
+  }
+  const placeTitle = (e) => [e.city, e.region ? after(e.region, 1) : ""].filter(Boolean).join(", ");
   async function countryRule(list) {
     const cc = f.country.trim().toUpperCase();
     error = ""; note = "";
@@ -74,13 +85,13 @@
   }
 
   function csv() {
-    const cols = ["time", "address", "country", "outcome", "watch_only", "rule", "method", "path", "query", "status", "browser", "forwarded"];
+    const cols = ["time", "address", "country", "region", "city", "outcome", "watch_only", "rule", "method", "path", "query", "status", "browser", "forwarded"];
     const cell = (v) => {
       let s = String(v ?? "");
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // keep spreadsheets from running it
       return '"' + s.replace(/"/g, '""') + '"';
     };
-    const rows = events.map((e) => [new Date(e.ts).toISOString(), e.ip, e.country, e.action, e.monitor ? "yes" : "", e.rule, e.method, e.path, e.query, e.status, e.user_agent, e.forwarded].map(cell).join(","));
+    const rows = events.map((e) => [new Date(e.ts).toISOString(), e.ip, e.country, e.region ? after(e.region, 1) : "", e.city ?? "", e.action, e.monitor ? "yes" : "", e.rule, e.method, e.path, e.query, e.status, e.user_agent, e.forwarded].map(cell).join(","));
     const blob = new Blob([cols.join(",") + "\n" + rows.join("\n") + "\n"], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -133,6 +144,10 @@
     </p>
   {/if}
   {#if f.rule}<p class="chip-line">{T("f_rule")}: <button type="button" class="ks-btn small" onclick={() => pick("rule", f.rule)}>{f.rule} ✕</button></p>{/if}
+  {#if f.region || f.city}<p class="chip-line">{T("f_place")}:
+    {#if f.region}<button type="button" class="ks-btn small" onclick={() => pickPlace("region", f.region)}>{after(f.region, 1)} ✕</button>{/if}
+    {#if f.city}<button type="button" class="ks-btn small" onclick={() => pickPlace("city", f.city)}>{after(f.city, f.city.split(":").length > 2 ? 2 : 1)} ✕</button>{/if}
+  </p>{/if}
 </div>
 
 {#if error}<div class="ks-note error" style="margin:14px 0">{error}</div>{/if}
@@ -174,7 +189,19 @@
           {#if r.top_countries.length}
             <h3>{T("top_countries")}</h3>
             <div class="pills">
-              {#each r.top_countries as x (x.key)}<button type="button" class="pill" class:on={f.country === x.key} onclick={() => pick("country", x.key)}>{x.key} <b>{num(x.count)}</b></button>{/each}
+              {#each r.top_countries as x (x.key)}<button type="button" class="pill" class:on={f.country === x.key} onclick={() => { f.region = ""; f.city = ""; pick("country", x.key); }}>{x.key} <b>{num(x.count)}</b></button>{/each}
+            </div>
+          {/if}
+          {#if r.top_regions?.length}
+            <h3>{T("top_regions")}</h3>
+            <div class="pills">
+              {#each r.top_regions as x (x.key)}<button type="button" class="pill" class:on={f.region === x.key} title={x.key} onclick={() => pickPlace("region", x.key)}>{after(x.key, 1)} <b>{num(x.count)}</b></button>{/each}
+            </div>
+          {/if}
+          {#if r.top_cities?.length}
+            <h3>{T("top_cities")}</h3>
+            <div class="pills">
+              {#each r.top_cities as x (x.key)}<button type="button" class="pill" class:on={f.city === x.key} title={x.key.split(":").reverse().join(", ")} onclick={() => pickPlace("city", x.key)}>{after(x.key, x.key.split(":").length > 2 ? 2 : 1)} <b>{num(x.count)}</b></button>{/each}
             </div>
           {/if}
           <h3>{T("f_page")}</h3>
@@ -216,7 +243,7 @@
               {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
               <tr>
                 <td class="ks-mono nowrap">{when(e.ts)}</td>
-                <td class="nowrap" title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><button type="button" class="ks-btn link ks-mono" onclick={() => pick("ip", e.ip)}>{e.ip}</button>{#if e.country}<span class="cc">{e.country}</span>{/if}</td>
+                <td class="nowrap" title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><button type="button" class="ks-btn link ks-mono" onclick={() => pick("ip", e.ip)}>{e.ip}</button>{#if e.country}<span class="cc" title={placeTitle(e)}>{e.country}</span>{/if}{#if e.city || e.region}<div class="place">{placeTitle(e)}</div>{/if}</td>
                 <td class="nowrap"><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
                 <td>{e.rule}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
@@ -232,6 +259,7 @@
 {/if}
 
 <style>
+  .place { font-size: 11px; color: var(--ks-muted); max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
   .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; align-items: end; }
   .filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ks-muted); min-width: 0; }
   .filters .ks-input, .filters .ks-select { width: 100%; }

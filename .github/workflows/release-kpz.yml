@@ -31,6 +31,8 @@ concurrency:
 
 jobs:
   build:
+    # The "geodata" release holds lookup tables, not a plugin version.
+    if: github.event.release.tag_name != 'geodata' && inputs.tag != 'geodata'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

@@ -61,6 +61,13 @@ impl Challenger {
         Ok(Self::new(load_or_create_secret(path)?))
     }
 
+    /// A short, stable hex tag derived from the secret.
+    pub fn tag(&self, label: &str) -> String {
+        let mut m = HmacSha256::new_from_slice(&self.secret).expect("hmac key");
+        m.update(label.as_bytes());
+        hex::encode(&m.finalize().into_bytes()[..5])
+    }
+
     fn mac(&self, parts: &[&[u8]]) -> String {
         let mut m = HmacSha256::new_from_slice(&self.secret).expect("hmac key");
         for p in parts {

@@ -31,6 +31,12 @@ function read(d) {
   };
 }
 
+/** The level last chosen, 3 (Balanced) when never chosen. */
+export const chosenProfile = (d) => (d?.policy?.strictness >= 1 && d.policy.strictness <= 5 ? d.policy.strictness : 3);
+
+/** True when the settings still hold exactly what level n sets. */
+export const matchesProfile = (d, n) => currentProfile(d) === n;
+
 /** The profile number (1-5) the settings match, or 0 for custom. */
 export function currentProfile(d) {
   if (!d) return 0;
@@ -42,6 +48,7 @@ export function currentProfile(d) {
 /** Writes profile n (1-5) into the draft settings. */
 export function applyProfile(d, n) {
   const p = PROFILES[n - 1];
+  d.policy.strictness = n;
   d.policy.challenge_threshold = p.challenge;
   d.policy.deny_threshold = p.deny;
   d.challenge.difficulty = p.difficulty;

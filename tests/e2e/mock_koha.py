@@ -14,6 +14,14 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if self.path.startswith("/opac/opac-html.pl"):
+            body = b"<!DOCTYPE html><html><head><title>Koha</title></head><body><p>Record</p></body></html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         body = json.dumps({"path": self.path, "method": self.command, "headers": dict(self.headers)}).encode()
         missing = self.path.startswith("/cgi-bin/koha/errors/404.pl") or "biblionumber=999999" in self.path or "nothere" in self.path
         self.send_response(404 if missing else 200)

@@ -78,6 +78,28 @@ fn check_countries(cfg: &Config) -> Result<(), String> {
             }
         }
     }
+    for (list, what) in [(&p.block_regions, "blocked"), (&p.check_regions, "always checked"), (&p.allow_regions, "always allowed")] {
+        if list.len() > 500 {
+            return Err(format!("The list of {what} regions is too long."));
+        }
+        for r in list {
+            let ok = r.split_once(':').is_some_and(|(cc, name)| {
+                cc.trim().len() == 2 && cc.trim().chars().all(|c| c.is_ascii_alphanumeric()) && (1..=80).contains(&name.trim().chars().count())
+            });
+            if !ok {
+                return Err(format!("\"{r}\" is not a region. Write the country code, a colon and the region name, such as US:Texas."));
+            }
+        }
+    }
+    let same = |a: &str, b: &str| a.trim().eq_ignore_ascii_case(b.trim());
+    for (x, y, what) in [(&p.block_regions, &p.allow_regions, "blocked and always allowed"), (&p.block_regions, &p.check_regions, "blocked and always checked")] {
+        if let Some(r) = x.iter().find(|r| y.iter().any(|q| same(r, q))) {
+            return Err(format!("{r} is both {what}. Choose one."));
+        }
+    }
+    if !(1..=5).contains(&p.strictness) {
+        return Err("Strictness must be a level from 1 (Lenient) to 5 (Strict).".into());
+    }
     let a = &p.country_auto_block;
     if a.enabled && a.requests < 50 {
         return Err("Blocking countries automatically needs a limit of at least 50 requests a day, or ordinary visits would block whole countries.".into());
@@ -187,7 +209,7 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
                 let limiter = RateLimiter::new(1024);
                 let dns = DnsVerifier::disabled();
                 for (path, query) in VISIT {
-                    let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: ua, ip, country: None, has_pass, under_attack };
+                    let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: ua, ip, country: None, region: None, has_pass, under_attack };
                     let Some(d) = run_now(policy.evaluate(&req, &limiter, &dns, 1_000_000)) else { continue };
                     let problem = match d.verdict {
                         Verdict::Deny => "blocked",
@@ -318,6 +340,8 @@ mod tests {
         rejects(|v| v["policy"]["block_countries"] = json!(["Russia"]), "not a country code");
         rejects(|v| v["policy"]["country_auto_block"] = json!({"enabled": true, "requests": 10}), "at least 50 requests");
         rejects(|v| v["policy"]["country_auto_block"] = json!({"exempt": ["USA"]}), "not a country code");
+        rejects(|v| v["policy"]["block_regions"] = json!(["Texas"]), "not a region");
+        rejects(|v| { v["policy"]["block_regions"] = json!(["US:Texas"]); v["policy"]["allow_regions"] = json!(["us:texas"]); }, "both blocked and always allowed");
         rejects(|v| { v["policy"]["block_countries"] = json!(["RU"]); v["policy"]["check_countries"] = json!(["ru"]); }, "both blocked and always checked");
     }
 }
