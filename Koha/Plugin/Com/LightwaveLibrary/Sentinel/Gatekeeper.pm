@@ -633,6 +633,10 @@ sudo sed -i '/koha-sentinel-opac\\.conf/d' /etc/apache2/sites-available/$i.conf 
 SH
 }
 
+# A clean removal for this instance: Apache first, so the OPAC goes
+# straight to Koha, then the service and this instance's files. The shared
+# pieces (service file, lookup tables, group) go only when no other
+# instance on the server still runs Sentinel.
 sub removal_commands {
     my ($self) = @_;
     my $i = $self->{instance};
@@ -640,11 +644,35 @@ sub removal_commands {
 sudo bash <<'KOHA_SENTINEL_REMOVE'
 set -euo pipefail
 SITE="/etc/apache2/sites-available/$i.conf"
+
+# 1. Take Sentinel out of Apache (a copy of the site file is kept first)
+mkdir -p /var/backups/koha-sentinel
+cp -a "\$SITE" "/var/backups/koha-sentinel/$i.conf.\$(date +%Y%m%d%H%M%S)"
 sed -i '/koha-sentinel-opac\\.conf/d' "\$SITE"
 rm -f "/etc/koha/sites/$i/koha-sentinel-opac.conf"
 apachectl configtest && systemctl reload apache2
+
+# 2. Stop and remove this instance's gatekeeper
 systemctl disable --now "koha-sentinel\@$i" || true
-echo "Koha Sentinel is no longer in front of $i. Its files in /var/lib/koha/$i/sentinel were left in place."
+systemctl reset-failed "koha-sentinel\@$i" 2>/dev/null || true
+
+# 3. This instance's settings copy, logs, binaries and tables
+rm -rf "/var/lib/koha/$i/sentinel"
+
+# 4. Shared pieces, only when no other instance still uses Sentinel
+OTHERS=\$(systemctl list-units --all --plain --no-legend 'koha-sentinel\@*' | awk '{print \$1}' | grep -vx "koha-sentinel\@$i.service" || true)
+gpasswd -d "$i-koha" koha-sentinel >/dev/null 2>&1 || true
+if [ -z "\$OTHERS" ]; then
+  rm -f /etc/systemd/system/koha-sentinel\@.service
+  systemctl daemon-reload
+  rm -rf /var/lib/koha-sentinel
+  ! getent group koha-sentinel >/dev/null || groupdel koha-sentinel
+  echo "No other instance uses Sentinel, so its service file, shared lookup tables and group were removed too."
+else
+  echo "Kept the shared service file and lookup tables, still used by: \$OTHERS"
+fi
+koha-plack --restart "$i"
+echo "Done. The $i OPAC goes straight to Koha again. Now uninstall the plugin on Koha's Plugins page."
 KOHA_SENTINEL_REMOVE
 SH
 }

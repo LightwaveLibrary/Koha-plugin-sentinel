@@ -8,8 +8,13 @@ fail=0; ok() { echo "  ok    $1"; }; bad() { echo "  FAIL  $1"; fail=1; }
 
 mkdir -p "$ROOT/etc/apache2/sites-available" "$ROOT/etc/koha/sites/demo" "$ROOT/etc/systemd/system" "$ROOT/var/lib/koha/demo/sentinel/bin" "$ROOT/stubs"
 printf '#!/bin/sh\nexit 0\n' > "$ROOT/var/lib/koha/demo/sentinel/bin/current"; chmod +x "$ROOT/var/lib/koha/demo/sentinel/bin/current"
-for c in systemctl a2enmod; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls.log"\n' "$c" "$ROOT" > "$ROOT/stubs/$c"; done
+for c in systemctl a2enmod groupadd usermod koha-plack gpasswd groupdel; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls.log"\n' "$c" "$ROOT" > "$ROOT/stubs/$c"; done
 printf '#!/bin/sh\necho "apachectl $*" >> "%s/calls.log"\n[ ! -e "%s/apache-broken" ]\n' "$ROOT" "$ROOT" > "$ROOT/stubs/apachectl"
+printf '#!/bin/sh\necho "getent $*" >> "%s/calls.log"\n[ -e "%s/group-made" ]\n' "$ROOT" "$ROOT" > "$ROOT/stubs/getent"
+printf '#!/bin/sh\necho "id $*" >> "%s/calls.log"\necho demo-koha\n' "$ROOT" > "$ROOT/stubs/id"
+# install -o/-g need real users: keep only the directories.
+printf '#!/bin/sh\nfor a; do case "$a" in /*) mkdir -p "$a";; esac; done\n' > "$ROOT/stubs/install"
+printf '#!/bin/sh\necho "systemctl $*" >> "%s/calls.log"\ncase "$1" in list-units) [ -e "%s/others" ] && echo "koha-sentinel@other.service loaded active running x"; echo "koha-sentinel@demo.service loaded active running x";; esac\nexit 0\n' "$ROOT" "$ROOT" > "$ROOT/stubs/systemctl"
 chmod +x "$ROOT"/stubs/*
 
 site() { cat > "$ROOT/etc/apache2/sites-available/demo.conf" <<SITE
@@ -38,7 +43,7 @@ SITE
 }
 gen() { perl -I"$REPO" -MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper -e 'my $g = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper->new(instance => "demo"); print $g->'"$1"; }
 # Re-root absolute paths and drop sudo so it can run unprivileged.
-run() { gen "$1" | sed -e 's/^sudo bash/bash/' -e "s#/etc/apache2/#$ROOT/etc/apache2/#g" -e "s#/etc/koha/sites/#$ROOT/etc/koha/sites/#g" -e "s#/etc/systemd/#$ROOT/etc/systemd/#g" -e "s#\"/var/lib/koha/demo/sentinel/bin/current\"#\"$ROOT/var/lib/koha/demo/sentinel/bin/current\"#" | PATH="$ROOT/stubs:$PATH" bash; }
+run() { gen "$1" | sed -e 's/^sudo bash/bash/' -e "s#/etc/apache2/#$ROOT/etc/apache2/#g" -e "s#/etc/koha/sites/#$ROOT/etc/koha/sites/#g" -e "s#/etc/systemd/#$ROOT/etc/systemd/#g" -e "s#/var/lib/koha-sentinel#$ROOT/var/lib/koha-sentinel#g" -e "s#/var/backups/#$ROOT/var/backups/#g" -e "s#\"/var/lib/koha/demo/sentinel\"#\"$ROOT/var/lib/koha/demo/sentinel\"#g" -e "s#\"/var/lib/koha/demo/sentinel/bin/current\"#\"$ROOT/var/lib/koha/demo/sentinel/bin/current\"#" | PATH="$ROOT/stubs:$PATH" bash; }
 SITE="$ROOT/etc/apache2/sites-available/demo.conf"
 
 echo "Setup"
@@ -66,4 +71,11 @@ site ""; run setup_commands >/dev/null 2>&1; : > "$ROOT/calls.log"
 run removal_commands >"$ROOT/out.log" 2>&1 && ok "removal script succeeds" || { bad "removal failed"; cat "$ROOT/out.log"; }
 diff "$SITE" "$ROOT/original.conf" >/dev/null && ok "site file is back to the original" || bad "site file differs after removal"
 [ ! -e "$ROOT/etc/koha/sites/demo/koha-sentinel-opac.conf" ] && grep -q 'disable --now koha-sentinel@demo' "$ROOT/calls.log" && ok "snippet removed, service disabled" || bad "cleanup"
+[ ! -e "$ROOT/var/lib/koha/demo/sentinel" ] && ok "this instance's Sentinel files are removed" || bad "instance files left behind"
+[ ! -e "$ROOT/etc/systemd/system/koha-sentinel@.service" ] && [ ! -e "$ROOT/var/lib/koha-sentinel" ] && ok "with no other instance, the shared service file and tables go too" || bad "shared pieces left behind"
+ls "$ROOT"/var/backups/koha-sentinel/demo.conf.* >/dev/null 2>&1 && ok "a copy of the site file is kept" || bad "no backup of the site file"
+grep -q 'koha-plack --restart demo' "$ROOT/calls.log" && ok "Plack restarted for this instance" || bad "no Plack restart"
+mkdir -p "$ROOT/var/lib/koha/demo/sentinel/bin"; printf '#!/bin/sh\nexit 0\n' > "$ROOT/var/lib/koha/demo/sentinel/bin/current"; chmod +x "$ROOT/var/lib/koha/demo/sentinel/bin/current"
+site ""; run setup_commands >"$ROOT/out.log" 2>&1 || { bad "setup again failed"; cat "$ROOT/out.log"; }; touch "$ROOT/others"
+run removal_commands >"$ROOT/out.log" 2>&1 && grep -q "still used by: koha-sentinel@other.service" "$ROOT/out.log" && [ -e "$ROOT/etc/systemd/system/koha-sentinel@.service" ] && [ -d "$ROOT/var/lib/koha-sentinel/geo" ] && ok "with another instance still running, the shared pieces stay" || { bad "shared pieces with another instance"; cat "$ROOT/out.log"; }
 exit $fail

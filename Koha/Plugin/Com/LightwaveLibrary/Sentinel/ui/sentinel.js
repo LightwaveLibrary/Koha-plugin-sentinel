@@ -6771,6 +6771,15 @@ _x && (_x.replaceChildren(), function(e, t) {
 			L(l, structuredClone(s(e.settings)), !0), t && (U(l).server.mode = t), L(d, "");
 		} catch (e) {
 			L(d, e.message, !0);
+			return;
+		}
+		if (await v(), !U(d)) {
+			try {
+				await sg("/start-over"), L(p, Q("start_over_done"), !0);
+			} catch {
+				L(p, Q("start_over_saved_only"), !0);
+			}
+			setTimeout(() => L(p, ""), 8e3);
 		}
 	}
 	async function x(e) {

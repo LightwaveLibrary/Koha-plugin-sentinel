@@ -107,6 +107,16 @@ sub list_regions {
     } );
 }
 
+# Start over: lifts every blocked address and automatically blocked
+# country. The recommended settings themselves are saved like any others.
+sub start_over {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return _relay( $c, $gk->admin( 'POST', '/api/v1/start-over' ) );
+    } );
+}
+
 sub remove_country_block {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {

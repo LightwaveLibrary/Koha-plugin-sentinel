@@ -380,6 +380,10 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.countries.unblock(&cc) }))
         }
         (&Method::DELETE, "/api/v1/bans/all") => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.clear() })),
+        // Start over: lift every block made by hand or automatically.
+        (&Method::POST, "/api/v1/start-over") => {
+            json_resp(StatusCode::OK, json!({ "ok": true, "bans": app.bans.clear(), "countries": app.countries.unblock_all() }))
+        }
         // {"on": true, "secs": 3600}  (secs 0 = until switched off)
         (&Method::POST, "/api/v1/attack") => {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
@@ -408,27 +412,39 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
     }
 }
 
-/// Refuses blocking a country that most real readers (people who solved the
-/// browser check) come from, unless it is blocked already.
+/// Refuses blocking a country that real readers come from, unless regions
+/// set to "always check" or "always let through" cover most of its traffic.
+/// Every blocked country is checked on each save, not only new ones, so a
+/// block made before readers arrived is caught the next time.
 fn country_lockout(app: &App, body: &[u8]) -> Option<String> {
     let cfg = Config::parse(std::str::from_utf8(body).ok()?).ok()?;
-    let current = &app.rt.load().cfg.policy.block_countries;
-    let (by, total) = app.events.solved_by_country();
-    if total < 20 {
+    let now = now_secs();
+    let mains = crate::app::main_reader_countries(app, now);
+    if mains.is_empty() {
         return None;
     }
+    let day = app.countries.day(now);
+    let total: u64 = day.iter().map(|x| x.1).sum();
+    let regions = app.regions.day(now);
+    let open: Vec<String> = cfg.policy.check_regions.iter().chain(&cfg.policy.allow_regions).map(|r| r.trim().to_lowercase()).collect();
     for c in &cfg.policy.block_countries {
         let c = c.trim().to_ascii_uppercase();
-        if current.iter().any(|x| x.trim().eq_ignore_ascii_case(&c)) {
+        if !mains.iter().any(|m| m.eq_ignore_ascii_case(&c)) {
             continue;
         }
-        let share = *by.get(&c).unwrap_or(&0) as f64 / total as f64;
-        if share >= 0.5 {
-            return Some(format!(
-                "{}% of the readers who passed the browser check came from {c}. Blocking {c} would shut most of your real readers out. Use \"always check\" instead, or block individual networks.",
-                (share * 100.0).round()
-            ));
+        let requests = day.iter().find(|x| x.0 == c).map_or(0, |x| x.1);
+        let prefix = format!("{}:", c.to_lowercase());
+        let covered: u64 = regions.iter().filter(|(r, _)| {
+            let r = r.to_lowercase();
+            r.starts_with(&prefix) && open.contains(&r)
+        }).map(|x| x.1).sum();
+        if requests > 0 && covered * 2 > requests {
+            continue;
         }
+        let share = if total > 0 { format!(" ({}% of today's requests)", (requests as f64 * 100.0 / total as f64).round()) } else { String::new() };
+        return Some(format!(
+            "Most of your readers come from {c}{share}. Blocking {c} would shut them out of the catalog. Block the regions you don't want instead, or first set the regions your readers are in to \"always check\" or \"always let through\"."
+        ));
     }
     None
 }
