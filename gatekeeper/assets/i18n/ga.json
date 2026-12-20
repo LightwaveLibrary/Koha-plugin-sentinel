@@ -17,5 +17,6 @@
  "throttle_text": "Tá iarratais á seoladh agat níos tapúla ná mar a cheadaíonn an catalóg seo. Fan nóiméad agus bain triail eile as.",
  "deny_title": "Rochtain diúltaithe",
  "deny_text": "Chuir cosaint tráchta uathoibríoch na leabharlainne bac ar an iarratas seo. Má cheapann tú gur botún é seo, déan teagmháil le foireann na leabharlainne.",
- "api_message": "Oscail an catalóg i mbrabhsálaí ar dtús."
+ "api_message": "Oscail an catalóg i mbrabhsálaí ar dtús.",
+ "fail_automation": "Is cosúil go bhfuil an brabhsálaí seo uathoibrithe: tuairiscíonn sé cianrialú, mód gan cheann, nó ainm brabhsálaí nach dtagann leis, mar sin ní féidir leis an tseiceáil é a ligean isteach. Más duine thú, múch aon bhreiseán a athraíonn ainm do bhrabhsálaí, nó bain triail as brabhsálaí eile."
 }

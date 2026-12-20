@@ -17,5 +17,6 @@
  "throttle_text": "Está enviando solicitudes más rápido de lo que permite este catálogo. Espere un minuto e inténtelo de nuevo.",
  "deny_title": "Acceso denegado",
  "deny_text": "La protección contra tráfico automatizado de la biblioteca ha bloqueado esta solicitud. Si cree que es un error, póngase en contacto con el personal de la biblioteca.",
- "api_message": "Abra primero el catálogo en un navegador."
+ "api_message": "Abra primero el catálogo en un navegador.",
+ "fail_automation": "Este navegador parece automatizado: indica control remoto, un modo sin interfaz o un nombre de navegador que no coincide, así que la comprobación no puede dejarlo pasar. Si es usted una persona, desactive cualquier extensión que cambie el nombre del navegador o pruebe con otro navegador."
 }

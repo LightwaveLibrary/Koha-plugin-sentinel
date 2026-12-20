@@ -49,14 +49,47 @@
     $("ks-meta").textContent = rate ? T("working_rate", { rate: rateFormat.format(rate) }) : T("working");
   }
 
+  // What this page can see of the browser, as bit flags (the gatekeeper's
+  // signals module has the same list). The first four refuse the answer;
+  // the rest are only noted, since real people can show them too.
+  function signals() {
+    let s = 0;
+    const nav = navigator;
+    const ua = nav.userAgent || "";
+    const sent = root.dataset.ua || "";
+    try {
+      if (nav.webdriver === true) s |= 1;
+      if (/HeadlessChrome/.test(ua) || (nav.userAgentData && (nav.userAgentData.brands || []).some((b) => /headless/i.test(b.brand)))) s |= 2;
+      if (sent && ua.trim() !== sent.trim()) s |= 4;
+      const p = nav.platform || "";
+      if (p) {
+        const os = /Windows/.test(ua) ? /^Win/ : /iPhone|iPad|iPod/.test(ua) ? /^(iPhone|iPad|iPod|MacIntel)/ : /Macintosh/.test(ua) ? /^(Mac|iPad)/ : /Android|CrOS|X11|Linux/.test(ua) ? /^(Linux|Android|null|$)/ : null;
+        if (os && !os.test(p)) s |= 8;
+      }
+      if (!nav.languages || nav.languages.length === 0) s |= 16;
+      if (/Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua) && typeof window.chrome !== "object") s |= 32;
+      if (!screen.width || !screen.height) s |= 64;
+      const gl = document.createElement("canvas").getContext("webgl");
+      const info = gl && gl.getExtension("WEBGL_debug_renderer_info");
+      if (info && /SwiftShader|llvmpipe|softpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || "")) s |= 128;
+    } catch (_) { /* a blocked API is not a signal */ }
+    return s;
+  }
+
   function done(nonce) {
     if (finished) return;
     finished = true;
     $("ks-fill").style.width = "100%";
     $("ks-bar").setAttribute("aria-valuenow", "100");
     $("ks-meta").textContent = T("done");
-    const q = new URLSearchParams({ c: challenge, n: nonce, r: redirect });
+    const q = new URLSearchParams({ c: challenge, n: nonce, r: redirect, s: String(signals()) });
     location.replace("/koha-sentinel/verify?" + q.toString());
+  }
+
+  // The last answer was turned away as automated: say so rather than loop.
+  if (/(?:^|;\s*)koha_sentinel_auto=1/.test(document.cookie)) {
+    fail(T("fail_automation"), false);
+    return;
   }
 
   // Loop guard: a browser that refuses cookies would solve forever.

@@ -483,8 +483,12 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
 
     let now = now_secs();
     let bind = app.bind_key(&rt, ctx.ip);
-    let has_pass = util::cookie(req.headers(), &rt.cfg.challenge.cookie_name)
-        .is_some_and(|c| app.challenger.verify_pass(c, &bind, now));
+    // A pass covers a set number of search and record pages; after that the
+    // check is asked again, so one solve cannot fuel a long crawl.
+    let pass_id = util::cookie(req.headers(), &rt.cfg.challenge.cookie_name)
+        .and_then(|c| app.challenger.verify_pass(c, &bind, &ctx.user_agent, now))
+        .map(str::to_string);
+    let has_pass = pass_id.as_deref().is_some_and(|id| app.challenger.pass_has_budget(id, rt.cfg.challenge.pass_budget));
     let under_attack = app.adaptive.active(now, rt.cfg.adaptive.enabled);
 
     let decision = match app.bans.find(&ctx.ip, now) {
@@ -504,6 +508,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
             rt.policy.evaluate(&view, &app.limiter, &app.dns, now_ms()).await
         }
     };
+    if has_pass && decision.hot && decision.verdict == Verdict::Pass {
+        app.challenger.spend(pass_id.as_deref().unwrap_or(""), now + rt.cfg.challenge.cookie_ttl_secs);
+    }
     if decision.hot && rt.cfg.adaptive.enabled {
         app.adaptive.tick_hot(now, rt.cfg.adaptive.hot_rps_threshold, rt.cfg.adaptive.hold_secs);
     }
@@ -607,7 +614,8 @@ fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming
         .replace("{{CHALLENGE}}", &util::html_escape(&challenge))
         .replace("{{BITS}}", &bits.to_string())
         .replace("{{REDIRECT}}", &util::html_escape(&redirect))
-        .replace("{{VERSION}}", VERSION);
+        .replace("{{VERSION}}", VERSION)
+        .replace("{{UA}}", &util::html_escape(&ctx.user_agent));
     let mut r = Response::new(full(html));
     r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
     r.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
@@ -643,6 +651,10 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
             let now = now_secs();
             let c = util::query_param(&ctx.query, "c").unwrap_or_default();
             let n = util::query_param(&ctx.query, "n").unwrap_or_default();
+            // What the page saw of the browser (bit flags, see challenge.js).
+            // A missing value means the page's script never ran: a solver
+            // that computes the answer outside a browser.
+            let signals = util::query_param(&ctx.query, "s").and_then(|s| s.parse::<u32>().ok());
             let target = util::query_param(&ctx.query, "r").unwrap_or_default();
             let target = safe_redirect(&target);
             let bind = app.bind_key(rt, ctx.ip);
@@ -656,10 +668,14 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
             } else {
                 resp.headers_mut().insert(header::LOCATION, HeaderValue::from_static("/"));
             }
-            match app.challenger.verify(&c, &n, &bind, &ctx.user_agent, rt.cfg.challenge.challenge_ttl_secs, now) {
+            let checked = app.challenger.verify(&c, &n, &bind, &ctx.user_agent, rt.cfg.challenge.challenge_ttl_secs, now).and_then(|d| {
+                let hard = signals.map_or(true, |s| s & signals::HARD != 0);
+                if rt.cfg.challenge.reject_automation && hard { Err(crate::challenge::VerifyError::Automation) } else { Ok(d) }
+            });
+            match checked {
                 Ok(_) => {
                     let ttl = rt.cfg.challenge.cookie_ttl_secs;
-                    let pass = app.challenger.issue_pass(&bind, now + ttl);
+                    let pass = app.challenger.issue_pass(&bind, &ctx.user_agent, now + ttl);
                     let https = req.headers().get("x-forwarded-proto").is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"https"));
                     let cookie = format!(
                         "{}={}; Path=/; Max-Age={}; HttpOnly; SameSite=Lax{}",
@@ -672,14 +688,22 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
                         resp.headers_mut().insert(header::SET_COOKIE, v);
                     }
                     app.events.count(KIND_SOLVED, ctx.ip, "challenge", now);
-                    let mut ev = ctx.event("solved", "challenge", 0, false, Some(303));
+                    let mut ev = ctx.event("solved", &signals::describe(signals.unwrap_or(0), "challenge"), 0, false, Some(303));
                     ev.path = util::truncate(target.split('?').next().unwrap_or("/"), 200).to_string();
                     ev.query = String::new();
                     app.events.push(ev);
                 }
                 Err(e) => {
                     app.events.failed_challenges.fetch_add(1, Relaxed);
-                    let mut ev = ctx.event("failed", e.as_str(), 0, false, Some(303));
+                    let why = match e {
+                        crate::challenge::VerifyError::Automation => signals::describe(signals.unwrap_or(signals::NO_SCRIPT), "automation"),
+                        _ => e.as_str().to_string(),
+                    };
+                    if matches!(e, crate::challenge::VerifyError::Automation) {
+                        // Lets the next check page say why instead of looping.
+                        resp.headers_mut().insert(header::SET_COOKIE, HeaderValue::from_static("koha_sentinel_auto=1; Path=/; Max-Age=300; SameSite=Lax"));
+                    }
+                    let mut ev = ctx.event("failed", &why, 0, false, Some(303));
                     ev.query = String::new();
                     app.events.push(ev);
                 }
@@ -687,6 +711,41 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
             resp
         }
         _ => plain(StatusCode::NOT_FOUND, "Not found\n"),
+    }
+}
+
+/// Browser signals reported by the challenge page (challenge.js).
+pub mod signals {
+    pub const WEBDRIVER: u32 = 1;
+    pub const HEADLESS: u32 = 2;
+    pub const UA_MISMATCH: u32 = 4;
+    pub const PLATFORM_MISMATCH: u32 = 8;
+    pub const NO_LANGUAGES: u32 = 16;
+    pub const NO_CHROME_OBJECT: u32 = 32;
+    pub const ZERO_SCREEN: u32 = 64;
+    pub const SOFTWARE_GL: u32 = 128;
+    /// Not sent by the page: the answer came without the page's script.
+    pub const NO_SCRIPT: u32 = 1 << 31;
+    /// Signs strong enough to refuse the answer. The others are only noted,
+    /// because real people on old PCs, remote desktops or privacy browsers
+    /// can show them.
+    pub const HARD: u32 = WEBDRIVER | HEADLESS | UA_MISMATCH | PLATFORM_MISMATCH;
+    const NAMES: [(u32, &str); 9] = [
+        (WEBDRIVER, "webdriver"),
+        (HEADLESS, "headless"),
+        (UA_MISMATCH, "browser-string-mismatch"),
+        (PLATFORM_MISMATCH, "platform-mismatch"),
+        (NO_LANGUAGES, "no-languages"),
+        (NO_CHROME_OBJECT, "no-chrome-object"),
+        (ZERO_SCREEN, "no-screen"),
+        (SOFTWARE_GL, "software-graphics"),
+        (NO_SCRIPT, "no-page-script"),
+    ];
+
+    /// "base" alone, or "base: name, name" listing the signals seen.
+    pub fn describe(bits: u32, base: &str) -> String {
+        let seen: Vec<&str> = NAMES.iter().filter(|(b, _)| bits & b != 0).map(|(_, n)| *n).collect();
+        if seen.is_empty() { base.to_string() } else { format!("{base}: {}", seen.join(", ")) }
     }
 }
 

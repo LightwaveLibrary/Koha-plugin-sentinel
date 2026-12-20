@@ -17,5 +17,6 @@
  "throttle_text": "Rydych yn anfon ceisiadau'n gyflymach nag y mae'r catalog hwn yn ei ganiatáu. Arhoswch funud a rhowch gynnig arall arni.",
  "deny_title": "Mynediad wedi'i wrthod",
  "deny_text": "Cafodd y cais hwn ei rwystro gan amddiffyniad traffig awtomataidd y llyfrgell. Os ydych chi'n credu bod hyn yn gamgymeriad, cysylltwch â staff y llyfrgell.",
- "api_message": "Agorwch y catalog mewn porwr yn gyntaf."
+ "api_message": "Agorwch y catalog mewn porwr yn gyntaf.",
+ "fail_automation": "Mae’r porwr hwn yn edrych yn awtomatig: mae’n nodi rheolaeth o bell, modd heb ben, neu enw porwr nad yw’n cyfateb, felly ni all y gwiriad ei adael i mewn. Os ydych chi’n berson, diffoddwch unrhyw ychwanegyn sy’n newid enw’r porwr, neu rhowch gynnig ar borwr arall."
 }

@@ -39,12 +39,14 @@ def check(name, cond, detail=""):
     if cond: passed += 1; print(f"  ok    {name}")
     else: failed += 1; print(f"  FAIL  {name}  {detail}")
 
-def solve_challenge(page, ip, ua=BROWSER):
+def solve_challenge(page, ip, ua=BROWSER, signals="0"):
     ch = re.search(r'data-challenge="([^"]+)"', page).group(1)
     bits = re.search(r'data-bits="(\d+)"', page).group(1)
     redir = re.search(r'data-redirect="([^"]+)"', page).group(1).replace("&amp;", "&")
     nonce = subprocess.check_output(["node", os.path.join(os.path.dirname(__file__), "solve.mjs"), WASM, ch, bits]).decode().strip()
-    q = urllib.parse.urlencode({"c": ch, "n": nonce, "r": redir})
+    q = {"c": ch, "n": nonce, "r": redir}
+    if signals is not None: q["s"] = signals
+    q = urllib.parse.urlencode(q)
     return req("/koha-sentinel/verify?" + q, ip=ip, ua=ua), ch, nonce, redir
 
 cfg = json.loads(subprocess.check_output([BIN, "default-config", "--instance", "demo"]))
@@ -73,7 +75,7 @@ try:
     check("first search gets the challenge page", s == 200 and "data-challenge" in b and h.get("Cache-Control") == "no-store", f"{s}")
     (s, h, _), ch, nonce, redir = solve_challenge(b, "203.0.113.10")
     cookie = h.get("Set-Cookie", "").split(";")[0]
-    check("solving it sets a pass cookie and redirects back", s == 303 and h.get("Location") == SEARCH and cookie.startswith("koha_sentinel=p1."), f"{s} {h}")
+    check("solving it sets a pass cookie and redirects back", s == 303 and h.get("Location") == SEARCH and cookie.startswith("koha_sentinel=p2."), f"{s} {h}")
     check("cookie is HttpOnly, Secure, SameSite=Lax", all(x in h.get("Set-Cookie", "") for x in ("HttpOnly", "Secure", "SameSite=Lax")))
     s, h, b = req(SEARCH, cookie=cookie)
     check("search with the pass reaches Koha", s == 200 and json.loads(b)["path"].startswith("/opac/opac-search.pl?q=dune"), f"{s} {b[:80]}")
@@ -81,6 +83,33 @@ try:
     check("pass works across the reader's /24", s == 200 and "data-challenge" not in b)
     s, h, b = req(SEARCH, ip="198.51.100.5", cookie=cookie)
     check("pass stolen to another network is useless", "data-challenge" in b)
+    s, h, b = req(SEARCH, cookie=cookie, ua="Mozilla/5.0 (X11; Linux x86_64; rv:141.0) Gecko/20100101 Firefox/141.0")
+    check("a pass does not carry over to another browser string", "data-challenge" in b)
+    s, h, b = req(SEARCH, cookie="koha_sentinel=p1.9999999999.abc")
+    check("old-style passes are no longer accepted", "data-challenge" in b)
+    print("Automated browsers")
+    for sig, name in ((None, "an answer sent without the page's script"), ("1", "a browser that says it is automated (webdriver)"), ("2", "headless Chrome"), ("4", "a browser string that does not match the browser")):
+        s, h, b = req(SEARCH, ip="203.0.113.120")
+        (s, h, _), *_ = solve_challenge(b, "203.0.113.120", signals=sig)
+        check(f"{name} is refused", s == 303 and "koha_sentinel=" not in h.get("Set-Cookie", "") and "koha_sentinel_auto=1" in h.get("Set-Cookie", ""), str(h))
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    rules = [e["rule"] for e in ev if e["ip"] == "203.0.113.120" and e["action"] == "failed"]
+    check("and the reason is logged", "automation: no-page-script" in rules and "automation: webdriver" in rules and "automation: headless" in rules, str(rules))
+    s, h, b = req(SEARCH, ip="203.0.113.121")
+    (s, h, _), *_ = solve_challenge(b, "203.0.113.121", signals="144")
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("softer signs only get noted on the solve", "Set-Cookie" in h and any(e["rule"] == "challenge: no-languages, software-graphics" for e in ev if e["ip"] == "203.0.113.121"), str([e["rule"] for e in ev if e["ip"] == "203.0.113.121"]))
+    cfg["challenge"]["pass_budget"] = 25
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    s, h, b = req(SEARCH, ip="203.0.113.122")
+    (s, h, _), *_ = solve_challenge(b, "203.0.113.122")
+    budget_cookie = h["Set-Cookie"].split(";")[0]
+    light = [("data-challenge" in req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.122", cookie=budget_cookie)[2]) for _ in range(10)]
+    pages = [("data-challenge" in req(f"/cgi-bin/koha/opac-detail.pl?biblionumber={i}", ip="203.0.113.122", cookie=budget_cookie)[2]) for i in range(27)]
+    check("a pass covers a set number of record and search pages, then asks again", pages[:25] == [False] * 25 and pages[25] and pages[26], str(pages))
+    check("light pages do not use it up", light == [False] * 10, str(light))
+    cfg["challenge"]["pass_budget"] = 300
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
     q = urllib.parse.urlencode({"c": ch, "n": nonce, "r": redir})
     s, h, _ = req("/koha-sentinel/verify?" + q)
     check("a solved challenge cannot be replayed", s == 303 and "Set-Cookie" not in h)
@@ -130,7 +159,7 @@ try:
     s, _, b = admin("GET", "/api/v1/status"); st = json.loads(b)
     check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 14, b[:200])
     s, _, b = admin("GET", "/api/v1/stats"); stats = json.loads(b); t = stats["totals"]
-    check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 3 and t["throttle"] >= 10 and t["failed_challenges"] == 2, json.dumps(t))
+    check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 5 and t["throttle"] >= 10 and t["failed_challenges"] == 6, json.dumps(t))
     check("top offenders are ranked", stats["top_ips"][0]["ip"] in ("198.51.100.30", "198.51.100.40"), json.dumps(stats["top_ips"][:2]))
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=500"); ev = json.loads(b)
     actions = {e["action"] for e in ev["events"]}

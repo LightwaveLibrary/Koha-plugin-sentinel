@@ -17,5 +17,6 @@
  "throttle_text": "Vous envoyez des requêtes plus vite que ce catalogue ne le permet. Patientez une minute, puis réessayez.",
  "deny_title": "Accès refusé",
  "deny_text": "Cette requête a été bloquée par la protection contre le trafic automatisé de la bibliothèque. Si vous pensez qu’il s’agit d’une erreur, contactez le personnel de la bibliothèque.",
- "api_message": "Ouvrez d’abord le catalogue dans un navigateur."
+ "api_message": "Ouvrez d’abord le catalogue dans un navigateur.",
+ "fail_automation": "Ce navigateur semble automatisé : il signale un pilotage à distance, un mode sans interface ou un nom de navigateur qui ne lui correspond pas, la vérification ne peut donc pas le laisser entrer. Si vous êtes une personne, désactivez toute extension qui change le nom du navigateur, ou essayez un autre navigateur."
 }
