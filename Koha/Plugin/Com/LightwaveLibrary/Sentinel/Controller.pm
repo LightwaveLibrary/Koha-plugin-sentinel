@@ -60,7 +60,7 @@ sub search_logs {
             my $v = $c->param($name);
             push @q, "$name=$1" if defined $v && $v =~ /\A(\d{1,15})\z/;
         }
-        for my $name (qw( ip action rule country page text )) {
+        for my $name (qw( ip action rule country region city page text )) {
             my $v = $c->param($name);
             next unless defined $v && length $v;
             $v = substr( $v, 0, 200 );
@@ -94,6 +94,16 @@ sub remove_ban {
         return _fail( $c, 400, 'That is not an IP address or network.' ) unless $target =~ m{\A[0-9A-Fa-f:.]+(?:/\d{1,3})?\z};
         ( my $escaped = $target ) =~ s{([^A-Za-z0-9.])}{sprintf '%%%02X', ord $1}ge;
         return _relay( $c, $gk->admin( 'DELETE', "/api/v1/bans?target=$escaped" ) );
+    } );
+}
+
+sub list_regions {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $cc = uc( $c->param('cc') // '' );
+        return _fail( $c, 400, 'That is not a two-letter country code.' ) unless $cc =~ /\A[A-Z0-9]{2}\z/;
+        return _relay( $c, $gk->admin( 'GET', "/api/v1/regions?cc=$cc" ) );
     } );
 }
 
@@ -147,13 +157,13 @@ sub put_settings {
     };
 }
 
-# Downloads the country database now (the Settings page's button, and the
-# first time it is switched on). The gatekeeper picks it up within 30 s.
+# Downloads the lookup tables now (the Settings page's buttons). The
+# gatekeeper picks them up within 30 s.
 sub country_db {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
-        my $result = $gk->update_country_db( force => 1 );
+        my $result = $gk->update_geodata( force => 1, tables => [qw( asn city country )] );
         return $c->render( status => 200, openapi => $result );
     } );
 }

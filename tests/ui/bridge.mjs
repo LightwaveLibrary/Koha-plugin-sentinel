@@ -102,6 +102,7 @@ http.createServer(async (req, res) => {
   if (p === "/country-db" && req.method === "POST") {
     mkdirSync(path.join(stateDir, "geo"), { recursive: true });
     execFileSync("python3", [path.join(root, "tests/e2e/mkgeo.py"), path.join(stateDir, "geo", "incoming.csv.gz")]);
+    execFileSync("python3", [path.join(root, "tests/ui/mktables.py"), path.join(root, "target/debug/koha-sentinel"), path.join(stateDir, "geo")]);
     return send(200, { ok: 1, month: "2026-12", bytes: 1 });
   }
   if (p === "/dev/fake") { Object.assign(fake, json); return send(200, fake); }

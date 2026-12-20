@@ -19,9 +19,12 @@ def req(path, ip="203.0.113.10", ua=BROWSER, cookie=None, method="GET", body=Non
     c = UnixConn(sock or GATE)
     h = {"Host": "catalog.example.org", "X-Forwarded-For": ip, "X-Forwarded-Proto": "https"}
     if ua is not None: h["User-Agent"] = ua
+    if ua and ua.startswith("Mozilla/5.0 ("):  # what every current browser sends
+        h.update({"Sec-Fetch-Mode": "navigate", "Accept-Language": "en-US,en;q=0.8"})
     if accept: h["Accept"] = accept
     if cookie: h["Cookie"] = cookie
     h.update(headers or {})
+    h = {k: v for k, v in h.items() if v is not None}
     c.putrequest(method, path, skip_accept_encoding=True, skip_host=True)
     for k, v in h.items(): c.putheader(k, v)
     if body is not None: c.putheader("Content-Length", str(len(body)))
@@ -55,6 +58,8 @@ cfg["events"]["allow_sample"] = 1
 cfg["challenge"]["difficulty"] = 12
 cfg["challenge"]["attack_difficulty"] = 14
 cfg["policy"]["allow_cidrs"] = ["192.0.2.0/24"]
+SHARED = os.path.join(work, "shared-geo"); os.makedirs(SHARED)
+cfg["client_ip"]["shared_geo_dir"] = SHARED
 cfg_path = os.path.join(work, "sentinel.json")
 json.dump(cfg, open(cfg_path, "w"))
 
@@ -157,7 +162,7 @@ try:
     print("Admin API")
     check("no token is refused", admin("GET", "/api/v1/status", token="nope")[0] == 401)
     s, _, b = admin("GET", "/api/v1/status"); st = json.loads(b)
-    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 14, b[:200])
+    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 17, b[:200])
     s, _, b = admin("GET", "/api/v1/stats"); stats = json.loads(b); t = stats["totals"]
     check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 5 and t["throttle"] >= 10 and t["failed_challenges"] == 6, json.dumps(t))
     check("top offenders are ranked", stats["top_ips"][0]["ip"] in ("198.51.100.30", "198.51.100.40"), json.dumps(stats["top_ips"][:2]))
@@ -314,6 +319,96 @@ try:
     check("a limit under 50 is refused", s == 400 and "at least 50" in b, f"{s} {b[:120]}")
     cfg["policy"]["country_auto_block"] = {"enabled": False, "requests": 300}
     json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    print("Trap link, cloud networks, regions, browser headers")
+    s, h, b = req("/cgi-bin/koha/opac-html.pl", ip="203.0.113.160")
+    m = re.search(r'<a href="(/cgi-bin/koha/opac-archive-[0-9a-f]{10}\.pl)" rel="nofollow"[^>]*>archive</a></body>', b)
+    check("catalog pages carry a hidden trap link before </body>", m is not None and h.get("Content-Length") == str(len(b.encode())), b[-300:])
+    trap = m.group(1) if m else "/cgi-bin/koha/opac-archive-0000000000.pl"
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.160")
+    check("other answers are not touched", '"path"' in b and "archive" not in b, b[:120])
+    s, _, b = req(trap, ip="203.0.113.161", ua="Mozilla/5.0 (compatible; LinkWalker/2.0)")
+    check("a crawler that follows the trap gets 404", s == 404, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.161")
+    check("and is blocked", s == 403, f"{s}")
+    ban = [x for x in json.loads(admin("GET", "/api/v1/bans")[2])["bans"] if x["net"] == "203.0.113.161/32"]
+    check("with the trap named as the reason", ban and "trap" in ban[0]["reason"], json.dumps(ban))
+    admin("DELETE", "/api/v1/bans?target=203.0.113.161")
+    req(trap, ip="192.0.2.45"); req(trap, ip="203.0.113.162", ua="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+    bans = [x["net"] for x in json.loads(admin("GET", "/api/v1/bans")[2])["bans"]]
+    check("the allow list and search engines are not blocked by the trap", "192.0.2.45/32" not in bans and "203.0.113.162/32" not in bans, str(bans))
+
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.163", headers={"Sec-Fetch-Mode": None, "Accept-Language": None})
+    check("a browser string without browser headers gets the check", s == 200 and "data-challenge" in b, f"{s} {b[:80]}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.164", headers={"Accept-Language": None})
+    check("a missing language alone does not", s == 200 and "data-challenge" not in b, f"{s}")
+    s, _, b = req("/cgi-bin/koha/unapi?id=koha:biblionumber:1&format=mods", ip="203.0.113.165")
+    check("unAPI needs the browser check", "data-challenge" in b, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-showmarc.pl?id=1", ip="203.0.113.165")
+    check("so does the MARC view", "data-challenge" in b, f"{s}")
+    codes = [req("/cgi-bin/koha/oai.pl?verb=Identify", ip="203.0.113.166", ua="OAI-Harvester/1.0", accept="text/xml")[0] for _ in range(45)]
+    check("OAI harvesting is not checked but slowed", codes[0] == 200 and 429 in codes, str(codes))
+
+    # Lookup tables, as the plugin would place them in the shared folder.
+    def table(kind, rows, name):
+        src = os.path.join(work, name + ".csv")
+        open(src, "w").write("\n".join(rows * 1) + "\n")
+        subprocess.check_call([BIN, "geo-build", "--kind", kind, "--input", src, "--output", os.path.join(SHARED, kind + ".bin")], stdout=subprocess.DEVNULL)
+    filler = [f"10.{i // 256}.{i % 256}.0,10.{i // 256}.{i % 256}.255" for i in range(600)]
+    table("asn", [f"{r},{7922 + (i % 2)},\"Filler, Inc.\"" for i, r in enumerate(filler)] + ["203.0.120.0,203.0.120.255,16509,Amazon"], "asn")
+    table("city", [f"{r},NA,US,Filler,Town,0,0" for r in filler] + ["203.0.121.0,203.0.121.255,NA,US,Texas,Austin,0,0", "203.0.122.0,203.0.122.255,NA,US,Ohio,\"Columbus, OH\",0,0"], "city")
+    admin("POST", "/api/v1/reload")
+    st = json.loads(admin("GET", "/api/v1/status")[2])
+    check("tables in the shared folder are picked up without a restart", st["geo"]["asn"]["ranges"] > 0 and st["geo"]["city"]["shared"] is True, json.dumps(st["geo"]))
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.120.9")
+    check("a visitor from a cloud network gets the check", "data-challenge" in b, f"{s}")
+    s, _, b = req("/api/v1/public/libraries", ip="203.0.120.9", accept="application/json")
+    check("but not on API calls", "data-challenge" not in b and "challenge_required" not in b, b[:120])
+    cfg["policy"]["cloud_check"] = {"enabled": True, "exempt_asns": [16509]}
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.120.9")
+    check("an exempted network passes", "data-challenge" not in b, f"{s}")
+    s, _, b = admin("GET", "/api/v1/regions?cc=us")
+    check("region names are listed per country", json.loads(b)["regions"] == ["Filler", "Ohio", "Texas"], b[:200])
+    cfg["policy"].update(block_regions=["US:Ohio"], check_regions=[], allow_regions=["US:Texas"], block_countries=["US"])
+    cfg["client_ip"]["country_db"] = True
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("region lists are accepted", s == 200, b[:160])
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.122.9")
+    check("a blocked region is refused", s == 403, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.121.9", headers={"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.121.9"})
+    check("an always-allowed region gets through although its country is blocked", s == 200 and "data-challenge" not in b, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.170", "CF-Region": "Ohio"})
+    check("Cloudflare's region header is used", s == 403, f"{s}")
+    st = json.loads(admin("GET", "/api/v1/status")[2])
+    check("requests per region are reported", any(r["region"] == "US:Ohio" for r in st["region_day"]), json.dumps(st["region_day"])[:200])
+    req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "CA", "CF-Connecting-IP": "203.0.113.171", "CF-Region": "Ontario", "CF-IPCity": "Ottawa"})
+    r = json.loads(admin("GET", "/api/v1/logs?from=0&to=99999999999&country=US")[2])["result"]
+    check("the logs count visitors by region", any(x["key"] == "US:Ohio" for x in r["top_regions"]), json.dumps(r["top_regions"]))
+    r = json.loads(admin("GET", "/api/v1/logs?from=0&to=99999999999&region=US:Ohio")[2])["result"]
+    check("and by city", any(x["key"] == "US:Ohio:Columbus, OH" for x in r["top_cities"]), json.dumps(r["top_cities"]))
+    r = json.loads(admin("GET", "/api/v1/logs?from=0&to=99999999999&city=" + urllib.parse.quote("CA:Ontario:Ottawa"))[2])["result"]
+    check("and can be narrowed to one city (Cloudflare's city header)", r["total"] == 1 and r["events"][0]["city"] == "Ottawa" and r["events"][0]["region"] == "CA:Ontario", json.dumps(r["events"])[:300])
+    r = json.loads(admin("GET", "/api/v1/logs?from=0&to=99999999999&region=US:Ohio")[2])["result"]
+    check("or one region", r["total"] >= 1 and all(e.get("region") == "US:Ohio" for e in r["events"]), str(r["total"]))
+    cfg["policy"].update(block_regions=["Ohio"])
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("a region without its country is refused in words", s == 400 and "US:Texas" in b, b[:160])
+    cfg["policy"].update(block_regions=[], allow_regions=[], block_countries=[])
+    cfg["client_ip"]["country_db"] = False
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+
+    old = json.loads(json.dumps(cfg))
+    old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate")]
+    old["rate_limits"] = [l for l in old["rate_limits"] if l["name"] != "oai"]
+    for r in old["rules"]:
+        if r["name"] in ("catalog-check", "catalog-rate"):
+            r["path_regex"] = r["path_regex"].replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
+    p = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
+    up = json.loads(p.stdout)
+    names = [r["name"] for r in up["rules"]]
+    check("saved settings from 0.1.15 are brought up to date", names == [r["name"] for r in cfg["rules"]] and up["rules"] == cfg["rules"] and "oai" in [l["name"] for l in up["rate_limits"]], p.stderr)
+    p2 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=p.stdout, capture_output=True, text=True)
+    check("and upgrading twice changes nothing", json.loads(p2.stdout) == up and "already up to date" in p2.stderr, p2.stderr)
     spread_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SpreadCrawler/1.0"
     for i in range(12):
         req(f"/cgi-bin/koha/opac-search.pl?q=x{i}&count=50", ip=f"198.51.{i}.7", ua=spread_ua)

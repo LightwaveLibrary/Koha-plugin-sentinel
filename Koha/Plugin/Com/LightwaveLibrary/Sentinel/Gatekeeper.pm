@@ -20,6 +20,12 @@ use POSIX    ();
 
 my $JSON = JSON::PP->new->utf8->canonical;
 
+# Lookup tables (countries, networks, regions) built monthly from DB-IP's free
+# Lite databases (CC BY 4.0, https://db-ip.com) by this project's "geodata"
+# workflow and published as fixed release assets.
+our $GEODATA_URL    = 'https://github.com/LightwaveLibrary/Koha-plugin-sentinel/releases/download/geodata';
+our $SHARED_GEO_DIR = '/var/lib/koha-sentinel/geo';
+
 sub new {
     my ( $class, %args ) = @_;
     my $instance = $args{instance} // '';
@@ -31,6 +37,7 @@ sub new {
         bundle_dir => $args{bundle_dir},    # plugin folder holding bin/<arch>/koha-sentinel
         unix_user  => $args{unix_user} // "$instance-koha",
         sites_dir  => $args{sites_dir},
+        shared_geo => $args{shared_geo} // $SHARED_GEO_DIR,
     }, $class;
     return $self;
 }
@@ -247,6 +254,21 @@ sub apply_config {
 
 sub has_config { -f $_[0]->config_path ? 1 : 0 }
 
+# Runs the gatekeeper's settings upgrade on saved settings. Returns the new
+# settings when something changed, otherwise undef.
+sub upgrade_config {
+    my ( $self, $config ) = @_;
+    return undef unless ref $config eq 'HASH' && -x ( $self->current_bin // '' );
+    my $in  = "$self->{state_dir}/.upgrade-in.$$.json";
+    my $out = "$self->{state_dir}/.upgrade-out.$$.json";
+    $self->_write_file( $in, $JSON->encode($config) );
+    my ( $rc, $note ) = $self->_run( $self->current_bin, 'upgrade-config', '--config', $in, '--output', $out );
+    my $text = $self->_read_file($out);
+    unlink $in, $out;
+    return undef unless $rc == 0 && defined $text && $note =~ /^updated:/m;
+    return $JSON->decode($text);
+}
+
 # --------------------------------------------------------- country data --
 
 # DB-IP's free "IP to Country Lite" database (CC BY 4.0, refreshed monthly).
@@ -256,11 +278,95 @@ sub has_config { -f $_[0]->config_path ? 1 : 0 }
 our $COUNTRY_DB_URL = 'https://download.db-ip.com/free/dbip-country-lite-%s.csv.gz';
 
 sub country_db_dir { "$_[0]{state_dir}/geo" }
+sub shared_geo_dir { $_[0]{shared_geo} }
+
+# The tables the settings need: networks for the cloud check, countries and
+# places (regions and cities) for the local database or any region list.
+sub tables_wanted {
+    my ($settings) = @_;
+    my ( $ip, $p ) = ( $settings->{client_ip} // {}, $settings->{policy} // {} );
+    my %want;
+    $want{asn} = 1 if !$p->{cloud_check} || ( $p->{cloud_check}{enabled} // 1 );
+    @want{qw( country city )} = ( 1, 1 ) if $ip->{country_db};
+    $want{city} = 1 if grep { @{ $p->{$_} // [] } } qw( block_regions check_regions allow_regions );
+    return sort keys %want;
+}
+
+# Where downloads go: the server-wide folder when this instance may write
+# there (set up by the setup commands), otherwise this instance's own folder.
+sub geo_write_dir {
+    my ($self) = @_;
+    my $shared = $self->shared_geo_dir;
+    return ( $shared, 1 ) if $shared && -d $shared && -w $shared;
+    my $dir = $self->country_db_dir;
+    make_path( $dir, { mode => 0750 } );
+    return ( $dir, 0 );
+}
+
+# Fetches the lookup tables from the project's geodata release. On a server
+# with several instances one download serves them all: a lock keeps two from
+# downloading at once, and tables already current are skipped. Returns
+# { ok, month, shared, updated => [...] }, { ok, fresh } or { ok, busy }.
+# If the release cannot be reached, falls back to DB-IP's country file.
+sub update_geodata {
+    my ( $self, %args ) = @_;
+    my @tables = @{ $args{tables} // [qw( asn city country )] };
+    my ( $dir, $shared ) = $self->geo_write_dir;
+    my $manifest_path = "$dir/geodata.json";
+    if ( !$args{force} && -f $manifest_path && time - ( stat $manifest_path )[9] < 25 * 86400 && !grep { !-f "$dir/$_.bin" } @tables ) {
+        return { ok => 1, fresh => 1, shared => $shared };
+    }
+    require Fcntl;
+    open( my $lock, '>>', "$dir/.lock" ) or die "Could not write in $dir: $!\n";
+    return { ok => 1, busy => 1, shared => $shared } unless flock( $lock, Fcntl::LOCK_EX() | Fcntl::LOCK_NB() );
+
+    require HTTP::Tiny;
+    require Digest::SHA;
+    my $http = HTTP::Tiny->new( timeout => 300, agent => 'koha-sentinel-geodata' );
+    my $base = $args{url} // $GEODATA_URL;
+    my $res  = $http->get("$base/geodata.json");
+    my $manifest = $res->{success} ? eval { $JSON->decode( $res->{content} ) } : undef;
+    if ( ref $manifest ne 'HASH' || ref $manifest->{files} ne 'HASH' ) {
+        my $why = $res->{success} ? 'an unreadable list of files' : $res->{status} == 599 ? ( $res->{content} =~ s/\s+\z//r ) : "HTTP $res->{status}";
+        close $lock;
+        if ( grep { $_ eq 'country' } @tables ) {
+            my $r = $self->update_country_db( force => 1, %{ $args{country_url} ? { url => $args{country_url} } : {} }, now => $args{now} );
+            return { %$r, fallback => 1, shared => 0 };
+        }
+        die "Could not download the lookup tables ($why). The server needs to reach github.com over HTTPS.\n";
+    }
+    my $old = -f $manifest_path ? eval { $JSON->decode( $self->_read_file($manifest_path) // '' ) } : undef;
+    my @updated;
+    for my $t (@tables) {
+        my $file = "$t.bin";
+        my $info = $manifest->{files}{$file} or next;
+        next unless ( $info->{sha256} // '' ) =~ /\A[0-9a-f]{64}\z/;
+        next if -f "$dir/$file" && ( ( $old // {} )->{files}{$file}{sha256} // '' ) eq $info->{sha256};
+        my $part = "$dir/.$file.part.$$";
+        my $sha  = Digest::SHA->new(256);
+        open( my $fh, '>:raw', $part ) or die "Could not write in $dir: $!\n";
+        my $r = $http->get( "$base/$file", { data_callback => sub { print {$fh} $_[0]; $sha->add( $_[0] ) } } );
+        close $fh;
+        if ( !$r->{success} || $sha->hexdigest ne $info->{sha256} ) {
+            unlink $part;
+            die "The $t table did not download correctly (" . ( $r->{success} ? 'checksum mismatch' : "HTTP $r->{status}" ) . "). Try again later.\n";
+        }
+        chmod 0644, $part;
+        rename( $part, "$dir/$file" ) or die "Could not place $file in $dir: $!\n";
+        push @updated, $t;
+    }
+    my $tmp = "$manifest_path.tmp.$$";
+    $self->_write_file( $tmp, $JSON->encode($manifest) );
+    chmod 0644, $tmp;
+    rename( $tmp, $manifest_path );
+    close $lock;
+    return { ok => 1, month => $manifest->{month} // '', shared => $shared, updated => \@updated };
+}
 
 sub country_db_age_days {
     my ($self) = @_;
     my $bin = $self->country_db_dir . '/country.bin';
-    return -f $bin ? -M $bin : undef;
+    return -f $bin ? ( time - ( stat $bin )[9] ) / 86400 : undef;
 }
 
 # Returns { ok => 1, month, bytes } once the file is in place, or
@@ -482,7 +588,15 @@ ${unit}UNIT
 systemctl daemon-reload
 systemctl enable --now "koha-sentinel\@$i"
 
-# 2. Apache: route this instance's OPAC through the gatekeeper
+# 2. One shared copy of the lookup tables for every instance on this server
+getent group koha-sentinel >/dev/null || groupadd --system koha-sentinel
+install -d -o root -g koha-sentinel -m 2775 /var/lib/koha-sentinel /var/lib/koha-sentinel/geo
+if ! id -nG "$i-koha" | grep -qw koha-sentinel; then
+  usermod -aG koha-sentinel "$i-koha"
+  koha-plack --restart "$i"
+fi
+
+# 3. Apache: route this instance's OPAC through the gatekeeper
 a2enmod -q proxy proxy_http headers rewrite
 cat > "\$SNIPPET" <<'CONF'
 ${apache}CONF

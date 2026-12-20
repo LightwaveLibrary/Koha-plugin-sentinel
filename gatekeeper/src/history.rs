@@ -167,6 +167,8 @@ impl History {
         let mut rules: HashMap<String, u64> = HashMap::new();
         let mut actions: HashMap<String, u64> = HashMap::new();
         let mut countries: HashMap<String, u64> = HashMap::new();
+        let mut regions: HashMap<String, u64> = HashMap::new();
+        let mut cities: HashMap<String, u64> = HashMap::new();
         let mut pages: HashMap<&'static str, u64> = HashMap::new();
         let mut agents: HashMap<String, u64> = HashMap::new();
         let mut paths: HashMap<String, u64> = HashMap::new();
@@ -200,6 +202,16 @@ impl History {
                 if !s("country").is_empty() {
                     *countries.entry(s("country").to_string()).or_default() += 1;
                 }
+                if !s("region").is_empty() && (regions.len() < 5000 || regions.contains_key(s("region"))) {
+                    *regions.entry(s("region").to_string()).or_default() += 1;
+                }
+                if !s("city").is_empty() {
+                    // Keyed "CC:Region:City", so the same name in two places stays apart.
+                    let key = format!("{}:{}", if s("region").is_empty() { s("country").to_string() } else { s("region").to_string() }, s("city"));
+                    if cities.len() < 20_000 || cities.contains_key(&key) {
+                        *cities.entry(key).or_default() += 1;
+                    }
+                }
                 *pages.entry(crate::events::page_kind(s("path"))).or_default() += 1;
                 if paths.len() < 20_000 || paths.contains_key(s("path")) {
                     *paths.entry(crate::util::truncate(s("path"), 200).to_string()).or_default() += 1;
@@ -231,6 +243,8 @@ impl History {
         out.top_rules = top(rules.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 10);
         out.actions = top(actions.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 10);
         out.top_countries = top(countries.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 15);
+        out.top_regions = top(regions.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 15);
+        out.top_cities = top(cities.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 15);
         out.pages = top(pages.into_iter().map(|(k, n)| (Facet { key: k.to_string(), count: n, country: None }, n)), 10);
         out.top_paths = top(paths.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 15);
         out.top_agents = top(agents.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 10);
@@ -270,6 +284,10 @@ pub struct Query {
     pub actions: Vec<String>,
     pub rule: Option<String>,
     pub country: Option<String>,
+    /// `CC:Region`.
+    pub region: Option<String>,
+    /// `CC:Region:City` (or `CC:City` when the region is unknown).
+    pub city: Option<String>,
     pub page: Option<String>,
     /// Lower-cased text looked for in the path, query and browser string.
     pub text: Option<String>,
@@ -303,6 +321,15 @@ impl Query {
         if self.country.as_deref().is_some_and(|c| !c.eq_ignore_ascii_case(s("country"))) {
             return false;
         }
+        if self.region.as_deref().is_some_and(|r| !r.eq_ignore_ascii_case(s("region"))) {
+            return false;
+        }
+        if let Some(c) = self.city.as_deref() {
+            let place = if s("region").is_empty() { s("country") } else { s("region") };
+            if !c.eq_ignore_ascii_case(&format!("{place}:{}", s("city"))) {
+                return false;
+            }
+        }
         if self.page.as_deref().is_some_and(|p| p != crate::events::page_kind(s("path"))) {
             return false;
         }
@@ -331,6 +358,8 @@ pub struct SearchResult {
     pub top_ips: Vec<Facet>,
     pub top_rules: Vec<Facet>,
     pub top_countries: Vec<Facet>,
+    pub top_regions: Vec<Facet>,
+    pub top_cities: Vec<Facet>,
     pub top_agents: Vec<Facet>,
     pub top_paths: Vec<Facet>,
     pub actions: Vec<Facet>,
@@ -347,7 +376,7 @@ mod tests {
 
     fn ev(ts: u64, ip: &str, action: &'static str, path: &str) -> Event {
         Event {
-            seq: 0, ts, ip: ip.parse().unwrap(), country: Some("US".into()), method: "GET".into(), path: path.into(),
+            seq: 0, ts, ip: ip.parse().unwrap(), country: Some("US".into()), region: None, city: None, method: "GET".into(), path: path.into(),
             query: "q=dune".into(), user_agent: "TestBot/1".into(), action, rule: "catalog-check".into(), weight: 0,
             monitor: false, status: None, micros: 0, forwarded: String::new(),
         }

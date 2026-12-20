@@ -84,6 +84,15 @@
       "key": "ip",
       "on_exceed": "challenge",
       "verified_multiplier": 3
+    },
+    {
+      "name": "oai",
+      "requests": 60,
+      "per_secs": 60,
+      "burst": 30,
+      "key": "ip",
+      "on_exceed": "block",
+      "verified_multiplier": 1
     }
   ],
   "rules": [
@@ -144,6 +153,26 @@
       "user_agent_regex": "(?i)^(curl|wget|python|go-http-client|java|libwww|scrapy|okhttp|node|axios|httpx|aiohttp|ruby|php|perl|httpclient|apache-httpclient|guzzle|colly|headlesschrome)|HeadlessChrome|PhantomJS"
     },
     {
+      "name": "browser-headers",
+      "description": "Says it is a browser but leaves out the headers every current browser sends.",
+      "action": "weigh",
+      "weight": 10,
+      "user_agent_regex": "^Mozilla/5\\.0 \\((Windows|Macintosh|X11|Linux|iPhone|iPad|Android)",
+      "headers_missing": [
+        "sec-fetch-mode"
+      ]
+    },
+    {
+      "name": "no-language",
+      "description": "Says it is a browser but names no language.",
+      "action": "weigh",
+      "weight": 5,
+      "user_agent_regex": "^Mozilla/5\\.0 \\((Windows|Macintosh|X11|Linux|iPhone|iPad|Android)",
+      "headers_missing": [
+        "accept-language"
+      ]
+    },
+    {
       "name": "facet-explosion",
       "description": "Searches stacking four or more filters are typical of crawlers walking every facet combination.",
       "action": "weigh",
@@ -161,6 +190,13 @@
       "weight": 10,
       "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/opac-search\\.pl$",
       "query_regex": "(^|&)offset=\\d{4,}"
+    },
+    {
+      "name": "oai-rate",
+      "description": "Per-address rate for OAI-PMH harvesting. Harvesters cannot pass a browser check, so they are slowed instead.",
+      "action": "limit",
+      "limit": "oai",
+      "path_regex": "^/cgi-bin/koha/oai\\.pl$"
     },
     {
       "name": "search-rate",
@@ -183,7 +219,7 @@
       "action": "limit",
       "limit": "catalog",
       "hot": true,
-      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$"
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$"
     },
     {
       "name": "under-attack",
@@ -201,7 +237,7 @@
       "name": "catalog-check",
       "description": "Searches and record pages need a one-time browser check. Readers pass it once and are remembered.",
       "action": "challenge",
-      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$"
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$"
     }
   ]
 }

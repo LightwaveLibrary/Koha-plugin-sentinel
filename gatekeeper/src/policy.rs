@@ -60,6 +60,8 @@ pub struct RequestView<'a> {
     pub ip: IpAddr,
     /// Two-letter country code, when Cloudflare supplied one.
     pub country: Option<&'a str>,
+    /// Region as `CC:Name`, when known.
+    pub region: Option<&'a str>,
     pub has_pass: bool,
     pub under_attack: bool,
 }
@@ -109,6 +111,11 @@ pub struct Policy {
     check_countries: Vec<String>,
     r_country_block: Arc<str>,
     r_country_check: Arc<str>,
+    block_regions: Vec<String>,
+    check_regions: Vec<String>,
+    allow_regions: Vec<String>,
+    r_region_block: Arc<str>,
+    r_region_check: Arc<str>,
     r_weight: Arc<str>,
     r_default: Arc<str>,
 }
@@ -156,9 +163,23 @@ impl Policy {
             check_countries: cfg.policy.check_countries.iter().map(|c| c.trim().to_ascii_uppercase()).collect(),
             r_country_block: "country-block".into(),
             r_country_check: "country-check".into(),
+            block_regions: regions(&cfg.policy.block_regions),
+            check_regions: regions(&cfg.policy.check_regions),
+            allow_regions: regions(&cfg.policy.allow_regions),
+            r_region_block: "region-block".into(),
+            r_region_check: "region-check".into(),
             r_weight: "weight".into(),
             r_default: "default".into(),
         })
+    }
+
+    pub fn allow_contains(&self, ip: IpAddr) -> bool {
+        self.allow.contains(&ip)
+    }
+
+    /// True when the visitor's region is on the "always let through" list.
+    pub fn region_allowed(&self, region: Option<&str>) -> bool {
+        region.is_some_and(|r| self.allow_regions.contains(&r.trim().to_lowercase()))
     }
 
     pub fn rule_names(&self) -> Vec<Arc<str>> {
@@ -178,17 +199,24 @@ impl Policy {
         if self.allow.contains(&req.ip) {
             return Decision { verdict: Verdict::Allow, rule: self.r_allowlist.clone(), weight: 0, hot: false };
         }
-        if let Some(cc) = req.country.filter(|c| c.len() == 2) {
-            let cc = cc.to_ascii_uppercase();
-            if self.block_countries.contains(&cc) {
+        let region = req.region.map(|r| r.trim().to_lowercase());
+        let region_in = |l: &[String]| region.as_ref().is_some_and(|r| l.contains(r));
+        if !region_in(&self.allow_regions) {
+            let cc = req.country.filter(|c| c.len() == 2).map(|c| c.to_ascii_uppercase());
+            if region_in(&self.block_regions) {
+                return Decision { verdict: Verdict::Deny, rule: self.r_region_block.clone(), weight: 0, hot: false };
+            }
+            if cc.as_ref().is_some_and(|c| self.block_countries.contains(c)) {
                 return Decision { verdict: Verdict::Deny, rule: self.r_country_block.clone(), weight: 0, hot: false };
             }
             // Pages only: the catalog's own scripts call the API and cannot
             // answer a check, so API requests keep their normal rules.
-            if self.check_countries.contains(&cc) && !req.path.starts_with("/api/") {
-                let verdict = if req.has_pass { Verdict::Pass } else { Verdict::Challenge };
-                if verdict == Verdict::Challenge {
-                    return Decision { verdict, rule: self.r_country_check.clone(), weight: 0, hot: false };
+            if !req.has_pass && !req.path.starts_with("/api/") {
+                if region_in(&self.check_regions) {
+                    return Decision { verdict: Verdict::Challenge, rule: self.r_region_check.clone(), weight: 0, hot: false };
+                }
+                if cc.as_ref().is_some_and(|c| self.check_countries.contains(c)) {
+                    return Decision { verdict: Verdict::Challenge, rule: self.r_country_check.clone(), weight: 0, hot: false };
                 }
             }
         }
@@ -257,6 +285,10 @@ impl Policy {
         }
         Decision { verdict: Verdict::Allow, rule: self.r_default.clone(), weight, hot }
     }
+}
+
+fn regions(list: &[String]) -> Vec<String> {
+    list.iter().map(|r| r.trim().to_lowercase()).filter(|r| !r.is_empty()).collect()
 }
 
 fn compile_rule(r: &RuleConfig, limit_ids: &HashMap<String, u16>) -> Result<Rule, String> {
@@ -390,7 +422,7 @@ mod tests {
             headers: &headers,
             user_agent: ua,
             ip: ip.parse().unwrap(),
-            country: None,
+            country: None, region: None,
             has_pass,
             under_attack: false,
         };
@@ -530,7 +562,7 @@ mod default_config_tests {
                 headers: &headers,
                 user_agent: "Mozilla/5.0",
                 ip: "198.51.100.40".parse().unwrap(),
-                country: None,
+                country: None, region: None,
                 has_pass: true,
                 under_attack: false,
             };

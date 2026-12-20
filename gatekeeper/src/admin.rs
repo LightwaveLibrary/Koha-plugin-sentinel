@@ -64,6 +64,9 @@ fn status_json(app: &App) -> Value {
         "country_day": app.countries.day(now).into_iter().take(80).map(|(cc, requests)| json!({ "cc": cc, "requests": requests })).collect::<Vec<_>>(),
         "country_auto": app.countries.list(),
         "country_main": crate::app::main_reader_countries(&app, now),
+        "region_day": app.regions.day(now).into_iter().take(200).map(|(r, requests)| json!({ "region": r, "requests": requests })).collect::<Vec<_>>(),
+        "geo": app.geo.status(),
+        "cloud_networks": crate::cloud::CLOUD_ASNS.iter().map(|(a, n)| json!({ "asn": a, "name": n })).collect::<Vec<_>>(),
         "country": {
             "cloudflare_seen": app.cloudflare_seen.load(Relaxed),
             "cloudflare_last": app.cloudflare_last.load(Relaxed),
@@ -267,6 +270,8 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
                 actions: opt("action").map(|v| v.split(',').map(str::to_string).collect()).unwrap_or_default(),
                 rule: opt("rule"),
                 country: opt("country"),
+                region: opt("region"),
+                city: opt("city"),
                 page: opt("page"),
                 text: opt("text").map(|t| t.to_ascii_lowercase()),
                 limit: num("limit", 200).clamp(1, 1000),
@@ -363,6 +368,10 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
                 Ok(net) => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.remove(&net) })),
                 Err(e) => bad(e),
             }
+        }
+        (&Method::GET, "/api/v1/regions") => {
+            let cc = query_param(&query, "cc").unwrap_or_default();
+            json_resp(StatusCode::OK, json!({ "cc": cc.to_ascii_uppercase(), "regions": app.geo.region_names(&cc) }))
         }
         (&Method::DELETE, "/api/v1/country-blocks") => {
             let Some(cc) = query_param(&query, "cc").filter(|c| c.len() == 2 && c.chars().all(|x| x.is_ascii_alphanumeric())) else {

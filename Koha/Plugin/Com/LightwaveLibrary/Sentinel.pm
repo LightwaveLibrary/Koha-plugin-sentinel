@@ -19,7 +19,7 @@ use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.15';
+our $VERSION  = '0.1.16';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -85,6 +85,13 @@ sub deploy_gatekeeper {
     my ($self) = @_;
     my $gk      = $self->gatekeeper;
     my $version = $gk->install_binary;
+    # Saved settings from an older version pick up this version's built-in rules.
+    my $raw = $self->retrieve_data('settings');
+    if ( $raw and my $old = eval { decode_json($raw) } ) {
+        if ( my $new = $gk->upgrade_config($old) ) {
+            $self->store_data( { settings => encode_json($new) } );
+        }
+    }
     $gk->apply_config( $self->settings );
     my $restarted = $gk->is_running ? $gk->request_restart : 0;
     return { version => $version, restarted => $restarted };
@@ -107,13 +114,16 @@ sub upgrade {
 }
 
 # Koha runs this every night (misc/cronjobs/plugins_nightly.pl, part of
-# koha-common's daily cron). It refreshes the country database about once a
-# month, and only when the library has switched it on.
+# koha-common's daily cron). It refreshes the lookup tables about once a
+# month, and only those the settings use. On a server with several
+# instances, the first one to run fetches them for all.
 sub cronjob_nightly {
     my ($self) = @_;
     my $settings = $self->settings;
-    return unless ref $settings eq 'HASH' && $settings->{client_ip} && $settings->{client_ip}{country_db};
-    try { $self->gatekeeper->update_country_db } catch { warn "Koha Sentinel: $_" };
+    return unless ref $settings eq 'HASH';
+    my @want = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper::tables_wanted($settings);
+    return unless @want;
+    try { $self->gatekeeper->update_geodata( tables => \@want ) } catch { warn "Koha Sentinel: $_" };
     return;
 }
 
@@ -167,6 +177,7 @@ sub api_routes {
             post   => $route->( 'add_ban', 'tool', parameters => [$body] ),
             delete => $route->( 'remove_ban', 'tool', parameters => [ $query->('target') ] ),
         },
+        '/regions'        => { get => $route->( 'list_regions', 'configure', parameters => [ $query->('cc') ] ) },
         '/country-blocks' => { delete => $route->( 'remove_country_block', 'configure', parameters => [ $query->('cc') ] ) },
         '/attack'   => { post => $route->( 'set_attack', 'tool', parameters => [$body] ) },
         '/logs'     => {
@@ -174,7 +185,7 @@ sub api_routes {
                 'search_logs', 'tool',
                 parameters => [
                     ( map { $query->( $_, 'integer' ) } qw( from to before limit ) ),
-                    ( map { $query->($_) } qw( ip action rule country page text ) ),
+                    ( map { $query->($_) } qw( ip action rule country region city page text ) ),
                 ]
             )
         },
