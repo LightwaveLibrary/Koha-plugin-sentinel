@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.9-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.17-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -31,6 +31,8 @@ stopped and what gets through.
 > non-web services are never touched, and **the staff interface never goes
 > through Sentinel**.
 
+<!-- VIDEO: explainer video goes here -->
+
 <p align="center">
   <img src="docs/screenshots/live.png" alt="The Live tab: stopped before Koha, what reached Koha, spread-out crawlers" width="900">
 </p>
@@ -39,13 +41,20 @@ stopped and what gets through.
 
 | | |
 |---|---|
-| 🛡️ **Browser check** | Searches and record pages need a quick one-time check that a real browser solves on its own. Bots that can't run it never reach Koha. |
-| 🚦 **Rate limits** | Per address and per network, with a softer path for readers who already passed the check. IPv6 is counted per /64, so a bot can't dodge a limit by hopping addresses. |
-| 🗺️ **Countries** | Tap a country's bubble to **always check** it (real people pass, crawlers don't) or **block** it. The country comes from Cloudflare, found by itself, or from an optional offline database on your own server. |
+| 🛡️ **Browser check** | Searches and record pages need a quick one-time check that a real browser solves on its own. Bots that can't run it never reach Koha. MARC view, unAPI and OAI-PMH are covered too. |
+| 🎚️ **Strictness dial** | One dial from **1 Lenient** to **5 Strict** sets the scores, the check, how long a pass lasts, the speed limits and the missing-page limit together. **3 Balanced** is the default. |
+| 🚦 **Rate limits** | Per address and per network, with a softer path for readers who already passed the check. IPv6 is counted per /64, so a bot can't dodge a limit by hopping addresses. OAI harvesters get their own limit. |
+| ☁️ **Cloud networks** | Visitors from AWS, Google Cloud, Azure, DigitalOcean, Hetzner, OVH and other hosting networks get the browser check. Real readers browse from home, school and phone networks. You can exempt a partner's network. |
+| 🧾 **Header checks** | A "browser" that leaves out headers every real browser sends scores as suspicious and meets the check sooner. |
+| 🚧 **Missing-page scanners** | An address that hits 3 missing pages in 10 minutes is blocked for 24 hours. |
+| 🪤 **Trap link** | A hidden link that people never see or follow. Crawlers that follow it are blocked for 24 hours. Search engines and your allow list are spared. |
+| 🗺️ **Countries** | Tap a country's bubble to **always check** it (real people pass, crawlers don't) or **block** it. Countries that pass a daily limit can be blocked automatically, with a **never block** list. |
+| 📍 **Regions and states** | Check, block or **always let through** a region, such as blocking a country but letting `US:Texas` through. |
 | 🔥 **Under-attack mode** | Switches on by itself when searches spike, or by hand. Every page then needs the check, and it stays on across restarts until you turn it off. |
-| 📊 **Live tab** | *Stopped before Koha*, *What reached Koha* and why, top offenders, rules at work, and a real-time feed. |
+| 📊 **Live tab** | *Stopped before Koha*, *What reached Koha* and why, top offenders, blocked addresses, rules at work, and a real-time feed with each visitor's country, region and city. |
 | 🕸️ **Spread-out crawler groups** | Bots that rent residential proxies (one hit per address) are grouped by browser fingerprint and shown as one attack. |
-| 🔎 **Logs tab** | Search by time, address or network, outcome, page, country and text. Timeline, top lists to click into, block from the results, CSV export. |
+| 🔎 **Logs tab** | Search by time, address or network, outcome, page, country, region, city and text. Timeline, top lists to click into, block from the results, CSV export. |
+| 💾 **Shared lookup tables** | Country, network and city tables download by themselves each month. Every instance on a server shares one copy, memory-mapped, so it costs disk and memory only once. |
 | 🗂️ **Small on disk** | History is kept for **5 days** under a **100 MB** cap by default, trimmed automatically. Both can be changed. |
 | 🔁 **Real visitor addresses** | Finds a VPN relay or load balancer in front of Koha by itself and uses the real addresses it passes on. Never trusts a public address this way. |
 | 🦔 **Login banner** | The staff login page shows that the catalogue is protected, with our hedgehog, while the gatekeeper runs. |
@@ -88,8 +97,9 @@ contains no configuration files.**
    Plack must be enabled for the instance (`koha-plack --enable <instance>`).
 2. **Setup & updates** tab: a server administrator pastes the commands shown
    there, once. The instance name is already filled in. They install a systemd
-   service for this instance only, add one `Include` line to its OPAC site,
-   check Apache's configuration, and undo themselves if the check fails.
+   service for this instance only, set up the server-wide folder for the
+   shared lookup tables, add one `Include` line to its OPAC site, check
+   Apache's configuration, and undo themselves if the check fails.
 3. Sentinel starts in **Watch only**. Look at the **Live** tab for a while,
    then switch to **Protect** under Settings.
 
@@ -105,6 +115,22 @@ contains no configuration files.**
 > **Rebooting?** The service starts at boot, before Apache, and restarts
 > itself within a second if it ever stops.
 
+### Lookup tables
+
+The country, network (ASN) and city tables come from the fixed
+[`geodata`](https://github.com/LightwaveLibrary/Koha-plugin-sentinel/releases/tag/geodata)
+release. The **Build geodata** workflow rebuilds them from DB-IP Lite on the
+3rd of each month. The plugin downloads them nightly, or straight away with
+**Download now** under Settings. It checks every file's checksum and skips
+files that haven't changed. On a server with several instances they all share
+`/var/lib/koha-sentinel/geo`, and a lock stops two instances downloading at
+once. If that folder isn't set up, each instance keeps its own copy.
+
+The server needs to reach `github.com` over HTTPS. Behind Cloudflare, the
+country comes from Cloudflare. The region and city come from Cloudflare when
+its **Add visitor location headers** setting is on, and from the city table
+otherwise.
+
 ### Updating
 
 Upload the new `.kpz`. The plugin updates and restarts the gatekeeper by
@@ -117,6 +143,9 @@ run `sudo koha-plack --restart <instance>`.
 <p align="center">
   <img src="docs/screenshots/logs.png" alt="The Logs tab: filters, timeline, top addresses, rules and browsers" width="900">
 </p>
+
+Each request shows its country, region and city. Click a country, region or
+city in the top lists to filter by it.
 
 Every stopped request, and a sample of allowed ones, is written to one file
 per day under `/var/lib/koha/<instance>/sentinel/history/`. Days older than
@@ -156,6 +185,10 @@ it to the release automatically. The tag has to match the plugin version. To
 add a `.kpz` to a release that already exists, open **Actions → Build kpz for
 release → Run workflow**, then type the tag.
 
+The lookup tables live in their own release, tagged `geodata`, which the
+**Build geodata** workflow rebuilds every month. Run it once by hand on a new
+fork.
+
 ## 🛠️ Building
 
 ```sh
@@ -183,6 +216,9 @@ simulated traffic.
 
 GPL-3.0-or-later. See [`PROVENANCE.md`](PROVENANCE.md) for what was learned
 from other projects.
+
+The lookup tables are built from [IP Geolocation by DB-IP](https://db-ip.com),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 <div align="center">
 <sub>Guarded by a hedgehog 🦔</sub>
