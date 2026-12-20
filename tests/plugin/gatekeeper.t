@@ -212,9 +212,9 @@ unlike( $gk->apache_config, qr/sip|:6001/i, 'nothing but HTTP paths are touched'
     make_path("$tmp/shared");
     my $g = $class->new( instance => 'demo', state_dir => "$tmp/geo2", shared_geo => "$tmp/shared" );
 
-    is_deeply( [ $class->can('tables_wanted')->( {} ) ], ['asn'], 'networks are wanted for the cloud check by default' );
+    is_deeply( [ $class->can('tables_wanted')->( {} ) ], [ 'asn', 'city' ], 'networks and places are wanted by default' );
     is_deeply( [ $class->can('tables_wanted')->( { client_ip => { country_db => 1 }, policy => { cloud_check => { enabled => 0 } } } ) ], [ 'city', 'country' ], 'the local database wants countries and places' );
-    is_deeply( [ $class->can('tables_wanted')->( { policy => { allow_regions => ['US:Texas'], cloud_check => { enabled => 0 } } } ) ], ['city'], 'a region list wants places' );
+    is_deeply( [ $class->can('tables_wanted')->( { policy => { cloud_check => { enabled => 0 } } } ) ], ['city'], 'places are wanted with the cloud check off' );
 
     my ( $url, $pid ) = $serve->(4);
     my $r = $g->update_geodata( url => $url );

@@ -287,8 +287,10 @@ sub tables_wanted {
     my ( $ip, $p ) = ( $settings->{client_ip} // {}, $settings->{policy} // {} );
     my %want;
     $want{asn} = 1 if !$p->{cloud_check} || ( $p->{cloud_check}{enabled} // 1 );
-    @want{qw( country city )} = ( 1, 1 ) if $ip->{country_db};
-    $want{city} = 1 if grep { @{ $p->{$_} // [] } } qw( block_regions check_regions allow_regions );
+    # Places (region and city) are always wanted: Live and Logs show them,
+    # and Cloudflare sends a region only when its location headers are on.
+    $want{city} = 1;
+    $want{country} = 1 if $ip->{country_db};
     return sort keys %want;
 }
 
