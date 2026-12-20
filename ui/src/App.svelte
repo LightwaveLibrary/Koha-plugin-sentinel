@@ -168,7 +168,7 @@
   {:else if tab === "settings"}
     <Settings bind:draft live={setup?.status?.live} refresh={loadSetup} />
   {:else}
-    <Advanced bind:draft reset={resetToRecommended} />
+    <Advanced bind:draft reset={resetToRecommended} {saved} {dirty} version={setup?.plugin_version ?? ""} />
   {/if}
 </div>
 

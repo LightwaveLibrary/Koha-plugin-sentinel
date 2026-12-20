@@ -92,6 +92,27 @@ check("a broken pattern is refused with the reason", /Not saved: .*ai-crawlers/.
 await shot("advanced");
 await clickButton("Discard changes"); await wait(300);
 check("discard restores the saved settings", (await text(".savebar .msg")) === "All changes are saved.");
+{
+  const fs = await import("node:fs");
+  const file = "/tmp/ks-import-test.json";
+  fs.writeFileSync(file, JSON.stringify({ format: "koha-sentinel-settings", version: 1, instance: "other", exported: new Date().toISOString(),
+    sections: { places: { policy: { block_countries: ["AQ"], allow_regions: ["US:Alaska"] } }, networks: { policy: { deny_cidrs: ["198.51.100.250/32"] } } } }));
+  check("the copy-settings card is on Advanced", await page.evaluate(() => [...document.querySelectorAll(".ks-card h2")].some((h) => h.textContent.includes("Copy settings to another instance"))));
+  const picker = await page.$('.filebtn input[type=file]');
+  await picker.uploadFile(file); await wait(400);
+  check("an import file is read and its parts offered", /From other/.test(await page.$eval(".from", (e) => e.textContent)) && (await page.$$eval(".filebtn ~ .ks-check input", (i) => i.length)) === 2);
+  await clickButton("Bring these in"); await wait(300);
+  check("bringing it in leaves changes to save", /Brought in/.test(await page.evaluate(() => document.querySelector(".ks-note.good")?.textContent ?? "")) && (await text(".savebar .msg")) !== "All changes are saved.");
+  await clickButton("Save changes"); await wait(1800);
+  check("the imported lists save", (await text(".savebar .msg")) !== "" && !/Not saved/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  const bad = "/tmp/ks-import-bad.json"; fs.writeFileSync(bad, '{"hello": 1}');
+  const newer = "/tmp/ks-import-newer.json";
+  fs.writeFileSync(newer, JSON.stringify({ format: "koha-sentinel-settings", version: 1, plugin_version: "9.9.9", instance: "other", sections: { places: { policy: { block_countries: ["AQ"] } } } }));
+  await picker.uploadFile(newer); await wait(400);
+  check("a file from a newer plugin is refused", /newer Koha Sentinel/.test(await page.evaluate(() => document.querySelector(".ks-note.error")?.textContent ?? "")) && !(await page.$(".from")));
+  await picker.uploadFile(bad); await wait(400);
+  check("a file that isn't an export is refused in plain words", /isn.t a Koha Sentinel settings file/.test(await page.evaluate(() => document.querySelector(".ks-note.error")?.textContent ?? "")));
+}
 
 console.log("Logs");
 await tab("Logs"); await wait(1500);
