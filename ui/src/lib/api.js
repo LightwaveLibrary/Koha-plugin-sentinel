@@ -20,8 +20,8 @@ export async function call(method, path, body) {
   } catch {
     throw new Error(T("err_network"));
   }
-  let data = null;
-  try { data = await res.json(); } catch { /* not JSON */ }
+  let data = null, raw = "";
+  try { raw = await res.text(); data = JSON.parse(raw); } catch { /* not JSON */ }
   if (!res.ok) {
     // Koha only adds a plugin's API when Plack starts, so a freshly installed
     // or enabled plugin answers 404 until Plack is restarted once.
@@ -29,7 +29,9 @@ export async function call(method, path, body) {
     if (res.status === 401 || res.status === 403) throw new Error(data?.error || T("err_session"));
     // Koha's own request checks answer { errors: [{ message, path }] }.
     const koha = Array.isArray(data?.errors) ? data.errors.map((e) => [e.path, e.message].filter(Boolean).join(": ")).join("; ") : "";
-    throw new Error(data?.error || koha || T("err_status", { status: res.status }));
+    // Anything else: show what came back rather than a bare status number.
+    const text = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+    throw new Error(data?.error || data?.message || koha || (text ? T("err_status_text", { status: res.status, text }) : T("err_status", { status: res.status })));
   }
   return data ?? {};
 }

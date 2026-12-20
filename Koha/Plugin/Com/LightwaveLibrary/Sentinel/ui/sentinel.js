@@ -2624,15 +2624,18 @@ async function ag(e, t, n) {
 	} catch {
 		throw Error(Q("err_network"));
 	}
-	let a = null;
+	let a = null, o = "";
 	try {
-		a = await i.json();
+		o = await i.text(), a = JSON.parse(o);
 	} catch {}
 	if (!i.ok) {
 		if (i.status === 404 && !a?.sentinel) throw Error(Q("err_routes", { instance: rg }));
 		if (i.status === 401 || i.status === 403) throw Error(a?.error || Q("err_session"));
-		let e = Array.isArray(a?.errors) ? a.errors.map((e) => [e.path, e.message].filter(Boolean).join(": ")).join("; ") : "";
-		throw Error(a?.error || e || Q("err_status", { status: i.status }));
+		let e = Array.isArray(a?.errors) ? a.errors.map((e) => [e.path, e.message].filter(Boolean).join(": ")).join("; ") : "", t = o.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+		throw Error(a?.error || a?.message || e || (t ? Q("err_status_text", {
+			status: i.status,
+			text: t
+		}) : Q("err_status", { status: i.status })));
 	}
 	return a ?? {};
 }
@@ -3564,86 +3567,86 @@ function sv() {
 var cv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-apsy5f\" aria-hidden=\"true\"> </span><span class=\"code svelte-apsy5f\"> </span><span class=\"n svelte-apsy5f\"> </span></button>"), lv = /* @__PURE__ */ G("<h3 class=\"svelte-apsy5f\"> </h3> <div class=\"bubbles svelte-apsy5f\"></div>", 1), uv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-apsy5f\" aria-hidden=\"true\"> </span><span class=\"code svelte-apsy5f\"> </span></button>"), dv = /* @__PURE__ */ G("<input class=\"ks-input svelte-apsy5f\" type=\"search\"/>"), fv = /* @__PURE__ */ G("<div class=\"bubbles all svelte-apsy5f\"></div>"), pv = /* @__PURE__ */ G("<div class=\"picker svelte-apsy5f\"><p class=\"how svelte-apsy5f\"> </p> <div class=\"legend svelte-apsy5f\"><span class=\"bubble svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> <span class=\"bubble check svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> <span class=\"bubble block svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> </div> <!> <!> <div class=\"setall svelte-apsy5f\" role=\"group\"><span> </span> <button type=\"button\" class=\"ks-btn small\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p class=\"ks-sub setall-note svelte-apsy5f\"> </p> <div class=\"allhead svelte-apsy5f\"><button type=\"button\" class=\"ks-btn small\"> </button> <!></div> <!></div>");
 function mv(e, t) {
 	mt(t, !0);
-	let n = mh(t, "block", 31, () => ra([])), r = mh(t, "check", 31, () => ra([])), i = mh(t, "traffic", 19, () => []);
+	let n = mh(t, "block", 31, () => ra([])), r = mh(t, "check", 31, () => ra([])), i = mh(t, "traffic", 19, () => []), a = mh(t, "home", 19, () => []), o = /* @__PURE__ */ P(() => a().length ? a() : i().slice(0, 1).map((e) => e.cc)), s = (e) => U(o).includes(e);
 	sv();
-	let a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(!1), s = (e) => n().includes(e) ? "block" : r().includes(e) ? "check" : "";
-	function c(e) {
-		let t = s(e);
-		n(n().filter((t) => t !== e)), r(r().filter((t) => t !== e)), t === "" ? r([...r(), e]) : t === "check" && n([...n(), e]);
+	let c = /* @__PURE__ */ I(""), l = /* @__PURE__ */ I(!1), u = (e) => n().includes(e) ? "block" : r().includes(e) ? "check" : "";
+	function d(e) {
+		let t = u(e);
+		n(n().filter((t) => t !== e)), r(r().filter((t) => t !== e)), t === "" ? r([...r(), e]) : t === "check" && !s(e) && n([...n(), e]);
 	}
-	function l(e) {
-		n(e === "block" ? [...nv] : []), r(e === "check" ? [...nv] : []);
+	function f(e) {
+		n(e === "block" ? nv.filter((e) => !s(e)) : []), r(e === "check" ? [...nv] : []);
 	}
-	let u = /* @__PURE__ */ P(() => i().filter((e) => nv.includes(e.cc))), d = /* @__PURE__ */ P(() => new Set(U(u).map((e) => e.cc))), f = /* @__PURE__ */ P(() => [...n(), ...r()].filter((e) => !U(d).has(e))), p = /* @__PURE__ */ P(() => U(a).trim().toLowerCase()), m = /* @__PURE__ */ P(() => nv.filter((e) => !U(p) || e.toLowerCase() === U(p) || av(e).toLowerCase().includes(U(p)))), h = (e) => {
-		let t = s(e);
-		return `${av(e)} (${e}): ${Q(t === "block" ? "cc_state_block" : t === "check" ? "cc_state_check" : "cc_state_off")}`;
+	let p = /* @__PURE__ */ P(() => i().filter((e) => nv.includes(e.cc))), m = /* @__PURE__ */ P(() => new Set(U(p).map((e) => e.cc))), h = /* @__PURE__ */ P(() => [...n(), ...r()].filter((e) => !U(m).has(e))), g = /* @__PURE__ */ P(() => U(c).trim().toLowerCase()), _ = /* @__PURE__ */ P(() => nv.filter((e) => !U(g) || e.toLowerCase() === U(g) || av(e).toLowerCase().includes(U(g)))), v = (e) => {
+		let t = u(e);
+		return `${av(e)} (${e}): ${Q(t === "block" ? "cc_state_block" : t === "check" ? "cc_state_check" : "cc_state_off")}` + (s(e) ? `. ${Q("cc_home_never_block")}` : "");
 	};
-	var g = pv(), _ = R(g), v = B(_, !0), y = V(_, 2), b = V(R(y)), x = V(b, 2), S = V(x, 2, !0);
-	N(y);
-	var C = V(y, 2), w = (e) => {
+	var y = pv(), b = R(y), x = B(b, !0), S = V(b, 2), C = V(R(S)), w = V(C, 2), T = V(w, 2, !0);
+	N(S);
+	var E = V(S, 2), D = (e) => {
 		var t = lv(), n = z(t), r = B(n, !0), i = V(n, 2);
-		Y(i, 21, () => U(u), (e) => e.cc, (e, t) => {
-			var n = cv(), r = R(n), i = B(r, !0), a = V(r), o = B(a, !0), l = B(V(a), !0);
-			N(n), H((e, r, a, s, c) => {
-				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", a), q(i, s), q(o, U(t).cc), q(l, c);
+		Y(i, 21, () => U(p), (e) => e.cc, (e, t) => {
+			var n = cv(), r = R(n), i = B(r, !0), a = V(r), o = B(a, !0), s = B(V(a), !0);
+			N(n), H((e, r, a, c, l) => {
+				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", a), q(i, c), q(o, U(t).cc), q(s, l);
 			}, [
-				() => s(U(t).cc),
-				() => h(U(t).cc) + ". " + Q("cc_requests", { n: pg(U(t).requests) }),
-				() => h(U(t).cc) + "\n" + Q("cc_requests", { n: pg(U(t).requests) }),
+				() => u(U(t).cc),
+				() => v(U(t).cc) + ". " + Q("cc_requests", { n: pg(U(t).requests) }),
+				() => v(U(t).cc) + "\n" + Q("cc_requests", { n: pg(U(t).requests) }),
 				() => rv(U(t).cc),
 				() => pg(U(t).requests)
-			]), W("click", n, () => c(U(t).cc)), K(e, n);
+			]), W("click", n, () => d(U(t).cc)), K(e, n);
 		}), N(i), H((e) => q(r, e), [() => Q("cc_seen")]), K(e, t);
 	};
-	J(C, (e) => {
-		U(u).length && e(w);
+	J(E, (e) => {
+		U(p).length && e(D);
 	});
-	var T = V(C, 2), E = (e) => {
+	var ee = V(E, 2), te = (e) => {
 		var t = lv(), n = z(t), r = B(n, !0), i = V(n, 2);
-		Y(i, 20, () => U(f), (e) => e, (e, t) => {
+		Y(i, 20, () => U(h), (e) => e, (e, t) => {
 			var n = uv(), r = R(n), i = B(r, !0), a = B(V(r), !0);
 			N(n), H((e, r, o, s) => {
 				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", o), q(i, s), q(a, t);
 			}, [
-				() => s(t),
-				() => h(t),
-				() => h(t),
+				() => u(t),
+				() => v(t),
+				() => v(t),
 				() => rv(t)
-			]), W("click", n, () => c(t)), K(e, n);
+			]), W("click", n, () => d(t)), K(e, n);
 		}), N(i), H((e) => q(r, e), [() => Q("cc_chosen")]), K(e, t);
 	};
-	J(T, (e) => {
-		U(f).length && e(E);
+	J(ee, (e) => {
+		U(h).length && e(te);
 	});
-	var D = V(T, 2), ee = R(D), te = B(ee, !0), ne = V(ee, 2), re = B(ne, !0), O = V(ne, 2), ie = B(O, !0), ae = V(O, 2), oe = B(ae, !0);
-	N(D);
-	var se = V(D, 2), k = B(se, !0), ce = V(se, 2), le = R(ce), A = B(le, !0), ue = V(le, 2), j = (e) => {
+	var ne = V(ee, 2), re = R(ne), O = B(re, !0), ie = V(re, 2), ae = B(ie, !0), oe = V(ie, 2), se = B(oe, !0), k = V(oe, 2), ce = B(k, !0);
+	N(ne);
+	var le = V(ne, 2), A = B(le, !0), ue = V(le, 2), j = R(ue), M = B(j, !0), de = V(j, 2), fe = (e) => {
 		var t = dv();
 		X(t), H((e, n) => {
 			Z(t, "placeholder", e), Z(t, "aria-label", n);
-		}, [() => Q("cc_search"), () => Q("cc_search")]), ih(t, () => U(a), (e) => L(a, e)), K(e, t);
+		}, [() => Q("cc_search"), () => Q("cc_search")]), ih(t, () => U(c), (e) => L(c, e)), K(e, t);
 	};
-	J(ue, (e) => {
-		U(o) && e(j);
-	}), N(ce);
-	var M = V(ce, 2), de = (e) => {
+	J(de, (e) => {
+		U(l) && e(fe);
+	}), N(ue);
+	var pe = V(ue, 2), me = (e) => {
 		var t = fv();
-		Y(t, 20, () => U(m), (e) => e, (e, t) => {
+		Y(t, 20, () => U(_), (e) => e, (e, t) => {
 			var n = uv(), r = R(n), i = B(r, !0), a = B(V(r), !0);
 			N(n), H((e, r, o, s) => {
 				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", o), q(i, s), q(a, t);
 			}, [
-				() => s(t),
-				() => h(t),
-				() => h(t),
+				() => u(t),
+				() => v(t),
+				() => v(t),
 				() => rv(t)
-			]), W("click", n, () => c(t)), K(e, n);
+			]), W("click", n, () => d(t)), K(e, n);
 		}), N(t), K(e, t);
 	};
-	J(M, (e) => {
-		U(o) && e(de);
-	}), N(g), H((e, t, i, a, s, c, l, u, d, f, p) => {
-		q(v, e), q(b, `${t ?? ""} `), q(x, `${i ?? ""} `), q(S, a), Z(D, "aria-label", s), q(te, c), q(re, l), q(ie, u), ae.disabled = !n().length && !r().length, q(oe, d), q(k, f), Z(le, "aria-expanded", U(o)), q(A, p);
+	J(pe, (e) => {
+		U(l) && e(me);
+	}), N(y), H((e, t, i, a, o, s, c, u, d, f, p) => {
+		q(x, e), q(C, `${t ?? ""} `), q(w, `${i ?? ""} `), q(T, a), Z(ne, "aria-label", o), q(O, s), q(ae, c), q(se, u), k.disabled = !n().length && !r().length, q(ce, d), q(A, f), Z(j, "aria-expanded", U(l)), q(M, p);
 	}, [
 		() => Q("cc_how"),
 		() => Q("cc_state_off"),
@@ -3654,9 +3657,9 @@ function mv(e, t) {
 		() => Q("cc_all_check"),
 		() => Q("cc_all_block"),
 		() => Q("cc_all_clear"),
-		() => Q("cc_set_all_note"),
-		() => U(o) ? Q("cc_hide_all") : Q("cc_show_all")
-	]), W("click", ne, () => l("check")), W("click", O, () => l("block")), W("click", ae, () => l("")), W("click", le, () => L(o, !U(o))), K(e, g), ht();
+		() => U(o).length ? Q("cc_set_all_home", { list: U(o).join(", ") }) : Q("cc_set_all_note"),
+		() => U(l) ? Q("cc_hide_all") : Q("cc_show_all")
+	]), W("click", ie, () => f("check")), W("click", oe, () => f("block")), W("click", k, () => f("")), W("click", j, () => L(l, !U(l))), K(e, y), ht();
 }
 nf(["click"]);
 // src/lib/RegionPicker.svelte
@@ -4572,10 +4575,13 @@ function m4(e, t) {
 	});
 	var _i = V(hi, 2);
 	{
-		let e = /* @__PURE__ */ P(() => i()?.country_traffic ?? []);
+		let e = /* @__PURE__ */ P(() => i()?.country_traffic ?? []), t = /* @__PURE__ */ P(() => i()?.country_main ?? []);
 		mv(_i, {
 			get traffic() {
 				return U(e);
+			},
+			get home() {
+				return U(t);
 			},
 			get block() {
 				return r().policy.block_countries;
@@ -6707,12 +6713,78 @@ function sx(e, t) {
 	}), K(e, D), ht();
 }
 nf(["change", "click"]);
+// src/lib/validate.js
+var cx = /^[A-Za-z0-9]{2}$/, lx = /^(\d{1,3})(\.\d{1,3}){3}(\/\d{1,2})?$/, ux = /^[0-9A-Fa-f:]+(\/\d{1,3})?$/;
+function dx(e) {
+	let t = e.trim();
+	if (lx.test(t)) {
+		let [e, n] = t.split("/");
+		return e.split(".").every((e) => Number(e) <= 255) && (n === void 0 || Number(n) <= 32);
+	}
+	return t.includes(":") && ux.test(t) && (!t.includes("/") || Number(t.split("/")[1]) <= 128);
+}
+function fx(e, { home: t = [] } = {}) {
+	let n = [], r = e?.policy ?? {}, i = (e) => (e ?? []).map((e) => String(e).trim().toUpperCase()), a = i(r.block_countries), o = i(r.check_countries);
+	for (let e of [...a, ...o]) cx.test(e) || n.push({
+		key: "v_country",
+		vars: { value: e }
+	});
+	let s = a.find((e) => o.includes(e));
+	s && n.push({
+		key: "v_country_both",
+		vars: { value: s }
+	});
+	let c = (e) => (e ?? []).map((e) => String(e).trim().toLowerCase()), l = c(r.block_regions), u = c(r.check_regions), d = c(r.allow_regions);
+	for (let e of [
+		...r.block_regions ?? [],
+		...r.check_regions ?? [],
+		...r.allow_regions ?? []
+	]) /^[A-Za-z0-9]{2}:.+/.test(String(e).trim()) || n.push({
+		key: "v_region",
+		vars: { value: e }
+	});
+	let f = l.find((e) => d.includes(e) || u.includes(e));
+	f && n.push({
+		key: "v_region_both",
+		vars: { value: f }
+	});
+	for (let e of i(t)) a.includes(e) && ([...u, ...d].some((t) => t.startsWith(e.toLowerCase() + ":")) || n.push({
+		key: "v_home_blocked",
+		vars: { value: e }
+	}));
+	for (let [t, i] of [
+		[r.allow_cidrs, "f_allow"],
+		[r.deny_cidrs, "f_deny"],
+		[e?.client_ip?.trusted_proxies, "f_relays"]
+	]) {
+		let e = (t ?? []).find((e) => String(e).trim() && !dx(String(e)));
+		e && n.push({
+			key: "v_address",
+			vars: {
+				value: e,
+				field: i
+			}
+		});
+	}
+	r.strictness !== void 0 && !(r.strictness >= 1 && r.strictness <= 5) && n.push({
+		key: "v_strictness",
+		vars: {}
+	});
+	for (let t of e?.rate_limits ?? []) (t.per_secs > 0 ? t.requests / t.per_secs * 60 : 0) >= 6 ? t.burst >= 3 || n.push({
+		key: "v_limit_burst",
+		vars: { value: t.name }
+	}) : n.push({
+		key: "v_limit_slow",
+		vars: { value: t.name }
+	});
+	return n;
+}
 // src/assets/mascot.svg
-var cx = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", lx = /* @__PURE__ */ G("<button type=\"button\" role=\"tab\"> </button>"), ux = /* @__PURE__ */ G("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), dx = /* @__PURE__ */ G("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), fx = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), px = /* @__PURE__ */ G("<span class=\"err svelte-1n46o8q\"> </span>"), mx = /* @__PURE__ */ G("<span class=\"good svelte-1n46o8q\"> </span>"), hx = /* @__PURE__ */ G("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), gx = /* @__PURE__ */ G("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
+var px = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", mx = /* @__PURE__ */ G("<button type=\"button\" role=\"tab\"> </button>"), hx = /* @__PURE__ */ G("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), gx = /* @__PURE__ */ G("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), _x = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), e5 = /* @__PURE__ */ G("<span class=\"err svelte-1n46o8q\"> </span>"), t5 = /* @__PURE__ */ G("<span class=\"good svelte-1n46o8q\"> </span>"), n5 = /* @__PURE__ */ G("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), r5 = /* @__PURE__ */ G("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
 nf(["keydown", "click"]);
 // src/main.js
-var _x = document.getElementById("koha-sentinel");
-_x && (_x.replaceChildren(), function(e, t) {
+var i5 = document.getElementById("koha-sentinel");
+i5 && (i5.replaceChildren(), function(e, t) {
 	return function(e, t) {
 		return ep(e, t);
 	}(e, t);
@@ -6791,14 +6863,21 @@ _x && (_x.replaceChildren(), function(e, t) {
 		} catch {}
 	}
 	async function v() {
-		L(f, !0), L(d, ""), L(p, "");
-		try {
-			let e = await cg("/settings", rt(U(l)));
-			L(c, s(e.settings), !0), L(l, structuredClone(s(e.settings)), !0), L(p, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => L(p, ""), 6e3), _();
-		} catch (e) {
-			L(d, e.message, !0);
-		} finally {
-			L(f, !1);
+		let e = fx(rt(U(l)), { home: U(m)?.status?.live?.country_main ?? [] });
+		if (e.length) L(d, e.map((e) => Q(e.key, {
+			...e.vars,
+			field: e.vars.field ? Q(e.vars.field) : ""
+		})).join(" "), !0), L(p, "");
+		else {
+			L(f, !0), L(d, ""), L(p, "");
+			try {
+				let e = await cg("/settings", rt(U(l)));
+				L(c, s(e.settings), !0), L(l, structuredClone(s(e.settings)), !0), L(p, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => L(p, ""), 6e3), _();
+			} catch (e) {
+				L(d, e.message, !0);
+			} finally {
+				L(f, !1);
+			}
 		}
 	}
 	function y() {
@@ -6867,13 +6946,13 @@ _x && (_x.replaceChildren(), function(e, t) {
 			text: Q("state_off")
 		};
 	});
-	var w = gx(), T = z(w), E = R(T), D = R(E), ee = V(D, 2), te = B(V(R(ee), 2), !0);
+	var w = r5(), T = z(w), E = R(T), D = R(E), ee = V(D, 2), te = B(V(R(ee), 2), !0);
 	N(ee), N(E);
 	var ne = V(E, 2), re = B(ne, !0);
 	N(T);
 	var O = V(T, 2);
 	Y(O, 21, () => a, (e) => e.id, (e, t) => {
-		var n = lx();
+		var n = mx();
 		let r;
 		var i = B(n, !0);
 		H(() => {
@@ -6904,17 +6983,17 @@ _x && (_x.replaceChildren(), function(e, t) {
 			}
 		});
 	}, ce = (e) => {
-		var t = ux(), n = R(t), r = V(n), i = B(r, !0);
+		var t = hx(), n = R(t), r = V(n), i = B(r, !0);
 		N(t), H((e, t) => {
 			q(n, `${e ?? ""} `), q(i, t);
 		}, [() => Q("install_first"), () => Q("open_setup")]), W("click", r, () => L(o, "setup")), K(e, t);
 	}, le = (e) => {
-		var t = dx(), n = R(t), r = V(n), i = B(r, !0);
+		var t = gx(), n = R(t), r = V(n), i = B(r, !0);
 		N(t), H((e) => {
 			q(n, `${U(u) ?? ""} `), q(i, e);
 		}, [() => Q("try_again")]), W("click", r, g), K(e, t);
 	}, A = (e) => {
-		var t = fx(), n = B(t, !0);
+		var t = _x(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("loading_settings")]), K(e, t);
 	}, ue = (e) => {
 		{
@@ -6959,13 +7038,13 @@ _x && (_x.replaceChildren(), function(e, t) {
 		U(o) === "live" ? e(oe) : U(o) === "logs" ? e(se, 1) : U(o) === "setup" ? e(k, 2) : U(u) && U(m)?.status && !U(m).status.installed_version ? e(ce, 3) : U(u) ? e(le, 4) : U(l) ? U(o) === "settings" ? e(ue, 6) : e(j, -1) : e(A, 5);
 	}), N(ie);
 	var M = V(ie, 2), de = (e) => {
-		var t = hx();
+		var t = n5();
 		let n;
 		var r = R(t), i = R(r), a = (e) => {
-			var t = px(), n = B(t, !0);
+			var t = e5(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("not_saved", { reason: U(d) })]), K(e, t);
 		}, o = (e) => {
-			var t = mx(), n = B(t, !0);
+			var t = t5(), n = B(t, !0);
 			H(() => q(n, U(p))), K(e, t);
 		}, s = (e) => {
 			var t = mf();
@@ -6985,7 +7064,7 @@ _x && (_x.replaceChildren(), function(e, t) {
 	J(M, (e) => {
 		(U(o) === "settings" || U(o) === "advanced") && U(l) && e(de);
 	}), H((e, t) => {
-		Z(D, "src", cx), q(te, e), im(ne, 1, `ks-badge ${U(C).tone ?? ""}`, "svelte-1n46o8q"), q(re, U(C).text), Z(O, "aria-label", t), Z(ie, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
+		Z(D, "src", px), q(te, e), im(ne, 1, `ks-badge ${U(C).tone ?? ""}`, "svelte-1n46o8q"), q(re, U(C).text), Z(O, "aria-label", t), Z(ie, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
 	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), W("keydown", O, function(e) {
 		let t = a.findIndex((e) => e.id === U(o));
 		if (e.key === "ArrowRight") L(o, a[(t + 1) % a.length].id, !0);
@@ -6994,11 +7073,11 @@ _x && (_x.replaceChildren(), function(e, t) {
 		document.getElementById("ks-tab-" + U(o))?.focus();
 	}), K(e, w), ht();
 }, {
-	target: _x,
+	target: i5,
 	props: {
-		view: _x.dataset.view || "live",
-		api: _x.dataset.api || "/api/v1/contrib/sentinel",
-		version: _x.dataset.version || "",
-		instance: _x.dataset.instance || ""
+		view: i5.dataset.view || "live",
+		api: i5.dataset.api || "/api/v1/contrib/sentinel",
+		version: i5.dataset.version || "",
+		instance: i5.dataset.instance || ""
 	}
 }));

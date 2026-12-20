@@ -311,7 +311,7 @@
   {#if !cf.seen && !draft.client_ip.country_db && (draft.policy.block_countries.length || draft.policy.check_countries.length)}
     <p class="ks-note warn">{T("cc_no_source")}</p>
   {/if}
-  <CountryPicker bind:block={draft.policy.block_countries} bind:check={draft.policy.check_countries} traffic={live?.country_traffic ?? []} />
+  <CountryPicker bind:block={draft.policy.block_countries} bind:check={draft.policy.check_countries} traffic={live?.country_traffic ?? []} home={live?.country_main ?? []} />
 
   <div class="autoc">
     <h3 class="autoh">{T("rg_title")} <Help text={T("rg_help")} /></h3>

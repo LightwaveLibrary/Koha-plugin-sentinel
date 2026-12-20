@@ -1,0 +1,57 @@
+// Checks the settings in the browser before they are sent, so the common
+// mistakes get a plain answer at once. The server checks everything again
+// (and more) when they arrive; these only catch what is cheap to see here.
+
+const CC = /^[A-Za-z0-9]{2}$/;
+const IP4 = /^(\d{1,3})(\.\d{1,3}){3}(\/\d{1,2})?$/;
+const IP6 = /^[0-9A-Fa-f:]+(\/\d{1,3})?$/;
+
+function addressOk(s) {
+  const t = s.trim();
+  if (IP4.test(t)) {
+    const [addr, bits] = t.split("/");
+    return addr.split(".").every((o) => Number(o) <= 255) && (bits === undefined || Number(bits) <= 32);
+  }
+  return t.includes(":") && IP6.test(t) && (!t.includes("/") || Number(t.split("/")[1]) <= 128);
+}
+
+/**
+ * Returns a list of { key, vars } problems (i18n keys), empty when the
+ * settings look fine. home: the countries most readers come from.
+ */
+export function problems(d, { home = [] } = {}) {
+  const out = [];
+  const p = d?.policy ?? {};
+  const up = (l) => (l ?? []).map((c) => String(c).trim().toUpperCase());
+  const block = up(p.block_countries), check = up(p.check_countries);
+  for (const c of [...block, ...check]) if (!CC.test(c)) out.push({ key: "v_country", vars: { value: c } });
+  const both = block.find((c) => check.includes(c));
+  if (both) out.push({ key: "v_country_both", vars: { value: both } });
+
+  const low = (l) => (l ?? []).map((r) => String(r).trim().toLowerCase());
+  const rb = low(p.block_regions), rc = low(p.check_regions), ra = low(p.allow_regions);
+  for (const r of [...(p.block_regions ?? []), ...(p.check_regions ?? []), ...(p.allow_regions ?? [])]) {
+    if (!/^[A-Za-z0-9]{2}:.+/.test(String(r).trim())) out.push({ key: "v_region", vars: { value: r } });
+  }
+  const clash = rb.find((r) => ra.includes(r) || rc.includes(r));
+  if (clash) out.push({ key: "v_region_both", vars: { value: clash } });
+
+  for (const h of up(home)) {
+    if (!block.includes(h)) continue;
+    const open = [...rc, ...ra].some((r) => r.startsWith(h.toLowerCase() + ":"));
+    if (!open) out.push({ key: "v_home_blocked", vars: { value: h } });
+  }
+
+  for (const [list, field] of [[p.allow_cidrs, "f_allow"], [p.deny_cidrs, "f_deny"], [d?.client_ip?.trusted_proxies, "f_relays"]]) {
+    const bad = (list ?? []).find((x) => String(x).trim() && !addressOk(String(x)));
+    if (bad) out.push({ key: "v_address", vars: { value: bad, field } });
+  }
+
+  if (p.strictness !== undefined && !(p.strictness >= 1 && p.strictness <= 5)) out.push({ key: "v_strictness", vars: {} });
+  for (const l of d?.rate_limits ?? []) {
+    const perMin = l.per_secs > 0 ? (l.requests / l.per_secs) * 60 : 0;
+    if (!(perMin >= 6)) out.push({ key: "v_limit_slow", vars: { value: l.name } });
+    else if (!(l.burst >= 3)) out.push({ key: "v_limit_burst", vars: { value: l.name } });
+  }
+  return out;
+}
