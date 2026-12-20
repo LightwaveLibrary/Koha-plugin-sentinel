@@ -2,9 +2,10 @@
   import Field from "./lib/Field.svelte";
   import Help from "./lib/Help.svelte";
   import Lines from "./lib/Lines.svelte";
+  import Transfer from "./lib/Transfer.svelte";
   import { T } from "./lib/i18n.js";
 
-  let { draft = $bindable(), reset } = $props();
+  let { draft = $bindable(), reset, saved, version = "", dirty = false } = $props();
   let open = $state(-1);
 
   const ACTIONS = [
@@ -241,6 +242,8 @@
     <div class="ks-inline"><input class="ks-input num" type="number" min="5" bind:value={draft.server.upstream_timeout_secs} /><span>{T("unit_seconds")}</span></div>
   </Field>
 </div>
+
+<Transfer bind:draft {saved} {version} {dirty} />
 
 <div class="ks-card">
   <div class="ks-card-head">
