@@ -169,6 +169,7 @@ impl History {
         let mut countries: HashMap<String, u64> = HashMap::new();
         let mut pages: HashMap<&'static str, u64> = HashMap::new();
         let mut agents: HashMap<String, u64> = HashMap::new();
+        let mut paths: HashMap<String, u64> = HashMap::new();
         let buckets = 60usize;
         // (time, stopped) of every match, bucketed once the first match is known.
         let mut marks: Vec<(u64, bool)> = Vec::new();
@@ -200,6 +201,9 @@ impl History {
                     *countries.entry(s("country").to_string()).or_default() += 1;
                 }
                 *pages.entry(crate::events::page_kind(s("path"))).or_default() += 1;
+                if paths.len() < 20_000 || paths.contains_key(s("path")) {
+                    *paths.entry(crate::util::truncate(s("path"), 200).to_string()).or_default() += 1;
+                }
                 if agents.len() < 5000 || agents.contains_key(s("user_agent")) {
                     *agents.entry(crate::util::truncate(s("user_agent"), 160).to_string()).or_default() += 1;
                 }
@@ -228,6 +232,7 @@ impl History {
         out.actions = top(actions.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 10);
         out.top_countries = top(countries.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 15);
         out.pages = top(pages.into_iter().map(|(k, n)| (Facet { key: k.to_string(), count: n, country: None }, n)), 10);
+        out.top_paths = top(paths.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 15);
         out.top_agents = top(agents.into_iter().map(|(k, n)| (Facet { key: k, count: n, country: None }, n)), 10);
         out.bucket_ms = span / buckets as u64;
         out
@@ -285,7 +290,10 @@ impl Query {
         }
         if !self.actions.is_empty() {
             let a = if ev.get("monitor").and_then(Value::as_bool).unwrap_or(false) { "monitor" } else { s("action") };
-            if !self.actions.iter().any(|x| x == a || x == s("action")) {
+            let hit = |x: &str| x == a || x == s("action");
+            // "!name" leaves an outcome out; plain names keep only those.
+            let (skip, keep): (Vec<&String>, Vec<&String>) = self.actions.iter().partition(|x| x.starts_with('!'));
+            if skip.iter().any(|x| hit(&x[1..])) || (!keep.is_empty() && !keep.iter().any(|x| hit(x))) {
                 return false;
             }
         }
@@ -324,6 +332,7 @@ pub struct SearchResult {
     pub top_rules: Vec<Facet>,
     pub top_countries: Vec<Facet>,
     pub top_agents: Vec<Facet>,
+    pub top_paths: Vec<Facet>,
     pub actions: Vec<Facet>,
     pub pages: Vec<Facet>,
     /// [allowed or passed, stopped] per bucket, oldest first.

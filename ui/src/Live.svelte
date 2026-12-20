@@ -22,7 +22,7 @@
     { id: "stopped", label: T("filter_stopped"), match: (e) => ["deny", "throttle", "failed"].includes(e.action) || (e.action === "challenge") },
     { id: "checks", label: T("filter_checks"), match: (e) => ["challenge", "solved", "failed"].includes(e.action) },
     { id: "allowed", label: T("filter_allowed"), match: (e) => ["allow", "pass"].includes(e.action) },
-    { id: "all", label: T("filter_all"), match: () => true },
+    { id: "all", label: T("filter_all"), match: (e) => e.action !== "notfound" },
   ];
 
   let polling = false;

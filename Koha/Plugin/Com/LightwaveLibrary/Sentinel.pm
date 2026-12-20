@@ -19,7 +19,7 @@ use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.12';
+our $VERSION  = '0.1.13';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',

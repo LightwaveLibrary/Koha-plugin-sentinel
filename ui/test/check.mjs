@@ -91,6 +91,9 @@ check("logs tab finds stored requests", /\d+ matching requests/.test(await text(
 const firstAddr = await page.$eval(".facets .ks-btn.link", (b) => b.textContent.trim());
 await page.$eval(".facets .ks-btn.link", (b) => b.click()); await wait(1200);
 check("clicking a top address filters to it", await page.$$eval(".results tbody tr td:nth-child(2) .ks-mono", (c, ip) => c.length > 0 && c.every((x) => x.textContent.trim() === ip), firstAddr));
+check("Logs: block buttons stay inside their table", await page.evaluate(() => [...document.querySelectorAll(".facets td.act .ks-btn")].every((b) => b.getBoundingClientRect().right <= b.closest("table").getBoundingClientRect().right + 1)));
+check("Logs: browsers get a readable name", await page.$$eval(".agents .ua-name", (c) => c.length > 0 && c.some((x) => /Chrome|GPTBot|Bytespider|python|Scrapy|Googlebot|AhrefsBot/.test(x.textContent))));
+check("Logs: All leaves not-found pages out", await page.$$eval(".results tbody tr", (r) => r.every((x) => !x.textContent.includes("Not found"))));
 await shot("logs");
 await page.$eval(".cc-in", (i) => { i.value = "ZZ"; i.dispatchEvent(new Event("input", { bubbles: true })); });
 await clickButton("Search"); await wait(1200);
@@ -100,6 +103,11 @@ check("always-check is saved and confirmed", (await text(".ks-note.good")).inclu
 await tab("Settings");
 check("and it shows up in the Countries card", await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "ZZ")));
 await tab("Logs");
+
+console.log("Not found");
+await tab("Not found"); await wait(1500);
+check("Not found tab lists missing pages and who asked", /\d+ not-found requests/.test(await text("#koha-sentinel")) && (await text("#koha-sentinel")).includes("/cgi-bin/koha/errors/404.pl"), (await text("#koha-sentinel")).slice(0, 300));
+await shot("notfound");
 
 console.log("Setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));

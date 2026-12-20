@@ -3,7 +3,7 @@
   // outcome, rule, country, page and free text, with top lists to drill into.
   import { get, post } from "./lib/api.js";
   import { T } from "./lib/i18n.js";
-  import { num, ACTIONS } from "./lib/format.js";
+  import { num, ACTIONS, uaSummary } from "./lib/format.js";
   import Help from "./lib/Help.svelte";
 
   let { setCountry } = $props();
@@ -15,7 +15,7 @@
     { id: "all", secs: 30 * 86400, label: T("range_all") },
   ];
   const OUTCOMES = [
-    { id: "", label: T("out_all") },
+    { id: "!notfound", label: T("out_all") },
     { id: "challenge,deny,throttle,failed", label: T("out_stopped") },
     { id: "challenge", label: T("act_challenge") },
     { id: "deny", label: T("act_deny") },
@@ -30,7 +30,8 @@
   const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
 
   let range = $state("24h");
-  let f = $state({ ip: "", action: "", rule: "", country: "", page: "", text: "" });
+  // "All" leaves out not-found pages: they have their own tab.
+  let f = $state({ ip: "", action: "!notfound", rule: "", country: "", page: "", text: "" });
   let data = $state(null);
   let events = $state([]);
   let error = $state("");
@@ -58,7 +59,7 @@
   }
   const older = () => search(events[events.length - 1]?.ts);
   function pick(key, value) { f[key] = f[key] === value ? "" : value; search(); }
-  function clear() { f = { ip: "", action: "", rule: "", country: "", page: "", text: "" }; search(); }
+  function clear() { f = { ip: "", action: "!notfound", rule: "", country: "", page: "", text: "" }; search(); }
   async function countryRule(list) {
     const cc = f.country.trim().toUpperCase();
     error = ""; note = "";
@@ -158,9 +159,9 @@
           <table class="ks-table"><tbody>
             {#each r.top_ips as x (x.key)}
               <tr>
-                <td><button type="button" class="ks-btn link ks-mono" onclick={() => pick("ip", x.key)}>{x.key}</button>{#if x.country}<span class="cc">{x.country}</span>{/if}</td>
-                <td class="r">{num(x.count)}</td>
-                <td class="r"><button type="button" class="ks-btn small danger" onclick={() => block(x.key)} title={T("block24_title")}>{T("block24")}</button></td>
+                <td class="addr"><button type="button" class="ks-btn link ks-mono" onclick={() => pick("ip", x.key)}>{x.key}</button>{#if x.country}<span class="cc">{x.country}</span>{/if}</td>
+                <td class="r count">{num(x.count)}</td>
+                <td class="r act"><button type="button" class="ks-btn small danger" onclick={() => block(x.key)} title={T("block24_title")}>{T("block24")}</button></td>
               </tr>
             {/each}
           </tbody></table>
@@ -168,7 +169,7 @@
         <div>
           <h3>{T("f_rule")}</h3>
           <table class="ks-table"><tbody>
-            {#each r.top_rules as x (x.key)}<tr><td><button type="button" class="ks-btn link" onclick={() => pick("rule", x.key)}>{x.key}</button></td><td class="r">{num(x.count)}</td></tr>{/each}
+            {#each r.top_rules as x (x.key)}<tr><td><button type="button" class="ks-btn link" onclick={() => pick("rule", x.key)}>{x.key}</button></td><td class="r count">{num(x.count)}</td></tr>{/each}
           </tbody></table>
           {#if r.top_countries.length}
             <h3>{T("top_countries")}</h3>
@@ -181,13 +182,21 @@
             {#each r.pages as x (x.key)}<button type="button" class="pill" class:on={f.page === x.key} onclick={() => pick("page", x.key)}>{pageLabel(x.key)} <b>{num(x.count)}</b></button>{/each}
           </div>
         </div>
-        <div>
+      </div>
+      {#if r.top_agents.length}
+        <div class="agents">
           <h3>{T("top_browsers")}</h3>
-          <table class="ks-table"><tbody>
-            {#each r.top_agents as x (x.key)}<tr><td class="ks-clip"><button type="button" class="ks-btn link ua-link" title={x.key} onclick={() => { f.text = x.key; search(); }}>{x.key || T("none_sent")}</button></td><td class="r">{num(x.count)}</td></tr>{/each}
+          <table class="ks-table fixed"><tbody>
+            {#each r.top_agents as x (x.key)}
+              <tr>
+                <td class="ua-name"><button type="button" class="ks-btn link" title={x.key} onclick={() => { f.text = x.key; search(); }}>{uaSummary(x.key) || T("none_sent")}</button></td>
+                <td class="ua-full ks-mono" title={x.key}>{x.key}</td>
+                <td class="r count">{num(x.count)}</td>
+              </tr>
+            {/each}
           </tbody></table>
         </div>
-      </div>
+      {/if}
     {/if}
   </div>
 
@@ -211,7 +220,7 @@
                 <td class="nowrap"><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
                 <td>{e.rule}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
-                <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
+                <td class="ks-clip" title={e.user_agent}>{uaSummary(e.user_agent) || T("none_sent")}</td>
               </tr>
             {/each}
           </tbody>
@@ -236,18 +245,33 @@
   .timeline .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; min-width: 0; }
   .timeline .col span { display: block; width: 100%; }
   .timeline .col span.stop { border-radius: 2px 2px 0 0; }
-  .facets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  @media (max-width: 1000px) { .facets { grid-template-columns: minmax(0, 1fr); } }
-  .facets h3 { font-size: 13px; margin: 0 0 6px; color: var(--ks-muted); font-weight: 600; }
-  .facets h3:not(:first-child) { margin-top: 14px; }
+  .facets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 32px; }
+  @media (max-width: 900px) { .facets { grid-template-columns: minmax(0, 1fr); } }
+  .facets h3, .agents h3 { font-size: 13px; margin: 0 0 6px; color: var(--ks-muted); font-weight: 600; }
+  .facets h3:not(:first-child) { margin-top: 22px !important; }
+  .facets .addr { overflow-wrap: anywhere; }
+  .facets .addr .ks-btn { text-align: left; }
+  .count { white-space: nowrap; width: 1%; padding-left: 12px; }
+  .act { white-space: nowrap; width: 1%; }
+  .agents { margin-top: 24px; }
+  .fixed { table-layout: fixed; width: 100%; }
+  .ua-name { width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ua-full { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ks-muted); font-size: 12px; }
+  .fixed .count { width: 80px; }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .pill { border: 1px solid var(--ks-line-strong); background: var(--ks-surface); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ks-ink); }
   .pill b { font-weight: 600; color: var(--ks-muted); margin-left: 4px; }
   .pill.on { border-color: var(--ks-accent); background: #eaf6f1; }
-  .ua-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: left; }
   .results { max-height: 560px; overflow: auto; border: 1px solid var(--ks-line); border-radius: 8px; }
   .results :global(thead th) { position: sticky; top: 0; background: var(--ks-surface) !important; z-index: 1; }
   .nowrap { white-space: nowrap; }
+  .results table { table-layout: fixed; width: 100%; }
+  .results th:nth-child(1) { width: 170px; }
+  .results th:nth-child(2) { width: 220px; }
+  .results th:nth-child(3) { width: 140px; }
+  .results th:nth-child(4) { width: 13%; }
+  .results th:nth-child(6) { width: 18%; }
+  .results td { overflow: hidden; text-overflow: ellipsis; }
   .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
   .cc-in { text-transform: uppercase; }
