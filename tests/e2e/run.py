@@ -213,6 +213,39 @@ try:
     check("the Not found search lists the missing paths", r["total"] >= 2 and any(x["key"] == "/cgi-bin/koha/errors/404.pl" for x in r["top_paths"]), b[:300])
     s, _, b = admin("GET", "/api/v1/logs?from=0&to=99999999999&action=%21notfound&ip=192.0.2.44")
     check("and the All view leaves them out", json.loads(b)["result"]["total"] == 0, b[:200])
+    def banned(net):
+        return any(x["net"] == net for x in json.loads(admin("GET", "/api/v1/bans")[2])["bans"])
+    req("/cgi-bin/koha/nothere.pl", ip="192.0.2.44")
+    admin("POST", "/api/v1/attack", {"on": False})  # earlier tests set off a spike
+    check("the allow list is never blocked for missing pages", not banned("192.0.2.44/32"))
+    for i in range(2):
+        s, _, b = req(f"/cgi-bin/koha/nothere-{i}.pl", ip="203.0.113.60")
+    check("two missing pages do not block", s == 404 and not banned("203.0.113.60/32"), f"{s}")
+    req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.60")
+    check("the third missing page blocks the address", banned("203.0.113.60/32"))
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.60")
+    check("and it is refused afterwards", s == 403, f"{s}")
+    ban = [x for x in json.loads(admin("GET", "/api/v1/bans")[2])["bans"] if x["net"] == "203.0.113.60/32"][0]
+    check("for 24 hours, with the reason", 86300 < ban["expires"] - time.time() <= 86400 and "missing pages" in ban["reason"], json.dumps(ban))
+    admin("DELETE", "/api/v1/bans?target=203.0.113.60")
+    for i in range(5):
+        req(f"/opac-tmpl/bootstrap/images/nothere-{i}.png", ip="203.0.113.61")
+        req(f"/api/v1/public/nothere/{i}", ip="203.0.113.61")
+    check("missing images and API calls are not counted", not banned("203.0.113.61/32"))
+    for i in range(3):
+        req(f"/cgi-bin/koha/nothere-{i}.pl", ip=f"2001:db8:77::{i + 1}")
+    check("IPv6 addresses in one /64 count together and block the /64", banned("2001:db8:77::/64"))
+    admin("DELETE", "/api/v1/bans?target=2001:db8:77::/64")
+    cfg["policy"]["not_found_block"] = {"enabled": True, "after": 0, "window_secs": 600, "block_secs": 86400}
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("a zero count is refused", s == 400 and "missing pages" in b, f"{s} {b[:160]}")
+    cfg["policy"]["not_found_block"].update(enabled=False, after=3)
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    for i in range(4):
+        req(f"/cgi-bin/koha/nothere-{i}.pl", ip="203.0.113.62")
+    check("switched off, missing pages block nobody", s == 200 and not banned("203.0.113.62/32"), f"{s}")
+    cfg["policy"]["not_found_block"]["enabled"] = True
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
     cfg["policy"]["block_countries"] = ["KP"]; cfg["policy"]["check_countries"] = ["BR"]
     json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
     check("country lists are accepted", s == 200, b[:120])
@@ -252,6 +285,34 @@ try:
     check("Cloudflare's own country wins over the database", s == 200, f"{s}")
     cfg["client_ip"]["country_db"] = False
     cfg["policy"]["block_countries"] = []; cfg["policy"]["check_countries"] = []
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    print("Countries blocked automatically")
+    via = lambda cc, n: {"CF-IPCountry": cc, "CF-Connecting-IP": f"203.0.114.{n % 250 + 1}"}
+    cfg["policy"]["country_auto_block"] = {"enabled": True, "requests": 50, "exempt": ["CN"]}
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("the country limit is accepted", s == 200, b[:160])
+    for i in range(120):
+        req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("US", i))
+    for i in range(55):
+        req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("RU", i))
+        req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("CN", i))
+    st = json.loads(admin("GET", "/api/v1/status")[2])
+    auto = [a["cc"] for a in st["country_auto"]]
+    check("a country over the daily limit is blocked", "RU" in auto, json.dumps(st["country_auto"]))
+    check("the main reader country and exempt countries are not", "US" not in auto and "CN" not in auto and "US" in st["country_main"], f"{auto} {st['country_main']}")
+    check("the 24-hour counts are reported", any(d["cc"] == "US" and d["requests"] >= 120 for d in st["country_day"]), json.dumps(st["country_day"])[:200])
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("RU", 7))
+    check("and its visitors are refused", s == 403, f"{s}")
+    cfg["policy"]["country_auto_block"]["enabled"] = False
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("RU", 8))
+    check("switching the feature off keeps the block", s == 403, f"{s}")
+    s, _, b = admin("DELETE", "/api/v1/country-blocks?cc=RU")
+    check("until it is unblocked by hand", json.loads(b).get("removed") is True and req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("RU", 9))[0] == 200, b[:120])
+    cfg["policy"]["country_auto_block"] = {"enabled": True, "requests": 10}
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("a limit under 50 is refused", s == 400 and "at least 50" in b, f"{s} {b[:120]}")
+    cfg["policy"]["country_auto_block"] = {"enabled": False, "requests": 300}
     json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
     spread_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SpreadCrawler/1.0"
     for i in range(12):

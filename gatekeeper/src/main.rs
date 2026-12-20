@@ -7,6 +7,7 @@ mod app;
 mod challenge;
 mod clientip;
 mod config;
+mod countrywatch;
 mod dnsverify;
 mod i18n;
 mod events;

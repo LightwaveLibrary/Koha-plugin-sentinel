@@ -61,6 +61,9 @@ fn status_json(app: &App) -> Value {
         "under_attack_forced": forced > now,
         "countries_seen": app.events.countries_seen(),
         "country_traffic": app.events.country_traffic(80).into_iter().map(|(cc, requests, addresses)| json!({ "cc": cc, "requests": requests, "addresses": addresses })).collect::<Vec<_>>(),
+        "country_day": app.countries.day(now).into_iter().take(80).map(|(cc, requests)| json!({ "cc": cc, "requests": requests })).collect::<Vec<_>>(),
+        "country_auto": app.countries.list(),
+        "country_main": crate::app::main_reader_countries(&app, now),
         "country": {
             "cloudflare_seen": app.cloudflare_seen.load(Relaxed),
             "cloudflare_last": app.cloudflare_last.load(Relaxed),
@@ -81,7 +84,7 @@ fn status_json(app: &App) -> Value {
 
 /// Guardrail for manual blocks: never block the proxy everyone arrives
 /// through, which would shut the whole catalog.
-fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
+pub fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
     if app.relay_trusted(net) {
         return Some(format!("{net} includes a trusted proxy. Every visitor arrives through it, so blocking it would block the whole catalog."));
     }
@@ -360,6 +363,12 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
                 Ok(net) => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.remove(&net) })),
                 Err(e) => bad(e),
             }
+        }
+        (&Method::DELETE, "/api/v1/country-blocks") => {
+            let Some(cc) = query_param(&query, "cc").filter(|c| c.len() == 2 && c.chars().all(|x| x.is_ascii_alphanumeric())) else {
+                return bad("missing ?cc= with a two-letter country code");
+            };
+            json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.countries.unblock(&cc) }))
         }
         (&Method::DELETE, "/api/v1/bans/all") => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.clear() })),
         // {"on": true, "secs": 3600}  (secs 0 = until switched off)

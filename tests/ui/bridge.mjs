@@ -86,6 +86,7 @@ http.createServer(async (req, res) => {
   if (p === "/logs") return relay(await admin("GET", "/api/v1/logs?" + url.searchParams.toString()));
   if (p === "/bans" && req.method === "POST") return relay(await admin("POST", "/api/v1/bans", json));
   if (p === "/bans" && req.method === "DELETE") return relay(await admin("DELETE", "/api/v1/bans?target=" + encodeURIComponent(url.searchParams.get("target"))));
+  if (p === "/country-blocks" && req.method === "DELETE") return relay(await admin("DELETE", "/api/v1/country-blocks?cc=" + encodeURIComponent(url.searchParams.get("cc"))));
   if (p === "/attack") return relay(await admin("POST", "/api/v1/attack", json));
   if (p === "/settings" && req.method === "GET") return send(200, { settings });
   if (p === "/settings/defaults") return send(200, { settings: { ...JSON.parse(execFileSync(bin, ["default-config", "--instance", settings.instance]).toString()), server: settings.server } });

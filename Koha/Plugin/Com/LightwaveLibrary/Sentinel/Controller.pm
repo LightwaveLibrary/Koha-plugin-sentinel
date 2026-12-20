@@ -97,6 +97,16 @@ sub remove_ban {
     } );
 }
 
+sub remove_country_block {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $cc = uc( $c->param('cc') // '' );
+        return _fail( $c, 400, 'That is not a two-letter country code.' ) unless $cc =~ /\A[A-Z0-9]{2}\z/;
+        return _relay( $c, $gk->admin( 'DELETE', "/api/v1/country-blocks?cc=$cc" ) );
+    } );
+}
+
 sub set_attack {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {

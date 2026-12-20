@@ -161,7 +161,52 @@ pub struct PolicyConfig {
     /// Countries whose visitors always get the browser check, on every page.
     #[serde(default)]
     pub check_countries: Vec<String>,
+    /// Block an address that keeps landing on missing pages (scanners).
+    #[serde(default)]
+    pub not_found_block: NotFoundBlockConfig,
+    #[serde(default)]
+    pub country_auto_block: CountryAutoBlockConfig,
 }
+
+/// Blocks a country once its requests in the last 24 hours pass a limit.
+/// Switching it off stops new blocks; countries already blocked stay blocked
+/// until unblocked from the dashboard.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CountryAutoBlockConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "d_cab_requests")]
+    pub requests: u64,
+    /// Countries never blocked automatically.
+    #[serde(default)]
+    pub exempt: Vec<String>,
+}
+impl Default for CountryAutoBlockConfig {
+    fn default() -> Self { toml::from_str("").unwrap() }
+}
+fn d_cab_requests() -> u64 { 300 }
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotFoundBlockConfig {
+    #[serde(default = "d_true")]
+    pub enabled: bool,
+    /// Missing pages within the window that trigger the block.
+    #[serde(default = "d_nf_after")]
+    pub after: u32,
+    #[serde(default = "d_nf_window")]
+    pub window_secs: u64,
+    /// How long the block lasts.
+    #[serde(default = "d_nf_ban")]
+    pub block_secs: u64,
+}
+impl Default for NotFoundBlockConfig {
+    fn default() -> Self { toml::from_str("").unwrap() }
+}
+fn d_nf_after() -> u32 { 3 }
+fn d_nf_window() -> u64 { 600 }
+fn d_nf_ban() -> u64 { 86400 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

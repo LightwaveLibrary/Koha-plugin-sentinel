@@ -4,7 +4,9 @@
   import Lines from "./lib/Lines.svelte";
   import CountryPicker from "./lib/CountryPicker.svelte";
   import { compact } from "./lib/format.js";
-  import { post } from "./lib/api.js";
+  import { currentProfile, applyProfile } from "./lib/profiles.js";
+  import { post, del } from "./lib/api.js";
+  import { flag, countryName } from "./lib/countries.js";
   import { T, has, LANG } from "./lib/i18n.js";
 
   let { draft = $bindable(), live = null, refresh } = $props();
@@ -60,6 +62,34 @@
     const ratio = l.burst && l.requests ? l.burst / l.requests : 0.5;
     l.requests = n; l.per_secs = 60; l.burst = Math.max(1, Math.round(n * ratio));
   }
+  const profile = $derived(currentProfile(draft));
+
+  // Automatic country blocks.
+  const cab = $derived(draft.policy.country_auto_block);
+  const autoBlocked = $derived(live?.country_auto ?? []);
+  const mainCountries = $derived(live?.country_main ?? []);
+  const exemptText = $derived((cab.exempt ?? []).join(" "));
+  function setExempt(v) {
+    cab.exempt = [...new Set(v.toUpperCase().split(/[^A-Z0-9]+/).filter((c) => c.length === 2))];
+  }
+  // Countries over the limit today that the setting would block.
+  const overLimit = $derived((live?.country_day ?? []).filter((d) => d.requests > (cab.requests || 0)
+    && !mainCountries.includes(d.cc) && !(cab.exempt ?? []).includes(d.cc)
+    && !draft.policy.block_countries.includes(d.cc) && !autoBlocked.some((a) => a.cc === d.cc)));
+  let cabBusy = $state("");
+  let cabError = $state("");
+  async function unblockCountry(cc) {
+    cabBusy = cc; cabError = "";
+    try { await del("/country-blocks?cc=" + encodeURIComponent(cc)); await refresh?.(); }
+    catch (e) { cabError = e.message; } finally { cabBusy = ""; }
+  }
+  const PROFILE_NAMES = [
+    { n: 1, title: T("profile_1"), text: T("profile_1_text") },
+    { n: 2, title: T("profile_2"), text: T("profile_2_text") },
+    { n: 3, title: T("profile_3"), text: T("profile_3_text") },
+    { n: 4, title: T("profile_4"), text: T("profile_4_text") },
+    { n: 5, title: T("profile_5"), text: T("profile_5_text") },
+  ];
   const days = $derived(Math.round((draft.challenge.cookie_ttl_secs / 86400) * 10) / 10);
   const customLevel = $derived(!LEVELS.some((l) => l.bits === draft.challenge.difficulty));
 </script>
@@ -75,6 +105,20 @@
       </label>
     {/each}
   </div>
+</div>
+
+<div class="ks-card">
+  <div class="ks-card-head"><h2>{T("profile_title")} <Help text={T("profile_help")} /></h2><span class="ks-sub">{profile ? T("profile_sub") : T("profile_custom")}</span></div>
+  <div class="profiles" role="radiogroup" aria-label={T("profile_title")}>
+    {#each PROFILE_NAMES as p (p.n)}
+      <label class="profile" class:active={profile === p.n}>
+        <input type="radio" name="ks-profile" checked={profile === p.n} onchange={() => applyProfile(draft, p.n)} />
+        <span class="num">{p.n}</span>
+        <span class="t">{p.title}</span>
+      </label>
+    {/each}
+  </div>
+  {#if profile}<p class="ptext">{PROFILE_NAMES[profile - 1].text}</p>{/if}
 </div>
 
 <div class="ks-card">
@@ -174,6 +218,30 @@
 </div>
 
 <div class="ks-card">
+  <div class="ks-card-head"><h2>{T("nf_title")}</h2><span class="ks-sub">{T("nf_sub")}</span></div>
+  <div class="switchrow">
+    <label class="ks-switch">
+      <input type="checkbox" bind:checked={draft.policy.not_found_block.enabled} />
+      <span class="track"></span>
+      <span>{T("nf_auto")}</span>
+    </label>
+    <Help text={T("nf_auto_help")} />
+  </div>
+  <Field label={T("f_nf_after")} help={T("f_nf_after_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="1000" value={draft.policy.not_found_block.after} disabled={!draft.policy.not_found_block.enabled}
+      oninput={(e) => (draft.policy.not_found_block.after = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)))} /><span>{T("unit_pages")}</span></div>
+  </Field>
+  <Field label={T("f_nf_window")} help={T("f_nf_window_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="1440" value={Math.round(draft.policy.not_found_block.window_secs / 60)} disabled={!draft.policy.not_found_block.enabled}
+      oninput={(e) => (draft.policy.not_found_block.window_secs = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)) * 60)} /><span>{T("unit_minutes")}</span></div>
+  </Field>
+  <Field label={T("f_nf_block")} help={T("f_nf_block_help")}>
+    <div class="ks-inline"><input class="ks-input num" type="number" min="1" max="720" value={Math.round(draft.policy.not_found_block.block_secs / 3600)} disabled={!draft.policy.not_found_block.enabled}
+      oninput={(e) => (draft.policy.not_found_block.block_secs = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)) * 3600)} /><span>{T("unit_hours")}</span></div>
+  </Field>
+</div>
+
+<div class="ks-card">
   <div class="ks-card-head"><h2>{T("countries_title")}</h2></div>
   <Field label={T("f_country_source")} help={T("f_country_source_help")}>
     <p class="src" class:on={cf.seen}>{cf.seen ? T("cf_detected", { count: compact(cf.seen) }) : T("cf_not_detected")}</p>
@@ -199,6 +267,43 @@
     <p class="ks-note warn">{T("cc_no_source")}</p>
   {/if}
   <CountryPicker bind:block={draft.policy.block_countries} bind:check={draft.policy.check_countries} traffic={live?.country_traffic ?? []} />
+
+  <div class="autoc">
+    <div class="switchrow cabswitch">
+      <label class="ks-switch">
+        <input type="checkbox" bind:checked={cab.enabled} />
+        <span class="track"></span>
+        <span>{T("cab_auto")}</span>
+      </label>
+      <Help text={T("cab_auto_help")} />
+    </div>
+    <Field label={T("f_cab_requests")} help={T("f_cab_requests_help")}>
+      <div class="ks-inline"><input class="ks-input num" type="number" min="50" step="50" value={cab.requests} disabled={!cab.enabled}
+        oninput={(e) => (cab.requests = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)))} /><span>{T("unit_requests_day")}</span></div>
+    </Field>
+    <Field label={T("f_cab_exempt")} help={T("f_cab_exempt_help")}>
+      <input class="ks-input" type="text" value={exemptText} placeholder="CA GB MX" aria-label={T("f_cab_exempt")} onchange={(e) => setExempt(e.currentTarget.value)} />
+      {#if mainCountries.length}<p class="src">{T("cab_main", { list: mainCountries.join(", ") })}</p>{/if}
+    </Field>
+    {#if overLimit.length}
+      <p class="src warnline">{cab.enabled ? T("cab_will_block") : T("cab_would_block", { n: compact(cab.requests) })}
+        {#each overLimit as d (d.cc)}<span class="cpill" title={countryName(d.cc)}><span class="cflag" aria-hidden="true">{flag(d.cc)}</span> {d.cc} <span class="n">{compact(d.requests)}</span>
+          <button type="button" class="ks-btn small" onclick={() => (cab.exempt = [...(cab.exempt ?? []), d.cc])}>{T("cab_exempt_btn")}</button></span>{/each}
+      </p>
+    {/if}
+    {#if autoBlocked.length}
+      <h3 class="autoh">{T("cab_blocked")}</h3>
+      <div class="cpills">
+        {#each autoBlocked as a (a.cc)}
+          <span class="cpill blocked" title={countryName(a.cc) + " · " + T("cab_blocked_when", { n: compact(a.requests), date: new Date(a.created * 1000).toLocaleString() })}>
+            <span class="cflag" aria-hidden="true">{flag(a.cc)}</span> {a.cc} <span class="n">{compact(a.requests)}</span>
+            <button type="button" class="ks-btn small" disabled={cabBusy === a.cc} onclick={() => unblockCountry(a.cc)}>{T("unblock")}</button>
+          </span>
+        {/each}
+      </div>
+    {/if}
+    {#if cabError}<p class="src err" role="alert">{cabError}</p>{/if}
+  </div>
 </div>
 
 <div class="ks-card">
@@ -239,6 +344,24 @@
   .mode .d { color: var(--ks-muted); font-size: 13px; }
   .mode.active { border-color: var(--ks-accent); background: var(--ks-accent-soft); box-shadow: inset 0 0 0 1px var(--ks-accent); }
   .mode:has(input:focus-visible) { outline: 2px solid var(--ks-accent); outline-offset: 2px; }
+  .autoc { margin-top: 16px; border-top: 1px solid var(--ks-line); padding-top: 4px; }
+  .autoh { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ks-muted); margin: 12px 0 6px; }
+  .cpills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cpill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--ks-line); font-size: 13px; margin: 2px 4px 2px 0; }
+  .cpill.blocked { background: var(--ks-stop-soft); border-color: var(--ks-stop); color: var(--ks-stop); }
+  .cflag { font-family: "KS Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 15px; line-height: 1; }
+  .cpill .n { font-size: 11px; opacity: .8; }
+  .src.err { color: var(--ks-stop); }
+  .profiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 760px) { .profiles { grid-template-columns: repeat(5, minmax(56px, 1fr)); } .profile .t { font-size: 11px; } }
+  .profile { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--ks-line-strong); border-radius: 10px; cursor: pointer; margin: 0; font-weight: 400; position: relative; text-align: center; }
+  .profile input { position: absolute; opacity: 0; }
+  .profile .num { font-weight: 700; font-size: 18px; }
+  .profile .t { font-size: 13px; color: var(--ks-muted); }
+  .profile.active { border-color: var(--ks-accent); background: var(--ks-accent-soft); box-shadow: inset 0 0 0 1px var(--ks-accent); }
+  .profile.active .t { color: var(--ks-accent-ink); }
+  .profile:has(input:focus-visible) { outline: 2px solid var(--ks-accent); outline-offset: 2px; }
+  .ptext { margin: 12px 0 0; font-size: 13px; color: var(--ks-muted); }
   .switchrow { display: flex; align-items: center; padding: 9px 0; border-top: 1px solid var(--ks-line); }
   .switchrow:first-of-type { border-top: 0; }
 </style>

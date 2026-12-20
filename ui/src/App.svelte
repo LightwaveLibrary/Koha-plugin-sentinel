@@ -29,6 +29,8 @@
     s.client_ip ??= {};
     for (const k of ["allow_cidrs", "deny_cidrs", "block_countries", "check_countries"]) s.policy[k] ??= [];
     s.client_ip.trusted_proxies ??= [];
+    s.policy.country_auto_block = { enabled: false, requests: 300, exempt: [], ...(s.policy.country_auto_block ?? {}) };
+    s.policy.not_found_block = { enabled: true, after: 3, window_secs: 600, block_secs: 86400, ...(s.policy.not_found_block ?? {}) };
     return s;
   }
   let saved = $state(null);      // settings as stored in Koha

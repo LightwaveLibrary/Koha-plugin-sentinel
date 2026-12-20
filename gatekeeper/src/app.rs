@@ -293,6 +293,9 @@ pub struct App {
     /// Requests that arrived through a Cloudflare edge, and the last time one did.
     pub cloudflare_seen: AtomicU64,
     pub cloudflare_last: AtomicU64,
+    /// Missing pages per address: (count, window start).
+    pub misses: DashMap<IpAddr, (u32, u64)>,
+    pub countries: crate::countrywatch::CountryWatch,
     pub admin_token: String,
     pub started: Instant,
     pub started_unix: u64,
@@ -330,6 +333,8 @@ impl App {
             geo: crate::geo::Geo::new(dir.join("geo")),
             cloudflare_seen: AtomicU64::new(0),
             cloudflare_last: AtomicU64::new(0),
+            misses: DashMap::new(),
+            countries: crate::countrywatch::CountryWatch::load(dir.join("country-blocks.json")),
             admin_token,
             started: Instant::now(),
             started_unix: now_secs(),
@@ -364,6 +369,8 @@ impl App {
         self.events.prune(s);
         self.dns.prune(s);
         self.bans.prune(s);
+        self.misses.retain(|_, m| s.saturating_sub(m.1) < 3600);
+        self.countries.prune(s);
         if let Some(h) = self.events.history.get() {
             for name in h.prune(ms) {
                 tracing::info!("removed old event history {name}");
@@ -491,7 +498,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     let has_pass = pass_id.as_deref().is_some_and(|id| app.challenger.pass_has_budget(id, rt.cfg.challenge.pass_budget));
     let under_attack = app.adaptive.active(now, rt.cfg.adaptive.enabled);
 
-    let decision = match app.bans.find(&ctx.ip, now) {
+    let mut decision = match app.bans.find(&ctx.ip, now) {
         Some(reason) => Decision { verdict: Verdict::Deny, rule: format!("ban: {reason}").into(), weight: 0, hot: false },
         None => {
             let view = RequestView {
@@ -508,6 +515,17 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
             rt.policy.evaluate(&view, &app.limiter, &app.dns, now_ms()).await
         }
     };
+    if let Some(cc) = ctx.country.as_deref().filter(|c| c.len() == 2) {
+        let r = decision.rule.as_ref();
+        if !(r == "allow-list" || r == "deny-list" || r == "country-block" || r.starts_with("ban: ")) {
+            if app.countries.is_blocked(cc) {
+                decision = Decision { verdict: Verdict::Deny, rule: "country-auto-block".into(), weight: 0, hot: false };
+            } else {
+                let n = app.countries.note(cc, now);
+                consider_country(&app, &rt, cc, n, now);
+            }
+        }
+    }
     if has_pass && decision.hot && decision.verdict == Verdict::Pass {
         app.challenger.spend(pass_id.as_deref().unwrap_or(""), now + rt.cfg.challenge.cookie_ttl_secs);
     }
@@ -523,6 +541,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         // page is kept apart from the readers who reached the catalog.
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
         let record = if is_not_found(status, &ctx.path) {
+            if decision.rule.as_ref() != "allow-list" {
+                note_miss(&app, &rt, &ctx, status, now);
+            }
             app.events.count_not_found(ctx.ip, now).then_some("notfound")
         } else {
             app.events.note_reached(&decision.rule, decision.verdict == Verdict::Pass, &ctx.path);
@@ -753,10 +774,95 @@ fn no_store(r: &mut Response<Body>) {
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
 }
 
-/// Koha answered "not found", or the visitor landed on one of its error pages
-/// (Koha redirects a missing record to /cgi-bin/koha/errors/404.pl).
+/// Counts a missing page against the visitor and blocks the address once it
+/// reaches the limit within the window. Images, scripts, styles and the
+/// catalog's API are left out: a missing cover or icon is not a scanner.
+fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) {
+    let c = &rt.cfg.policy.not_found_block;
+    if !c.enabled || c.after == 0 || !counts_as_probe(&ctx.path, status) {
+        return;
+    }
+    // IPv6 visitors rotate through their /64, so count and block the whole /64.
+    let net = match ctx.ip {
+        IpAddr::V6(a) => ipnet::IpNet::V6(ipnet::Ipv6Net::new(a, 64).unwrap().trunc()),
+        ip => ipnet::IpNet::from(ip),
+    };
+    let key = net.network();
+    let n = {
+        let mut e = app.misses.entry(key).or_insert((0, now));
+        if now.saturating_sub(e.1) > c.window_secs {
+            *e = (0, now);
+        }
+        e.0 += 1;
+        e.0
+    };
+    if n < c.after {
+        return;
+    }
+    app.misses.remove(&key);
+    if crate::admin::ban_would_lock_out(app, &net).is_some() {
+        return;
+    }
+    app.bans.add(Ban {
+        net,
+        expires: now + c.block_secs,
+        reason: format!("{n} missing pages in {} min", c.window_secs.div_ceil(60)),
+        created: now,
+    });
+    tracing::info!(target = %net, "blocked after {n} missing pages");
+}
+
+/// Blocks `cc` once its requests in the last 24 hours pass the limit, unless
+/// it is exempt, already blocked, or where most real readers come from.
+fn consider_country(app: &App, rt: &Runtime, cc: &str, day: u64, now: u64) {
+    let c = &rt.cfg.policy.country_auto_block;
+    if !c.enabled || day <= c.requests {
+        return;
+    }
+    let listed = |l: &[String]| l.iter().any(|x| x.trim().eq_ignore_ascii_case(cc));
+    if listed(&c.exempt) || listed(&rt.cfg.policy.block_countries) {
+        return;
+    }
+    let spared = match app.countries.recently_spared(cc, now) {
+        Some(s) => s,
+        None => {
+            let s = main_reader_countries(app, now).iter().any(|m| m == cc);
+            app.countries.note_spared(cc, now, s);
+            s
+        }
+    };
+    if !spared && app.countries.block(cc, now, day) {
+        tracing::warn!("blocked country {cc} automatically: {day} requests in 24 hours");
+    }
+}
+
+/// The countries real readers come from: any with a quarter or more of the
+/// solved browser checks, and the one with the most. With too few checks to
+/// tell, the country with the most requests today.
+pub fn main_reader_countries(app: &App, now: u64) -> Vec<String> {
+    let (by, total) = app.events.solved_by_country();
+    if total >= 20 {
+        let mut v: Vec<_> = by.into_iter().collect();
+        v.sort_by(|a, b| b.1.cmp(&a.1));
+        return v.iter().enumerate().filter(|(i, (_, n))| *i == 0 || *n as f64 >= 0.25 * total as f64).map(|(_, (c, _))| c.clone()).collect();
+    }
+    app.countries.day(now).into_iter().take(1).map(|(c, _)| c).collect()
+}
+
+fn counts_as_probe(path: &str, status: Option<u16>) -> bool {
+    const STATIC: [&str; 14] = [".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".webp", ".css", ".js", ".map", ".woff", ".woff2", ".ttf", ".txt"];
+    let p = path.to_ascii_lowercase();
+    if p.starts_with("/api/") || p.starts_with("/opac-tmpl/") || p.starts_with("/koha-sentinel/") || STATIC.iter().any(|x| p.ends_with(x)) {
+        return false;
+    }
+    // Koha's own error pages, or a 4xx answer other than "log in" and "slow down".
+    p.starts_with("/cgi-bin/koha/errors/4") || status.is_some_and(|s| (400..500).contains(&s) && s != 401 && s != 429)
+}
+
+/// Koha answered "not found" (or another 4xx), or the visitor landed on one
+/// of its error pages (Koha redirects a missing record to errors/404.pl).
 fn is_not_found(status: Option<u16>, path: &str) -> bool {
-    status == Some(404) || path.starts_with("/cgi-bin/koha/errors/")
+    status.is_some_and(|s| matches!(s, 400 | 403 | 404 | 405 | 410)) || path.starts_with("/cgi-bin/koha/errors/")
 }
 
 pub fn plain(status: StatusCode, msg: &'static str) -> Response<Body> {
@@ -807,6 +913,19 @@ pub fn parse_ban_target(s: &str) -> Result<IpNet, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn probes_are_catalog_pages_that_fail() {
+        assert!(counts_as_probe("/cgi-bin/koha/errors/404.pl", Some(200)));
+        assert!(counts_as_probe("/cgi-bin/koha/nothere.pl", Some(404)));
+        assert!(counts_as_probe("/index.html", Some(403)));
+        assert!(!counts_as_probe("/cgi-bin/koha/opac-user.pl", Some(401)));
+        assert!(!counts_as_probe("/cgi-bin/koha/opac-search.pl", Some(429)));
+        assert!(!counts_as_probe("/cgi-bin/koha/opac-main.pl", Some(200)));
+        assert!(!counts_as_probe("/opac-tmpl/bootstrap/images/cover.PNG", Some(404)));
+        assert!(!counts_as_probe("/cgi-bin/koha/opac-image.png", Some(404)));
+        assert!(!counts_as_probe("/api/v1/public/biblios/1", Some(404)));
+    }
 
     #[test]
     fn redirects_stay_on_site() {

@@ -19,8 +19,8 @@ def hit(path, ip, ua, cc=None):
 random.seed(7); end = time.time() + SECS
 while time.time() < end:
     r = random.random()
-    if r < 0.03:   # scanners probing for files that are not there
-        hit(random.choice(["/cgi-bin/koha/errors/404.pl", "/cgi-bin/koha/opac-detail.pl?biblionumber=999999"]), random.choice(["192.0.2.150", "192.0.2.151", "2001:db8:5::9"]), random.choice(BOTS))
+    if r < 0.03:   # scanners probing for files that are not there (each is blocked after 3)
+        hit(random.choice(["/cgi-bin/koha/errors/404.pl", "/cgi-bin/koha/opac-detail.pl?biblionumber=999999"]), f"192.0.2.{random.randint(150, 199)}", random.choice(BOTS))
         continue
     if r < 0.45:   # readers browsing light pages
         hit(random.choice(["/cgi-bin/koha/opac-main.pl", "/cgi-bin/koha/opac-user.pl", "/api/v1/app.pl/api/v1/public/libraries"]), f"198.51.100.{random.randint(2, 60)}", BROWSER, random.choice(["US", "US", "US", "CA", "GB", "MX"]))
