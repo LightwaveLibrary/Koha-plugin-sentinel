@@ -127,6 +127,14 @@ pub struct ChallengeConfig {
     /// Optional logo URL shown on the challenge page.
     #[serde(default)]
     pub logo_url: String,
+    /// Search and record pages one pass covers before the check is asked
+    /// again. 0 means no limit.
+    #[serde(default = "d_pass_budget")]
+    pub pass_budget: u32,
+    /// Refuse answers from browsers that report being automated (webdriver,
+    /// headless, or a browser string that does not match the browser).
+    #[serde(default = "d_true")]
+    pub reject_automation: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -327,6 +335,7 @@ fn d_cookie_name() -> String { "koha_sentinel".into() }
 fn d_cookie_ttl() -> u64 { 7 * 86400 }
 fn d_challenge_ttl() -> u64 { 600 }
 fn d_bind() -> String { "subnet".into() }
+fn d_pass_budget() -> u32 { 300 }
 fn d_secret_file() -> PathBuf { "secret.key".into() }
 fn d_brand() -> String { "Library catalog".into() }
 fn d_challenge_threshold() -> i32 { 10 }

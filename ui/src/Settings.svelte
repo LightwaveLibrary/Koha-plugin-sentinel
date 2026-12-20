@@ -98,6 +98,22 @@
       <span>{T("unit_days")}</span>
     </div>
   </Field>
+  <Field label={T("f_pass_budget")} help={T("f_pass_budget_help")}>
+    <div class="ks-inline">
+      <input class="ks-input num" type="number" min="0" max="100000" step="10" value={draft.challenge.pass_budget ?? 300}
+        oninput={(e) => (draft.challenge.pass_budget = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)))} />
+      <span>{T("unit_pages")}</span>
+    </div>
+  </Field>
+  <Field label={T("f_automation")} help={T("f_automation_help")}>
+    <div class="switchrow">
+      <label class="ks-switch">
+        <input type="checkbox" checked={draft.challenge.reject_automation !== false} onchange={(e) => (draft.challenge.reject_automation = e.currentTarget.checked)} />
+        <span class="track"></span>
+        <span>{T("reject_automation")}</span>
+      </label>
+    </div>
+  </Field>
 </div>
 
 <div class="ks-card">

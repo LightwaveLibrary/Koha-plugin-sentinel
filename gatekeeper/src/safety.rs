@@ -93,6 +93,12 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
             c.difficulty
         ));
     }
+    if (1..20).contains(&c.pass_budget) {
+        return Err(format!(
+            "A pass covering only {} pages would ask readers to check again every few clicks. Use 20 or more, or 0 for no limit.",
+            c.pass_budget
+        ));
+    }
     if c.attack_difficulty > MAX_ATTACK_DIFFICULTY {
         return Err(format!("The under-attack check level is {}; the highest allowed is {MAX_ATTACK_DIFFICULTY}.", c.attack_difficulty));
     }
@@ -255,6 +261,7 @@ mod tests {
         rejects(|v| v["policy"]["deny_cidrs"] = json!(["0.0.0.0/0"]), "huge part of the internet");
         rejects(|v| v["policy"]["deny_cidrs"] = json!(["::/0"]), "huge part of the internet");
         rejects(|v| v["challenge"]["difficulty"] = json!(30), "highest allowed level is 22");
+        rejects(|v| v["challenge"]["pass_budget"] = json!(5), "Use 20 or more");
         rejects(|v| v["challenge"]["cookie_ttl_secs"] = json!(5), "at least 10 minutes");
         rejects(|v| v["rate_limits"][0]["requests"] = json!(2), "fewer than 6 requests per minute");
         rejects(|v| v["rate_limits"][2]["burst"] = json!(1), "burst below 3");

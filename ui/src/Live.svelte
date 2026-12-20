@@ -22,6 +22,7 @@
     { id: "stopped", label: T("filter_stopped"), match: (e) => ["deny", "throttle", "failed"].includes(e.action) || (e.action === "challenge") },
     { id: "checks", label: T("filter_checks"), match: (e) => ["challenge", "solved", "failed"].includes(e.action) },
     { id: "allowed", label: T("filter_allowed"), match: (e) => ["allow", "pass"].includes(e.action) },
+    { id: "notfound", label: T("act_notfound"), match: (e) => e.action === "notfound" },
     { id: "all", label: T("filter_all"), match: (e) => e.action !== "notfound" },
   ];
 
@@ -90,7 +91,8 @@
   const attack = (on) => act("attack", () => post("/attack", { on, secs: 0 }));
 
   function why(e) {
-    if (e.action === "solved") return T("why_solved");
+    if (e.action === "solved") return e.rule?.includes(": ") ? T("why_solved_noted", { signs: e.rule.split(": ")[1] }) : T("why_solved");
+    if (e.action === "failed" && e.rule?.startsWith("automation")) return T("why_automation", { signs: e.rule.split(": ")[1] ?? "" });
     if (e.action === "failed") return { expired: T("why_expired"), replayed: T("why_replayed"), wrong_answer: T("why_wrong"), bad_signature: T("why_bad_sig"), malformed: T("why_malformed") }[e.rule] || e.rule;
     return e.rule;
   }

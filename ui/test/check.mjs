@@ -24,6 +24,11 @@ check("status pill says Protecting", (await text(".top .ks-badge")) === "Protect
 check("stat tiles show numbers", Number((await text(".tile .v")).replace(/\D/g, "")) > 0);
 check("chart has columns", (await page.$$eval("svg path", (p) => p.length)) > 3);
 check("feed lists stopped requests", (await page.$$eval(".feed tbody tr", (r) => r.length)) > 5);
+await clickButton("Not found"); await wait(300);
+check("Live has a Not found filter that shows only not-found pages", await page.$$eval(".feed tbody tr", (r) => r.length > 0 && r.every((x) => x.textContent.includes("Not found"))));
+await clickButton("Everything"); await wait(300);
+check("and Everything leaves them out", await page.$$eval(".feed tbody tr", (r) => r.every((x) => !x.textContent.includes("Not found"))));
+await clickButton("Stopped"); await wait(300);
 check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
 // Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
 const ip = await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (rows) => rows.find((r) => r.querySelector("button.danger"))?.querySelector(".ks-mono")?.textContent);
@@ -103,11 +108,6 @@ check("always-check is saved and confirmed", (await text(".ks-note.good")).inclu
 await tab("Settings");
 check("and it shows up in the Countries card", await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "ZZ")));
 await tab("Logs");
-
-console.log("Not found");
-await tab("Not found"); await wait(1500);
-check("Not found tab lists missing pages and who asked", /\d+ not-found requests/.test(await text("#koha-sentinel")) && (await text("#koha-sentinel")).includes("/cgi-bin/koha/errors/404.pl"), (await text("#koha-sentinel")).slice(0, 300));
-await shot("notfound");
 
 console.log("Setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));
