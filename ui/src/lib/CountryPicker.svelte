@@ -17,6 +17,11 @@
     if (s === "") check = [...check, cc];
     else if (s === "check") block = [...block, cc];
   }
+  // Work in reverse: set every country at once, then tap the ones to spare.
+  function setAll(state) {
+    block = state === "block" ? [...CODES] : [];
+    check = state === "check" ? [...CODES] : [];
+  }
   const seen = $derived(traffic.filter((t) => CODES.includes(t.cc)));
   const seenCodes = $derived(new Set(seen.map((t) => t.cc)));
   const chosen = $derived([...block, ...check].filter((c) => !seenCodes.has(c)));
@@ -57,6 +62,14 @@
     </div>
   {/if}
 
+  <div class="setall" role="group" aria-label={T("cc_set_all")}>
+    <span>{T("cc_set_all")}</span>
+    <button type="button" class="ks-btn small" onclick={() => setAll("check")}>{T("cc_all_check")}</button>
+    <button type="button" class="ks-btn small" onclick={() => setAll("block")}>{T("cc_all_block")}</button>
+    <button type="button" class="ks-btn small" disabled={!block.length && !check.length} onclick={() => setAll("")}>{T("cc_all_clear")}</button>
+  </div>
+  <p class="ks-sub setall-note">{T("cc_set_all_note")}</p>
+
   <div class="allhead">
     <button type="button" class="ks-btn small" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>{showAll ? T("cc_hide_all") : T("cc_show_all")}</button>
     {#if showAll}<input class="ks-input" type="search" bind:value={query} placeholder={T("cc_search")} aria-label={T("cc_search")} />{/if}
@@ -88,6 +101,8 @@
   .code { font-weight: 600; font-variant-numeric: tabular-nums; }
   .n { font-size: 11px; color: var(--ks-muted); }
   .bubble.block .n, .bubble.check .n { color: inherit; opacity: .8; }
+  .setall { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 14px 0 4px; font-size: 13px; }
+  .setall-note { margin: 0; font-size: 12px; }
   .allhead { display: flex; gap: 8px; align-items: center; margin: 14px 0 8px; flex-wrap: wrap; }
   .allhead .ks-input { max-width: 240px; }
 </style>

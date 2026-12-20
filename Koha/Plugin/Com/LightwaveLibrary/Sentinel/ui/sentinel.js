@@ -10,40 +10,40 @@ function f() {
 		reject: t
 	};
 }
-var p = 1024, m = 2048, h = 4096, g = 8192, _ = 16384, v = 32768, y = 1 << 25, b = 65536, x = 1 << 19, S = 1 << 25, C = 1 << 21, w = 1 << 22, T = 1 << 23, E = 1 << 26, D = Symbol("$state"), ee = Symbol("component"), te = Symbol("legacy props"), ne = Symbol("attributes"), re = Symbol("class"), ie = Symbol("style"), ae = Symbol("text"), oe = Symbol("form reset"), se = !!globalThis.document?.contentType && /* @__PURE__ */ globalThis.document.contentType.includes("xml"), ce = {}, O = Symbol("uninitialized");
-function le(e) {
+var p = 1024, m = 2048, h = 4096, g = 8192, _ = 16384, v = 32768, y = 1 << 25, b = 65536, x = 1 << 19, S = 1 << 25, C = 1 << 21, w = 1 << 22, T = 1 << 23, E = 1 << 26, D = Symbol("$state"), ee = Symbol("component"), te = Symbol("legacy props"), ne = Symbol("attributes"), re = Symbol("class"), O = Symbol("style"), ie = Symbol("text"), ae = Symbol("form reset"), oe = !!globalThis.document?.contentType && /* @__PURE__ */ globalThis.document.contentType.includes("xml"), se = {}, k = Symbol("uninitialized");
+function ce(e) {
 	console.warn("https://svelte.dev/e/hydration_mismatch");
 }
-function ue() {
+function le() {
 	console.warn("https://svelte.dev/e/svelte_boundary_reset_noop");
 }
 // node_modules/svelte/src/internal/client/dom/hydration.js
-var k = !1;
-function de(e) {
-	k = e;
+var A = !1;
+function ue(e) {
+	A = e;
 }
-var A;
-function j(e) {
-	if (e === null) throw le(), ce;
-	return A = e;
-}
-function fe() {
-	return j(/* @__PURE__ */ fa(A));
-}
+var j;
 function M(e) {
-	if (k) {
-		if (/* @__PURE__ */ fa(A) !== null) throw le(), ce;
-		A = e;
+	if (e === null) throw ce(), se;
+	return j = e;
+}
+function de() {
+	return M(/* @__PURE__ */ fa(j));
+}
+function N(e) {
+	if (A) {
+		if (/* @__PURE__ */ fa(j) !== null) throw ce(), se;
+		j = e;
 	}
 }
-function pe(e = 1) {
-	if (k) {
-		for (var t = e, n = A; t--;) n = /* @__PURE__ */ fa(n);
-		A = n;
+function fe(e = 1) {
+	if (A) {
+		for (var t = e, n = j; t--;) n = /* @__PURE__ */ fa(n);
+		j = n;
 	}
 }
-function me(e = !0) {
-	for (var t = 0, n = A;;) {
+function pe(e = !0) {
+	for (var t = 0, n = j;;) {
 		if (no(n) === 8) {
 			var r = lo(n) ?? "";
 			if (r === "]") {
@@ -55,34 +55,34 @@ function me(e = !0) {
 		e && co(n), n = i;
 	}
 }
-function he(e) {
-	if (!e || no(e) !== 8) throw le(), ce;
+function me(e) {
+	if (!e || no(e) !== 8) throw ce(), se;
 	return lo(e) ?? "";
 }
 // node_modules/svelte/src/internal/client/reactivity/equality.js
-function ge(e) {
+function he(e) {
 	return e === this.v;
 }
-function _e(e) {
+function ge(e) {
 	return !function(e, t) {
 		return e == e ? e !== t || typeof e == "object" && !!e || typeof e == "function" : t == t;
 	}(e, this.v);
 }
-function et() {
+function _e() {
 	throw Error("https://svelte.dev/e/effect_update_depth_exceeded");
 }
-function tt() {
+function et() {
 	throw Error("https://svelte.dev/e/invalid_bundler_config");
 }
-function nt() {
+function tt() {
 	throw Error("https://svelte.dev/e/svelte_boundary_reset_onerror");
 }
 // node_modules/svelte/src/internal/shared/clone.js
-var rt = [];
-function it(e, t = !1, n = !1) {
-	return at(e, /* @__PURE__ */ new Map(), "", rt, null, n);
+var nt = [];
+function rt(e, t = !1, n = !1) {
+	return it(e, /* @__PURE__ */ new Map(), "", nt, null, n);
 }
-function at(t, n, r, i, a = null, o = !1) {
+function it(t, n, r, i, a = null, o = !1) {
 	if (typeof t == "object" && t) {
 		var c = n.get(t);
 		if (c !== void 0) return c;
@@ -93,17 +93,17 @@ function at(t, n, r, i, a = null, o = !1) {
 			n.set(t, u), a !== null && n.set(a, u);
 			for (var d = 0; d < t.length; d += 1) {
 				var f = t[d];
-				d in t && (u[d] = at(f, n, r, i, null, o));
+				d in t && (u[d] = it(f, n, r, i, null, o));
 			}
 			return u;
 		}
 		if (l(t) === s) {
 			u = {}, n.set(t, u), a !== null && n.set(a, u);
-			for (var p of Object.keys(t)) u[p] = at(t[p], n, r, i, null, o);
+			for (var p of Object.keys(t)) u[p] = it(t[p], n, r, i, null, o);
 			return u;
 		}
 		if (t instanceof Date) return t.getTime(), structuredClone(t);
-		if (typeof t.toJSON == "function" && !o) return at(t.toJSON(), n, r, i, t);
+		if (typeof t.toJSON == "function" && !o) return it(t.toJSON(), n, r, i, t);
 	}
 	if (t instanceof EventTarget) return t;
 	try {
@@ -113,41 +113,41 @@ function at(t, n, r, i, a = null, o = !1) {
 	}
 }
 // node_modules/svelte/src/internal/client/dom/task.js
-var ot = [];
-function st() {
-	var e = ot;
-	ot = [], function(e) {
+var at = [];
+function ot() {
+	var e = at;
+	at = [], function(e) {
 		for (var t = 0; t < e.length; t++) e[t]();
 	}(e);
 }
-function ct(e) {
-	if (ot.length === 0 && !rr) {
-		var t = ot;
+function st(e) {
+	if (at.length === 0 && !rr) {
+		var t = at;
 		queueMicrotask(() => {
-			t === ot && st();
+			t === at && ot();
 		});
 	}
-	ot.push(e);
+	at.push(e);
 }
-function lt() {
-	for (; ot.length > 0;) st();
+function ct() {
+	for (; at.length > 0;) ot();
 }
 // node_modules/svelte/src/internal/client/reactivity/status.js
-var ut = ~(m | h | p);
-function dt(e, t) {
-	e.f = e.f & ut | t;
+var lt = ~(m | h | p);
+function ut(e, t) {
+	e.f = e.f & lt | t;
 }
-function ft(e) {
-	e.f & 512 || e.edges === null ? dt(e, p) : dt(e, h);
+function dt(e) {
+	e.f & 512 || e.edges === null ? ut(e, p) : ut(e, h);
 }
 // node_modules/svelte/src/internal/client/context.js
-var pt = null;
-function mt(e) {
-	pt = e;
+var ft = null;
+function pt(e) {
+	ft = e;
 }
-function ht(e, t = !1, n) {
-	pt = {
-		p: pt,
+function mt(e, t = !1, n) {
+	ft = {
+		p: ft,
 		i: !1,
 		c: null,
 		e: null,
@@ -157,91 +157,91 @@ function ht(e, t = !1, n) {
 		l: null
 	};
 }
-function gt(e) {
-	var t = pt, n = t.e;
+function ht(e) {
+	var t = ft, n = t.e;
 	if (n !== null) {
 		t.e = null;
 		for (var r of n) ss(r);
 	}
-	return e !== void 0 && (t.x = e), t.i = !0, pt = t.p, _t(e);
+	return e !== void 0 && (t.x = e), t.i = !0, ft = t.p, gt(e);
 }
-function _t(e = {}) {
+function gt(e = {}) {
 	return i(e, ee, { value: !0 }), e;
 }
-function en() {
+function _t() {
 	return !0;
 }
 // node_modules/svelte/src/internal/client/custom-renderer/state.js
-var tn = null;
-function nn(e) {
+var en = null;
+function tn(e) {
 	for (; e.merged !== null;) e = e.merged;
 	return e;
 }
 /*#__NO_SIDE_EFFECTS__*/
-function rn(e) {
+function nn(e) {
 	var t = 2 | m;
 	return rl !== null && (rl.f |= x), {
-		ctx: pt,
+		ctx: ft,
 		deps: null,
 		dv: null,
 		edges: null,
 		effects: null,
-		equals: ge,
+		equals: he,
 		f: t,
 		fn: e,
 		reactions: null,
 		rv: 0,
-		v: O,
+		v: k,
 		wv: 0,
 		parent: rl,
 		ac: null
 	};
 }
 /*#__NO_SIDE_EFFECTS__*/
-function N(e) {
-	let t = /* @__PURE__ */ rn(e);
+function P(e) {
+	let t = /* @__PURE__ */ nn(e);
 	return ol(t), t;
 }
 /*#__NO_SIDE_EFFECTS__*/
-function an(e) {
-	let t = /* @__PURE__ */ rn(e);
-	return t.equals = _e, t;
+function rn(e) {
+	let t = /* @__PURE__ */ nn(e);
+	return t.equals = ge, t;
 }
-function on(e) {
+function an(e) {
 	var t = e.effects;
 	if (t !== null) {
 		e.effects = null;
 		for (var n = 0; n < t.length; n += 1) ec(t[n]);
 	}
 }
-function sn(e) {
+function on(e) {
 	var t = rl, n = e.parent;
-	if (!pc && n !== null && e.v !== O && n.f & 24576) return console.warn("https://svelte.dev/e/derived_inert"), ft(e), e.v;
+	if (!pc && n !== null && e.v !== k && n.f & 24576) return console.warn("https://svelte.dev/e/derived_inert"), dt(e), e.v;
 	il(n);
 	try {
-		return on(e), fu(e);
+		return an(e), fu(e);
 	} finally {
 		il(t);
 	}
 }
-function cn(e) {
+function sn(e) {
 	var t = e;
 	if (lu(t)) {
 		var n = tr?.records, r = n?.get(t), i = r === void 0 ? null : su(t);
 		if (r !== void 0 && iu(r.deps, r.dv, i)) {
 			if (cu(i)) return;
 			n.delete(t), ed(t, r);
-		} else sn(t);
+		} else on(t);
 	}
 }
-function ln(e) {
+function cn(e) {
 	return e;
 }
-function un(e) {
+function ln(e) {
 	if (e.effects !== null) for (let t of e.effects) t.teardown && t.fn !== null && od(t);
 }
 // node_modules/svelte/src/internal/client/reactivity/batch.js
-var dn = null, fn = null, P = null, pn = null, mn = null;
+var un = null, dn = null, fn = null, pn = null, mn = null;
 function hn(e) {
 	mn = e;
 }
@@ -281,7 +281,7 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 	merged = null;
 	merge_requests = /* @__PURE__ */ new Set();
 	constructor() {
-		fn === null ? dn = fn = this : (fn.next = this, this.prev = fn), fn = this;
+		dn === null ? un = dn = this : (dn.next = this, this.prev = dn), dn = this;
 	}
 	#l() {
 		return !1;
@@ -343,7 +343,7 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 		for (var e = this; e !== null;) e = e.#p();
 	}
 	#p() {
-		if (P = pn = this, this.#r.length > 0) {
+		if (fn = pn = this, this.#r.length > 0) {
 			for (let e of this.#r) {
 				var t = this.#n.get(e) ?? 0;
 				t <= 1 ? this.#n.delete(e) : this.#n.set(e, t - 1);
@@ -369,8 +369,8 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 				let t = this.#l();
 				if (t) this.#y(r), this.#y(n), this.#y(this.#o), this.#y(i);
 				else {
-					for (let e of this.#o) dt(e, p);
-					for (let e of i) dt(e, p);
+					for (let e of this.#o) ut(e, p);
+					for (let e of i) ut(e, p);
 				}
 				this.#o = [];
 				for (let e of o) ci(e, 0);
@@ -384,12 +384,12 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 				r.length = 0, n.length = 0;
 			}
 		}
-		if (P = null, i.length > 0) {
+		if (fn = null, i.length > 0) {
 			var c = e.ensure();
 			for (let e of i) e.f & 1024 || c.schedule(e, h);
 		}
 		if (ar = ir = null, this.merge_requests.size > 0) {
-			let e = Array.from(this.merge_requests, nn).filter((e) => e !== this && e.linked && !e.is_fork).sort((e, t) => e.id - t.id);
+			let e = Array.from(this.merge_requests, tn).filter((e) => e !== this && e.linked && !e.is_fork).sort((e, t) => e.id - t.id);
 			if (this.merge_requests.clear(), e.length > 0) {
 				this.#y(r), this.#y(n);
 				for (var l = this, u = e.length; u--;) {
@@ -409,7 +409,7 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 			_r = m, ei = g;
 		}
 		this.#i?.resolve();
-		var _ = P;
+		var _ = fn;
 		if (this.#n.size === 0 && (this.#o.length === 0 || _ !== null) && this.#C(), _ !== null && mn !== null) for (let [e, t] of mn.reverted_values) _.previous.get(e)?.wv !== t.wv && mn.reverted_values.delete(e);
 		return _;
 	}
@@ -471,12 +471,12 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 	#y(e) {
 		for (var t = 0; t < e.length; t += 1) {
 			var n = e[t], r = n.f & (m | h);
-			r !== 0 && (this.#v(n, n.dv === null ? h : r), dt(n, p));
+			r !== 0 && (this.#v(n, n.dv === null ? h : r), ut(n, p));
 		}
 	}
 	capture(e, t, n, r = !1, i = null) {
 		var a = this.previous.get(e), o = ai(this, e);
-		a === void 0 && ((a = o?.previous.get(e)) !== void 0 || e.v === O && e.f & 4194306 || (a = {
+		a === void 0 && ((a = o?.previous.get(e)) !== void 0 || e.v === k && e.f & 4194306 || (a = {
 			v: e.v,
 			wv: e.wv,
 			e: (e.f & T) !== 0,
@@ -492,7 +492,7 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 		this.current.set(e, s), _r && (ei ??= /* @__PURE__ */ new Set()).add(e), F?.set(e, s), n && eu(), er?.delete(e), !this.is_fork && o !== null && o.previous.set(e, s), !this.is_fork && !n && o === null && oi(e, s), n || (sr = null, cr = 0, this.mark(e, m, i), sr = null, cs && li.size > 0 && ui === 0 && gi());
 	}
 	deactivate() {
-		P = pn = F = er = tr = null;
+		fn = pn = F = er = tr = null;
 	}
 	flush() {
 		var e = gn(this.previous);
@@ -532,16 +532,16 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 		return (this.#i ??= f()).promise;
 	}
 	static ensure() {
-		if (P === null) {
-			let t = P = new e();
-			pn === null && !rr && ct(() => {
+		if (fn === null) {
+			let t = fn = new e();
+			pn === null && !rr && st(() => {
 				t.started || t.flush();
 			});
 		}
-		return P;
+		return fn;
 	}
 	activate() {
-		P = this, tr = this, ur !== this.id && (ur = null), F = er = null;
+		fn = this, tr = this, ur !== this.id && (ur = null), F = er = null;
 	}
 	with_view(e) {
 		return tr === this ? e() : si(() => (this.activate(), e()));
@@ -552,7 +552,7 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 	mark(e, t, n = null) {
 		var r = e.reactions;
 		if (r !== null) {
-			var i = en(), a = r.length;
+			var i = _t(), a = r.length;
 			if ((cr += a) > 1e5 && sr === null && (sr = /* @__PURE__ */ new Set()), sr !== null) {
 				if (sr.has(e)) return;
 				sr.add(e);
@@ -561,14 +561,14 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 				var s = r[o], c = s.f;
 				if (i || s !== rl) {
 					var l = (c & m) === 0;
-					if (cs && c & 131072) this.is_fork || (l && dt(s, t), li.add(s));
+					if (cs && c & 131072) this.is_fork || (l && ut(s, t), li.add(s));
 					else if (c & 2) {
-						l && dt(s, t);
+						l && ut(s, t);
 						var u = s;
 						er?.delete(u), this.mark(u, h, n);
 					} else if (l) {
 						var d = s;
-						c & 16 && ti !== null && (dt(d, t), ti.add(d)), n === null ? this.schedule(d, t) : (dt(d, t), n.push(d));
+						c & 16 && ti !== null && (ut(d, t), ti.add(d)), n === null ? this.schedule(d, t) : (ut(d, t), n.push(d));
 					}
 				}
 			}
@@ -578,7 +578,7 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 		nr = e, pn === this || !this.started && !this.is_fork && e === _c || !this.started && !this.is_fork && this.prev === null && this.next === null && tr === null ? this.#x(e, t) : (e.f & 2097152 || (t = h), this.#v(e, t));
 	}
 	#x(e, t) {
-		e.f & 2048 || dt(e, t), this.#o.push(e);
+		e.f & 2048 || ut(e, t), this.#o.push(e);
 	}
 	#S(e = !1) {
 		var t = this.records;
@@ -590,18 +590,18 @@ var F = null, er = null, tr = null, nr = null, rr = !1, ir = null, ar = null, or
 	#C() {
 		if (this.linked) {
 			var e = this.prev, t = this.next;
-			e === null ? dn = t : e.next = t, t === null ? fn = e : t.prev = e, this.linked = !1, this.#S();
+			e === null ? un = t : e.next = t, t === null ? dn = e : t.prev = e, this.linked = !1, this.#S();
 		}
 	}
 };
 function hr(e) {
-	var t = rr, n = tr === P ? null : tr;
+	var t = rr, n = tr === fn ? null : tr;
 	rr = !0;
 	try {
 		var r;
 		for (e && (hr(), r = e());;) {
-			if (lt(), P === null) return r;
-			P.flush();
+			if (ct(), fn === null) return r;
+			fn.flush();
 		}
 	} finally {
 		rr = t, tr = n;
@@ -609,7 +609,7 @@ function hr(e) {
 }
 function gr() {
 	try {
-		et();
+		_e();
 	} catch (e) {
 		ns(e, nr);
 	}
@@ -625,7 +625,7 @@ function ii(e, t = null) {
 	if (n === 0) return t;
 	for (var r = 0; r < n;) {
 		var i = e[r++];
-		if (!(i.f & 24576) && !P?.is_skipped(i) && !ri(i) && lu(i)) {
+		if (!(i.f & 24576) && !fn?.is_skipped(i) && !ri(i) && lu(i)) {
 			ti = /* @__PURE__ */ new Set();
 			var a = dl;
 			if (od(i), i.edges === null && i.first === null && i.nodes === null && i.teardown === null && i.ac === null && nc(i), ti?.size > 0) {
@@ -635,20 +635,20 @@ function ii(e, t = null) {
 				ni = new Map(t);
 				try {
 					for (let e of ti) {
-						if (e.f & 24576 || P?.is_skipped(e)) continue;
+						if (e.f & 24576 || fn?.is_skipped(e)) continue;
 						let t = [e], n = e.parent;
 						for (; n !== null;) ti.has(n) && (ti.delete(n), t.push(n)), n = n.parent;
 						for (let e = t.length - 1; e >= 0; e--) {
 							let n = t[e];
-							n.f & 24576 || P?.is_skipped(n) || od(n);
+							n.f & 24576 || fn?.is_skipped(n) || od(n);
 						}
 					}
 				} finally {
 					ni = s, ti?.clear(), mn = o;
 				}
 			}
-			if (dl !== a && P !== null && ei !== null) for (let e of ei) {
-				var c = P.current.get(e);
+			if (dl !== a && fn !== null && ei !== null) for (let e of ei) {
+				var c = fn.current.get(e);
 				c !== void 0 && c.wv > a && (t ??= /* @__PURE__ */ new Map()).set(e, c);
 			}
 		}
@@ -661,7 +661,7 @@ function ai(e, t) {
 	return n;
 }
 function oi(e, t) {
-	eu(), e.v = t.v, e.wv = t.wv, e.f = t.e ? e.f | T : e.f & ~T, e.f & 2 && (e.f |= E, ft(e));
+	eu(), e.v = t.v, e.wv = t.wv, e.f = t.e ? e.f | T : e.f & ~T, e.f & 2 && (e.f |= E, dt(e));
 }
 function si(e) {
 	var t = F, n = er, r = tr;
@@ -674,7 +674,7 @@ function si(e) {
 }
 function ci(e, t) {
 	if (!(t !== 0 && e.f & 32 && e.wv < t)) {
-		dt(e, p);
+		ut(e, p);
 		for (var n = e.first; n !== null;) ci(n, t), n = n.next;
 	}
 }
@@ -685,7 +685,7 @@ function di(e, t) {
 		f: 0,
 		v: e,
 		reactions: null,
-		equals: ge,
+		equals: he,
 		rv: 0,
 		wv: 0
 	};
@@ -698,10 +698,10 @@ function I(e, t) {
 /*#__NO_SIDE_EFFECTS__*/
 function fi(e, t = !1, n = !0) {
 	let r = di(e);
-	return t || (r.equals = _e), r;
+	return t || (r.equals = ge), r;
 }
 function pi(e) {
-	_c !== null && (!tl || _c.f & 131072) && en() && _c.f & 4325394 && (al === null || !al.has(e)) && function() {
+	_c !== null && (!tl || _c.f & 131072) && _t() && _c.f & 4325394 && (al === null || !al.has(e)) && function() {
 		throw Error("https://svelte.dev/e/state_unsafe_mutation");
 	}();
 }
@@ -715,7 +715,7 @@ function hi(e, t, n = null) {
 	var r = e.equals(t) && !(e.f & 8388608), i = F?.get(e);
 	if (!r || i !== void 0 && (i.e || !e.equals.call(i, t))) {
 		var a = mr.ensure();
-		(e.f & 67110914) == 2050 && sn(e), a.capture(e, t, r, !1, n), en() && rl !== null && rl.f & 1024 && !(rl.f & 96) && (ul === null ? function(e) {
+		(e.f & 67110914) == 2050 && on(e), a.capture(e, t, r, !1, n), _t() && rl !== null && rl.f & 1024 && !(rl.f & 96) && (ul === null ? function(e) {
 			ul = e;
 		}([e]) : ul.push(e));
 	} else pc && _n(e);
@@ -726,7 +726,7 @@ function gi() {
 }
 function _i() {
 	for (let e of li) {
-		e.f & 1024 && dt(e, h);
+		e.f & 1024 && ut(e, h);
 		let t;
 		try {
 			t = lu(e);
@@ -759,7 +759,7 @@ function ra(t) {
 	};
 	i && r.set("length", /* @__PURE__ */ I(t.length, u));
 	var p = (e, t) => f(() => {
-		var e = t?.writable ? t.value : O, n = /* @__PURE__ */ I(e, u);
+		var e = t?.writable ? t.value : k, n = /* @__PURE__ */ I(e, u);
 		try {
 			n.v = ra(e);
 		} catch {}
@@ -779,14 +779,14 @@ function ra(t) {
 		deleteProperty(e, t) {
 			pi(o);
 			var n = r.get(t);
-			return n === void 0 && t in e && (n = p(t, a(e, t)), r.set(t, n)), n !== void 0 && (mi(n, O), ea(o)), !0;
+			return n === void 0 && t in e && (n = p(t, a(e, t)), r.set(t, n)), n !== void 0 && (mi(n, k), ea(o)), !0;
 		},
 		get(e, n, i) {
 			if (n === D) return t;
 			var o = r.get(n), s = n in e;
-			if (o === void 0 && (!s || a(e, n)?.writable) && (o = f(() => /* @__PURE__ */ I(ra(s ? e[n] : O), u)), r.set(n, o)), o !== void 0) {
+			if (o === void 0 && (!s || a(e, n)?.writable) && (o = f(() => /* @__PURE__ */ I(ra(s ? e[n] : k), u)), r.set(n, o)), o !== void 0) {
 				var c = U(o);
-				return c === O ? void 0 : c;
+				return c === k ? void 0 : c;
 			}
 			return Reflect.get(e, n, i);
 		},
@@ -795,7 +795,7 @@ function ra(t) {
 			var n = Reflect.getOwnPropertyDescriptor(e, t), i = r.get(t);
 			if (i !== void 0) {
 				var a = U(i);
-				if (a === O) return;
+				if (a === k) return;
 				if (n && "value" in n) n.value = a;
 				else return {
 					enumerable: !0,
@@ -809,19 +809,19 @@ function ra(t) {
 		has(e, t) {
 			if (t === D) return !0;
 			var n = r.get(t), i = n === void 0 && Reflect.has(e, t);
-			return n !== void 0 || (rl !== null || _c !== null) && (!i || a(e, t)?.writable) ? (n === void 0 && (n = f(() => /* @__PURE__ */ I(i ? ra(e[t]) : O, u)), r.set(t, n)), U(n) !== O) : i;
+			return n !== void 0 || (rl !== null || _c !== null) && (!i || a(e, t)?.writable) ? (n === void 0 && (n = f(() => /* @__PURE__ */ I(i ? ra(e[t]) : k, u)), r.set(t, n)), U(n) !== k) : i;
 		},
 		set(e, t, n, s) {
 			pi(o);
 			var c = r.get(t), l = t in e;
 			if (i && t === "length") for (var u = n; u < ta(c); u += 1) {
 				var d = r.get(u + "");
-				d === void 0 && u in e && (d = p(u + "", a(e, u)), r.set(u + "", d)), d !== void 0 && mi(d, O);
+				d === void 0 && u in e && (d = p(u + "", a(e, u)), r.set(u + "", d)), d !== void 0 && mi(d, k);
 			}
 			var m = a(e, t);
 			if (c === void 0) (!l || m?.writable) && (c = p(t, m), mi(c, ra(n)), r.set(t, c));
 			else {
-				l = ta(c) !== O;
+				l = ta(c) !== k;
 				var h = f(() => ra(n));
 				mi(c, h);
 			}
@@ -838,9 +838,9 @@ function ra(t) {
 			U(o);
 			var t = Reflect.ownKeys(e).filter((e) => {
 				var t = r.get(e);
-				return t === void 0 || na(t) !== O;
+				return t === void 0 || na(t) !== k;
 			});
-			for (var [n, i] of r) na(i) !== O && !(n in e) && t.push(n);
+			for (var [n, i] of r) na(i) !== k && !(n in e) && t.push(n);
 			return t;
 		},
 		setPrototypeOf() {
@@ -858,7 +858,7 @@ function aa(e, t) {
 	return Object.is(ia(e), ia(t));
 }
 // node_modules/svelte/src/internal/client/dom/operations.js
-var oa, sa = tt, ca = tt;
+var oa, sa = et, ca = et;
 function la() {
 	return document.createTextNode("");
 }
@@ -874,48 +874,48 @@ function fa(e) {
 	return ca.call(e);
 }
 function R(e, t) {
-	if (!k) return /* @__PURE__ */ da(e);
-	var n = /* @__PURE__ */ da(A);
-	if (n === null) n = oo(A, la());
+	if (!A) return /* @__PURE__ */ da(e);
+	var n = /* @__PURE__ */ da(j);
+	if (n === null) n = oo(j, la());
 	else if (t && no(n) !== 3) {
 		var r = la();
-		return so(n, r), j(r), r;
+		return so(n, r), M(r), r;
 	}
-	return t && to(n), j(n), n;
+	return t && to(n), M(n), n;
 }
 function z(e, t = !1) {
-	if (!k) {
+	if (!A) {
 		var n = /* @__PURE__ */ da(e);
 		return n instanceof Comment && lo(n) === "" ? /* @__PURE__ */ fa(n) : n;
 	}
 	if (t) {
-		if (no(A) !== 3) {
+		if (no(j) !== 3) {
 			var r = la();
-			return A && so(A, r), j(r), r;
+			return j && so(j, r), M(r), r;
 		}
-		to(A);
+		to(j);
 	}
-	return A;
+	return j;
 }
 function B(e, t = !1) {
-	if (!k) return /* @__PURE__ */ da(e);
+	if (!A) return /* @__PURE__ */ da(e);
 	var n = R(e, t);
-	return M(e), n;
+	return N(e), n;
 }
 function V(e, t = 1, n = !1) {
-	let r = k ? A : e;
+	let r = A ? j : e;
 	for (var i; t--;) i = r, r = /* @__PURE__ */ fa(r);
-	if (!k) return r;
+	if (!A) return r;
 	if (n) {
 		if (no(r) !== 3) {
 			var a = la();
 			return r === null ? i && function(e, t) {
 				e.after(t);
-			}(i, a) : so(r, a), j(a), a;
+			}(i, a) : so(r, a), M(a), a;
 		}
 		to(r);
 	}
-	return j(r), r;
+	return M(r), r;
 }
 function pa(e) {
 	e.textContent = "";
@@ -997,7 +997,7 @@ function ts(e) {
 	ns(e, t);
 }
 function ns(e, t) {
-	if (e === ce) throw e;
+	if (e === se) throw e;
 	if (!(t !== null && t.f & 16384)) {
 		for (; t !== null;) {
 			if (t.f & 128 && !(t.f & 33570816)) {
@@ -1028,7 +1028,7 @@ function is(e, t) {
 	var n = rl;
 	n !== null && n.f & 8192 && (e |= g);
 	var r = {
-		ctx: pt,
+		ctx: ft,
 		deps: null,
 		dv: null,
 		edges: null,
@@ -1044,7 +1044,7 @@ function is(e, t) {
 		teardown: null,
 		wv: 0,
 		ac: null,
-		r: tn
+		r: en
 	}, i = r;
 	if (e & 4) ir === null ? mr.ensure().schedule(r, m) : ir.push(r);
 	else if (t !== null) {
@@ -1066,13 +1066,13 @@ function is(e, t) {
 }
 function as(e) {
 	let t = is(8, null);
-	return dt(t, p), t.teardown = e, t;
+	return ut(t, p), t.teardown = e, t;
 }
 function os(e) {
 	rs("$effect");
 	var t = rl.f;
-	if (!_c && t & 32 && pt !== null && !pt.i) {
-		var n = pt;
+	if (!_c && t & 32 && ft !== null && !ft.i) {
+		var n = ft;
 		(n.e ??= []).push(e);
 	} else return ss(e);
 }
@@ -1097,7 +1097,7 @@ function ds(e, t = 0) {
 }
 function H(e, t = [], n = [], r = []) {
 	(function(e, t, n, r) {
-		r(t.map(en() ? rn : an));
+		r(t.map(_t() ? nn : rn));
 	})(r, t, n, (t) => {
 		is(8, () => {
 			e(...t.map(U));
@@ -1228,7 +1228,7 @@ var cc = null, lc = !1;
 function uc() {
 	lc || (lc = !0, ho(document, "reset", (e) => {
 		Promise.resolve().then(() => {
-			if (!e.defaultPrevented) for (let t of e.target.elements) t[oe]?.();
+			if (!e.defaultPrevented) for (let t of e.target.elements) t[ae]?.();
 		});
 	}, { capture: !0 }));
 }
@@ -1244,8 +1244,8 @@ function dc(e) {
 }
 function fc(e, t, n, r = n) {
 	e.addEventListener(t, () => dc(n));
-	let i = e[oe];
-	e[oe] = i ? () => {
+	let i = e[ae];
+	e[ae] = i ? () => {
 		i(), r(!0);
 	} : () => r(!0), uc();
 }
@@ -1286,7 +1286,7 @@ function nu(e = !1) {
 	return e || eu(), ++dl;
 }
 function ru(e) {
-	return F === null ? (cn(e), e.wv) : e.f & 2 ? ln(e).wv : (F.get(e) ?? e).wv;
+	return F === null ? (sn(e), e.wv) : e.f & 2 ? cn(e).wv : (F.get(e) ?? e).wv;
 }
 function iu(e, t, n = null) {
 	if (e !== null) {
@@ -1305,7 +1305,7 @@ function au(e, t, n = null, r = null) {
 		var a = e[i];
 		if (a.f & 2) {
 			var o = a;
-			if (F === null ? cn(a) : o = ln(a), cu(n)) return !1;
+			if (F === null ? sn(a) : o = cn(a), cu(n)) return !1;
 			if (o.wv > t) {
 				if (o === a ? a.f & 67108864 : !("dv" in o)) return !0;
 				if (r === null) r = /* @__PURE__ */ new Set();
@@ -1344,7 +1344,7 @@ function lu(e) {
 			o && (t & 514) == 2 && s === _l && !cu(n) && gl?.set(e, null);
 		} else if (!iu(i, a, n)) return !0;
 	}
-	return cu(n) || t & 512 && dt(e, p), !1;
+	return cu(n) || t & 512 && ut(e, p), !1;
 }
 function uu(e, t, n) {
 	var r = e.reactions;
@@ -1359,14 +1359,14 @@ function uu(e, t, n) {
 }
 var du = null;
 function fu(e) {
-	var t = sl, n = cl, r = ll, i = ul, a = _c, o = el, s = al, c = pt, l = tl, u = pl, d = e.f;
-	sl = null, cl = 0, ul = ll = null, _c = d & 96 ? null : e, al = null, el = e, mt(e.ctx), tl = !1, pl = ++fl;
+	var t = sl, n = cl, r = ll, i = ul, a = _c, o = el, s = al, c = ft, l = tl, u = pl, d = e.f;
+	sl = null, cl = 0, ul = ll = null, _c = d & 96 ? null : e, al = null, el = e, pt(e.ctx), tl = !1, pl = ++fl;
 	var f = du;
 	du = null;
 	try {
 		e.f |= C;
 		var p = (0, e.fn)();
-		if (e.f |= v, pu(e, d, p, !1), en() && ul !== null && !tl && (sl !== null || cl > 0) && !(e.f & 6146)) for (var m = 0; m < ul.length; m++) uu(ul[m], e);
+		if (e.f |= v, pu(e, d, p, !1), _t() && ul !== null && !tl && (sl !== null || cl > 0) && !(e.f & 6146)) for (var m = 0; m < ul.length; m++) uu(ul[m], e);
 		return a !== null && a !== e && ul !== null && (i === null ? i = ul : i.push(...ul)), p;
 	} catch (t) {
 		var h = t;
@@ -1381,7 +1381,7 @@ function fu(e) {
 			if (fl++, o.deps !== null) for (let e = 0; e < n; e += 1) o.deps[e].rv = fl;
 			if (t !== null) for (let e of t) e.rv = fl;
 		}
-		e.f ^= C, sl = t, cl = n, ll = r, ul = i, _c = a, el = o, al = s, mt(c), tl = l, pl = u, du = f;
+		e.f ^= C, sl = t, cl = n, ll = r, ul = i, _c = a, el = o, al = s, pt(c), tl = l, pl = u, du = f;
 	}
 }
 function pu(e, t, n, r) {
@@ -1398,7 +1398,7 @@ function pu(e, t, n, r) {
 				e: r,
 				assigned: (t & E) !== 0
 			};
-		} else if (t & 2 && F === null && dn !== null && dn.next !== null && gu(e, t), sl === null && F === null && o !== null && a === i?.length && e.edges === i && !(t & 4194320)) {
+		} else if (t & 2 && F === null && un !== null && un.next !== null && gu(e, t), sl === null && F === null && o !== null && a === i?.length && e.edges === i && !(t & 4194320)) {
 			for (var u = 0; u < a; u++) o[u] = i[u].wv;
 			o.length !== a && (o.length = a), t & 2 && mu(e, n, r);
 		} else hu(e, t, a, n, r);
@@ -1406,10 +1406,10 @@ function pu(e, t, n, r) {
 }
 function mu(e, t, n) {
 	var r = e.f & ~E;
-	(n || r & 8388608 || !e.equals(t)) && (e.v = t, e.wv = nu(!0), r = n ? r | T : r & ~T), e.f = r, ft(e);
+	(n || r & 8388608 || !e.equals(t)) && (e.v = t, e.wv = nu(!0), r = n ? r | T : r & ~T), e.f = r, dt(e);
 }
 function hu(e, t, r, i, a) {
-	var o = !(t & 4194304) && (t & 32784) != 32784 ? !1 : tr !== null && tr === P;
+	var o = !(t & 4194304) && (t & 32784) != 32784 ? !1 : tr !== null && tr === fn;
 	if (F !== null && t & 2) {
 		var s = F.get(e);
 		s !== void 0 && s.wv !== e.wv && (o = !0);
@@ -1433,7 +1433,7 @@ function hu(e, t, r, i, a) {
 		e.edges = l;
 	} else {
 		var g = new Set(l);
-		if (p) for (var _ = dn; _ !== null; _ = _.next) for (f of _.records?.get(e)?.deps ?? []) g.add(f);
+		if (p) for (var _ = un; _ !== null; _ = _.next) for (f of _.records?.get(e)?.deps ?? []) g.add(f);
 		var v = p ? Array.from(g) : l;
 		for (f of h ?? []) g.delete(f) || id(e, f);
 		if (m) for (f of g) (f.reactions ??= []).push(e);
@@ -1459,7 +1459,7 @@ function hu(e, t, r, i, a) {
 }
 function gu(e, t) {
 	var n = e.dv;
-	if (!(n === null || n.length === 0 || t & 67108864)) for (var r, i = dn; i !== null; i = i.next) i !== tr && !i.records?.has(e) && (r ??= {
+	if (!(n === null || n.length === 0 || t & 67108864)) for (var r, i = un; i !== null; i = i.next) i !== tr && !i.records?.has(e) && (r ??= {
 		deps: e.deps,
 		dv: n.slice(),
 		v: e.v,
@@ -1478,12 +1478,12 @@ function _u(e) {
 function ed(e, t) {
 	if (e.deps = t.deps, e.dv = e.f & 2 ? t.dv.slice() : t.dv, e.f & 2) {
 		var n = e;
-		n.v = t.v, n.wv = t.wv, n.f = (t.e ? n.f | T : n.f & ~T) & ~E, ft(n);
+		n.v = t.v, n.wv = t.wv, n.f = (t.e ? n.f | T : n.f & ~T) & ~E, dt(n);
 	}
 	e.ac = t.ac ?? null, t.ac = null;
 }
 function td(e) {
-	for (var t = dn; t !== null; t = t.next) if (t.records?.has(e)) return !0;
+	for (var t = un; t !== null; t = t.next) if (t.records?.has(e)) return !0;
 	return !1;
 }
 function nd(e) {
@@ -1508,7 +1508,7 @@ function id(e, r) {
 	}
 	if (i === null && r.f & 2 && (sl === null || !n.call(sl, r))) {
 		var s = r;
-		s.f & 512 && (s.f ^= 512, er?.delete(s)), s.v !== O && ft(s), function(e) {
+		s.f & 512 && (s.f ^= 512, er?.delete(s)), s.v !== k && dt(s), function(e) {
 			if (e.effects !== null) for (let t of e.effects) (t.teardown || t.f & 0x8000000) && (t.teardown?.(), t.fn !== null && (t.teardown = d), ad(t), hs(t));
 		}(s), ad(s);
 	}
@@ -1520,7 +1520,7 @@ function ad(e) {
 function od(e) {
 	var t = e.f;
 	if (!(t & 16384)) {
-		dt(e, p);
+		ut(e, p);
 		var n = rl;
 		rl = e;
 		try {
@@ -1564,16 +1564,16 @@ function U(e) {
 		if (i && (u.f |= 512), !(t & 512) && !d && hl === 0) {
 			hl = 1;
 			try {
-				F === null ? cn(u) : l = ln(u);
+				F === null ? sn(u) : l = cn(u);
 			} finally {
 				tu();
 			}
-		} else F === null ? cn(u) : l = ln(u);
+		} else F === null ? sn(u) : l = cn(u);
 		if (l !== void 0 && !(u.f & 512) && _c !== null && !tl && _c.f & 2097152) {
 			var f = (ll ??= /* @__PURE__ */ new Map()).get(u);
 			ll.set(u, f === void 0 || f === l.wv ? l.wv : -1);
 		}
-		i && !d && (un(u), cd(u));
+		i && !d && (ln(u), cd(u));
 	} else F !== null && (l = F.get(e));
 	if (a !== null && function(e, t, r) {
 		var i = ou(e), a = i.deps;
@@ -1586,7 +1586,7 @@ function U(e) {
 	return e.v;
 }
 function cd(e) {
-	if (e.f |= 512, e.edges !== null) for (let t of e.edges) rd(t, e), t.f & 2 && !(t.f & 512) && (un(t), cd(t));
+	if (e.f |= 512, e.edges !== null) for (let t of e.edges) rd(t, e), t.f & 2 && !(t.f & 512) && (ln(t), cd(t));
 }
 function ld(e) {
 	var t = e.wv > mc ? void 0 : mn?.reverted_values.get(e);
@@ -1604,7 +1604,7 @@ function ld(e) {
 		var f = ud(c[d]);
 		l = s === null ? f <= a.wv : f === s[d];
 	}
-	return l ? i = a : (sn(n), i = gc, a.wv < i.wv && !a.e && !i.e && n.equals.call(a, i.v) && (i.wv = a.wv)), r.set(n, i), i;
+	return l ? i = a : (on(n), i = gc, a.wv < i.wv && !a.e && !i.e && n.equals.call(a, i.v) && (i.wv = a.wv)), r.set(n, i), i;
 }
 function ud(e) {
 	return (ld(e) ?? F?.get(e) ?? e).wv;
@@ -1625,7 +1625,7 @@ function pd(e) {
 // node_modules/svelte/src/internal/client/dom/elements/events.js
 var md = Symbol("events"), hd = Symbol("propagation stopped at"), gd = /* @__PURE__ */ new Set(), _d = /* @__PURE__ */ new Set();
 function ef(e, t, n, r = {}) {
-	var i = tn != null;
+	var i = en != null;
 	function a(...e) {
 		if (i) return dc(() => n?.apply(this, e));
 		var a = e[0];
@@ -1638,7 +1638,7 @@ function tf(e, t, n, r, i) {
 		capture: r,
 		passive: i
 	}, o = ef(e, t, n, a);
-	tn == null && (t === document.body || t === window || t === document || t instanceof HTMLMediaElement) && as(() => {
+	en == null && (t === document.body || t === window || t === document || t instanceof HTMLMediaElement) && as(() => {
 		{
 			let n = t, r = e, i = o, s = a;
 			n.removeEventListener(r, i, s);
@@ -1754,7 +1754,7 @@ function df(e, t) {
 function G(e, t) {
 	var n = !!(t & 1), r, i = !e.startsWith("<!>");
 	return () => {
-		if (k) return df(A, null), A;
+		if (A) return df(j, null), j;
 		r === void 0 && (r = uf(i ? e : "<!>" + e), n || (r = /* @__PURE__ */ da(r)));
 		var t = mo(r, !0);
 		return n ? df(/* @__PURE__ */ da(t), io(t)) : df(t, t), t;
@@ -1764,7 +1764,7 @@ function G(e, t) {
 function ff(e, t, n = "svg") {
 	var r = !e.startsWith("<!>"), i = !!(t & 1), a = `<${n}>${r ? e : "<!>" + e}</${n}>`, o;
 	return () => {
-		if (k) return df(A, null), A;
+		if (A) return df(j, null), j;
 		if (!o) {
 			var e = /* @__PURE__ */ da(uf(a));
 			if (i) for (o = ga(); /* @__PURE__ */ da(e);) oo(o, /* @__PURE__ */ da(e));
@@ -1779,24 +1779,24 @@ function pf(e, t) {
 	return /* @__PURE__ */ ff(e, t, "svg");
 }
 function mf(e = "") {
-	if (!k) {
+	if (!A) {
 		var t = function(e) {
 			return document.createTextNode(e);
 		}(e + "");
 		return df(t, t), t;
 	}
-	var n = A;
-	return no(n) === 3 ? to(n) : (so(n, n = la()), j(n)), df(n, n), n;
+	var n = j;
+	return no(n) === 3 ? to(n) : (so(n, n = la()), M(n)), df(n, n), n;
 }
 function hf() {
-	if (k) return df(A, null), A;
+	if (A) return df(j, null), j;
 	var e = ga(), t = _a(""), n = ua();
 	return oo(e, t), oo(e, n), df(t, n), e;
 }
 function K(e, t) {
-	if (k) {
+	if (A) {
 		var n = rl;
-		n.f & 32768 && n.nodes.end !== null || (n.nodes.end = A), fe();
+		n.f & 32768 && n.nodes.end !== null || (n.nodes.end = j), de();
 	} else e !== null && so(e, t);
 }
 // node_modules/svelte/src/internal/client/dom/blocks/boundary.js
@@ -1805,7 +1805,7 @@ var gf = b | x, _f = class {
 	is_pending = !1;
 	transform_error;
 	#e;
-	#t = k ? A : null;
+	#t = A ? j : null;
 	#n;
 	#r;
 	#i;
@@ -1822,33 +1822,33 @@ var gf = b | x, _f = class {
 			var t = rl;
 			t.b = this, t.f |= 128, n(e);
 		}, this.parent = rl.b, this.transform_error = r ?? this.parent?.transform_error ?? ((e) => e), this.#i = fs(() => {
-			if (k) {
-				let e = he(this.#t);
-				if (fe(), e.startsWith("[?")) {
+			if (A) {
+				let e = me(this.#t);
+				if (de(), e.startsWith("[?")) {
 					let t = JSON.parse(e.slice(2));
 					this.#d(t);
 				} else this.#u();
 			} else this.#m();
-		}, gf), k && (this.#e = A);
+		}, gf), A && (this.#e = j);
 	}
 	#u() {
-		var e = k;
+		var e = A;
 		try {
 			this.#a = ps(() => this.#r(this.#e));
 		} catch (t) {
-			e && de(!0), this.error(t);
+			e && ue(!0), this.error(t);
 		}
 	}
 	#d(e) {
 		let t = this.#n.failed, { reset: n, invoke_onerror: r } = this.#f(e);
-		ct(r), t && (this.#s = ps(() => {
+		st(r), t && (this.#s = ps(() => {
 			t(this.#e, () => e, () => n);
 		}));
 	}
 	#f(e) {
 		var t = !1, n = !1;
 		let r = () => {
-			this.#p() || (t ? ue() : (t = !0, n && nt(), this.#s !== null && rc(this.#s, () => {
+			this.#p() || (t ? le() : (t = !0, n && tt(), this.#s !== null && rc(this.#s, () => {
 				this.#s = null;
 			}), this.#h(() => {
 				this.#m();
@@ -1881,12 +1881,12 @@ var gf = b | x, _f = class {
 		this.#l.push(e);
 	}
 	#h(e) {
-		var t = rl, n = _c, r = pt;
-		il(this.#i), nl(this.#i), mt(this.#i.ctx);
+		var t = rl, n = _c, r = ft;
+		il(this.#i), nl(this.#i), pt(this.#i.ctx);
 		try {
 			return mr.ensure().with_view(e);
 		} finally {
-			il(t), nl(n), mt(r);
+			il(t), nl(n), pt(r);
 		}
 	}
 	is_ready(e) {
@@ -1900,7 +1900,7 @@ var gf = b | x, _f = class {
 		} finally {}
 	}
 	queue_effects(e) {
-		for (let t of this.#l) dt(t, m), e.push(t);
+		for (let t of this.#l) ut(t, m), e.push(t);
 		this.#l.length = 0;
 	}
 	update_effect_pending(e) {}
@@ -1910,7 +1910,7 @@ var gf = b | x, _f = class {
 };
 function q(e, t) {
 	var n = t == null ? "" : typeof t == "object" ? `${t}` : t;
-	n !== (e[ae] ??= lo(e)) && (e[ae] = n, function(e, t) {
+	n !== (e[ie] ??= lo(e)) && (e[ie] = n, function(e, t) {
 		e.nodeValue = t;
 	}(e, `${n}`));
 }
@@ -1918,10 +1918,10 @@ function ep(e, { target: t, anchor: n, props: r = {}, events: i, context: a, int
 	var l = void 0, u = ls(() => {
 		var o = n ?? oo(t, ua());
 		new _f(o, { pending: () => {} }, (t) => {
-			ht({});
-			var n = pt;
-			if (a && (n.c = a), i && (r.$$events = i), k && df(t, null), l = e(t, r) || _t(), k && (rl.nodes.end = A, A === null || no(A) !== 8 || lo(A) !== "]")) throw le(), ce;
-			gt();
+			mt({});
+			var n = ft;
+			if (a && (n.c = a), i && (r.$$events = i), A && df(t, null), l = e(t, r) || gt(), A && (rl.nodes.end = j, j === null || no(j) !== 8 || lo(j) !== "]")) throw ce(), se;
+			ht();
 		}, s);
 		var u = c ? null : af(t);
 		return () => {
@@ -1944,7 +1944,7 @@ var tp = /* @__PURE__ */ new WeakMap(), np = class {
 	#i = !0;
 	#a = null;
 	constructor(e, t = !0) {
-		this.anchor = e, this.#i = t, this.#a = tn;
+		this.anchor = e, this.#i = t, this.#a = en;
 	}
 	#o = (e) => {
 		if (this.#e.has(e)) try {
@@ -1977,7 +1977,7 @@ var tp = /* @__PURE__ */ new WeakMap(), np = class {
 		for (let [e, n] of this.#n) t.includes(e) || (ec(n.effect), this.#n.delete(e));
 	};
 	ensure(e, t) {
-		var n = P, r = ma();
+		var n = fn, r = ma();
 		if (t && !this.#t.has(e) && !this.#n.has(e)) {
 			if (r) {
 				var i = ga(), a = ua();
@@ -1989,7 +1989,7 @@ var tp = /* @__PURE__ */ new WeakMap(), np = class {
 				});
 			} else this.#t.set(e, ps(() => t(this.anchor)));
 		}
-		if (this.#e.set(n, e), k && (this.anchor = A), r) {
+		if (this.#e.set(n, e), A && (this.anchor = j), r) {
 			for (let [t, r] of this.#t) t === e ? n.unskip_effect(r) : n.skip_effect(r);
 			for (let [t, r] of this.#n) t === e ? n.unskip_effect(r.effect) : n.skip_effect(r.effect);
 			n.oncommit(this.#o), n.ondiscard(this.#s);
@@ -2002,14 +2002,14 @@ var tp = /* @__PURE__ */ new WeakMap(), np = class {
 // node_modules/svelte/src/internal/client/dom/blocks/if.js
 function J(e, t, n = !1) {
 	var r;
-	k && (r = A, fe());
+	A && (r = j, de());
 	var i = new np(e);
 	function a(e, t) {
-		if (k) {
-			var n = he(r);
+		if (A) {
+			var n = me(r);
 			if (e !== parseInt(n.substring(1))) {
-				var a = me();
-				j(a), i.anchor = a, de(!1), i.ensure(e, t), de(!0);
+				var a = pe();
+				M(a), i.anchor = a, ue(!1), i.ensure(e, t), ue(!0);
 				return;
 			}
 		}
@@ -2128,19 +2128,19 @@ function fp(e, t) {
 }
 var pp = /* @__PURE__ */ new WeakMap(), mp = {};
 function hp() {
-	var e = pp.get(tn ?? mp);
+	var e = pp.get(en ?? mp);
 	if (e) return e;
 	var t = ua();
-	return pp.set(tn ?? mp, t), t;
+	return pp.set(en ?? mp, t), t;
 }
 function Y(t, n, i, a, o, s = null) {
 	var c = t, l = /* @__PURE__ */ new Map();
 	if (n & 4) {
 		var u = t;
-		c = k ? j(/* @__PURE__ */ da(u)) : oo(u, ua());
+		c = A ? M(/* @__PURE__ */ da(u)) : oo(u, ua());
 	}
-	k && fe();
-	var d = null, f = /* @__PURE__ */ an(() => {
+	A && de();
+	var d = null, f = /* @__PURE__ */ rn(() => {
 		var t = i();
 		return e(t) ? t : t == null ? [] : r(t);
 	}), p = /* @__PURE__ */ new Map(), m = 0;
@@ -2173,15 +2173,15 @@ function Y(t, n, i, a, o, s = null) {
 		effect: fs(() => {
 			var e = ++m === 1, t = U(f), r = t.length;
 			let u = !1;
-			k && he(c) === "[!" != (r === 0) && (c = me(), j(c), de(!1), u = !0);
-			for (var _ = /* @__PURE__ */ new Set(), v = P, y = ma() || !1, b = 0; b < r; b += 1) {
-				k && no(A) === 8 && lo(A) === "]" && (c = A, u = !0, de(!1));
+			A && me(c) === "[!" != (r === 0) && (c = pe(), M(c), ue(!1), u = !0);
+			for (var _ = /* @__PURE__ */ new Set(), v = fn, y = ma() || !1, b = 0; b < r; b += 1) {
+				A && no(j) === 8 && lo(j) === "]" && (c = j, u = !0, ue(!1));
 				var x = t[b], C = a(x, b), w = e ? null : l.get(C);
 				w ? (w.v && hi(w.v, x), w.i && hi(w.i, b), y && v.unskip_effect(w.e)) : (w = em(l, e ? c : hp(), x, C, b, o, n, i), e || (w.e.f |= S), y && v.unskip_new_effect(w.e), l.set(C, w)), _.add(C);
 			}
 			if (r === 0 && s && !d && (e ? d = ps(() => s(c)) : (d = ps(() => s(hp())), d.f |= S, y && v.unskip_new_effect(d))), y && d !== null && (r === 0 ? v.unskip_effect(d) : v.skip_effect(d)), r > _.size && function(e, t, n) {
 				throw Error("https://svelte.dev/e/each_key_duplicate");
-			}("", "", ""), k && r > 0 && j(me()), !e || y) {
+			}("", "", ""), A && r > 0 && M(pe()), !e || y) {
 				if (p.set(v, _), y) {
 					if (l.size !== _.size) for (let [e, t] of l) _.has(e) || v.skip_effect(t.e);
 					v.oncommit(h), v.ondiscard(g);
@@ -2193,7 +2193,7 @@ function Y(t, n, i, a, o, s = null) {
 					r === 0 && d !== null && v.unskip_effect(d);
 				}
 			}
-			u && de(!0), U(f);
+			u && ue(!0), U(f);
 		}),
 		flags: n,
 		items: l,
@@ -2201,7 +2201,7 @@ function Y(t, n, i, a, o, s = null) {
 		outrogroups: null,
 		fallback: d
 	};
-	k && (c = A);
+	A && (c = j);
 }
 function gp(e) {
 	for (; e !== null && !(e.f & 32);) e = e.next;
@@ -2259,7 +2259,7 @@ function _p(e, t, n, i, a) {
 			lp(e, T, D);
 		}
 	}
-	o && ct(() => {
+	o && st(() => {
 		if (f !== void 0) for (_ of f) _.nodes?.a?.apply();
 	});
 }
@@ -2294,9 +2294,9 @@ function rm(e, t, ...n) {
 // node_modules/svelte/src/internal/client/dom/elements/class.js
 function im(e, t, n, r, i, a) {
 	var o = e[re];
-	if (k || o !== n || o === void 0) {
+	if (A || o !== n || o === void 0) {
 		var s = ip(n, r, a);
-		k && s === uo(e, "class") || (s == null ? fo(e, "class") : t ? e.className = s : eo(e, "class", s)), e[re] = n;
+		A && s === uo(e, "class") || (s == null ? fo(e, "class") : t ? e.className = s : eo(e, "class", s)), e[re] = n;
 	} else if (a && i !== a) for (var c in a) {
 		var l = !!a[c];
 		(i == null || l !== !!i[c]) && es(e, c, l);
@@ -2311,12 +2311,12 @@ function am(e, t = {}, n, r) {
 	}
 }
 function om(e, t, n, r) {
-	var i = e[ie];
-	if (k || i !== t) {
+	var i = e[O];
+	if (A || i !== t) {
 		var a = sp(t, r);
-		k && a === uo(e, "style") || (a == null ? fo(e, "style") : function(e, t) {
+		A && a === uo(e, "style") || (a == null ? fo(e, "style") : function(e, t) {
 			e.style.cssText = t;
-		}(e, a)), e[ie] = t;
+		}(e, a)), e[O] = t;
 	} else r && (Array.isArray(r) ? (am(e, n?.[0], r[0]), am(e, n?.[1], r[1], "important")) : am(e, n, r));
 	return r;
 }
@@ -2376,7 +2376,7 @@ function dm(e, t, n = t) {
 			var o = e.querySelector(i) ?? e.querySelector("option:not([disabled])");
 			a = o && fm(o);
 		}
-		n(a), e.__value = a, P !== null && r.add(P);
+		n(a), e.__value = a, fn !== null && r.add(fn);
 	}), us(() => {
 		var a = t();
 		if (!(e === document.activeElement && r.has(tr))) {
@@ -2400,9 +2400,9 @@ function pm(e) {
 	return !1;
 }
 // node_modules/svelte/src/internal/client/dom/elements/attributes.js
-var mm = Symbol("is custom element"), hm = Symbol("is html"), gm = se ? "link" : "LINK";
+var mm = Symbol("is custom element"), hm = Symbol("is html"), gm = oe ? "link" : "LINK";
 function X(e) {
-	if (k) {
+	if (A) {
 		var t = !1, n = () => {
 			if (!t) {
 				if (t = !0, po(e, "value")) {
@@ -2415,12 +2415,12 @@ function X(e) {
 				}
 			}
 		};
-		e[oe] = n, ct(n), uc();
+		e[ae] = n, st(n), uc();
 	}
 }
 function _m(e, t) {
 	var n = th(e);
-	n.value === (n.value = t ?? void 0) || tn == null && typeof t == "string" && e.value === t || function(e, t) {
+	n.value === (n.value = t ?? void 0) || en == null && typeof t == "string" && e.value === t || function(e, t) {
 		e.value = t ?? "";
 	}(e, t);
 }
@@ -2432,15 +2432,15 @@ function eh(e, t) {
 }
 function Z(e, t, n, r) {
 	var i = th(e);
-	if (!(k && (i[t] = uo(e, t), t === "src" || t === "srcset" || t === "href" && ro(e) === gm))) {
+	if (!(A && (i[t] = uo(e, t), t === "src" || t === "srcset" || t === "href" && ro(e) === gm))) {
 		var a = i[t];
-		a !== (i[t] = n) && (n == null ? fo(e, t) : typeof n != "string" && rh(e).has(t) ? e[t] = n : (!k || typeof n != "number" && typeof n != "boolean" || a !== String(n)) && eo(e, t, n));
+		a !== (i[t] = n) && (n == null ? fo(e, t) : typeof n != "string" && rh(e).has(t) ? e[t] = n : (!A || typeof n != "number" && typeof n != "boolean" || a !== String(n)) && eo(e, t, n));
 	}
 }
 function th(e) {
 	return e[ne] ??= {
 		[mm]: ro(e).includes("-"),
-		[hm]: tn == null && e.namespaceURI === "http://www.w3.org/1999/xhtml"
+		[hm]: en == null && e.namespaceURI === "http://www.w3.org/1999/xhtml"
 	};
 }
 var nh = /* @__PURE__ */ new Map();
@@ -2459,14 +2459,14 @@ function ih(e, t, n = t) {
 	var r = /* @__PURE__ */ new WeakSet();
 	fc(e, "input", async (i) => {
 		var a = i ? e.defaultValue : e.value;
-		if (a = lh(e) ? uh(a) : a, n(a), P !== null && r.add(P), await sd(), a !== (a = t())) {
+		if (a = lh(e) ? uh(a) : a, n(a), fn !== null && r.add(fn), await sd(), a !== (a = t())) {
 			var o = e.selectionStart, s = e.selectionEnd, c = e.value.length;
 			if (e.value = a ?? "", s !== null) {
 				var l = e.value.length;
 				o === s && s === c && l > c ? (e.selectionStart = l, e.selectionEnd = l) : (e.selectionStart = o, e.selectionEnd = Math.min(s, l));
 			}
 		}
-	}), (k && e.defaultValue !== e.value || dd(t) == null && e.value) && (n(lh(e) ? uh(e.value) : e.value), P !== null && r.add(P)), ds(() => {
+	}), (A && e.defaultValue !== e.value || dd(t) == null && e.value) && (n(lh(e) ? uh(e.value) : e.value), fn !== null && r.add(fn)), ds(() => {
 		var n = t();
 		e === document.activeElement && r.has(tr) || lh(e) && n === uh(e.value) || (e.type !== "date" || n || e.value) && n !== e.value && (e.value = n ?? "");
 	});
@@ -2481,13 +2481,13 @@ function oh(e, t, n, r, i = r) {
 		a && (e = ch(o, e, n.checked)), i(e);
 	}, () => i(a ? [] : null)), ds(() => {
 		var e = r();
-		k && n.defaultChecked !== n.checked ? s = !0 : a ? (e ||= [], n.checked = e.includes(n.__value)) : n.checked = aa(n.__value, e);
+		A && n.defaultChecked !== n.checked ? s = !0 : a ? (e ||= [], n.checked = e.includes(n.__value)) : n.checked = aa(n.__value, e);
 	}), as(() => {
 		var e = o.indexOf(n);
 		e !== -1 && o.splice(e, 1);
-	}), ah.has(o) || (ah.add(o), ct(() => {
+	}), ah.has(o) || (ah.add(o), st(() => {
 		o.sort((e, t) => e.compareDocumentPosition(t) === 4 ? -1 : 1), ah.delete(o);
-	})), ct(() => {
+	})), st(() => {
 		if (s) {
 			var e = a ? ch(o, e, n.checked) : o.find((e) => e.checked)?.__value;
 			i(e);
@@ -2497,7 +2497,7 @@ function oh(e, t, n, r, i = r) {
 function sh(e, t, n = t) {
 	fc(e, "change", (t) => {
 		n(t ? e.defaultChecked : e.checked);
-	}), (k && e.defaultChecked !== e.checked || dd(t) == null) && n(e.checked), ds(() => {
+	}), (A && e.defaultChecked !== e.checked || dd(t) == null) && n(e.checked), ds(() => {
 		e.checked = !!t();
 	});
 }
@@ -2546,7 +2546,7 @@ function ph(e) {
 }
 // node_modules/svelte/src/internal/client/reactivity/props.js
 function mh(e, t, n, r) {
-	var i = !!(n & 8), o = !!(n & 16), s = r, c = !0, l = void 0, u = () => o ? (l ??= /* @__PURE__ */ rn(r), U(l)) : (c && (c = !1, s = o ? dd(r) : r), s);
+	var i = !!(n & 8), o = !!(n & 16), s = r, c = !0, l = void 0, u = () => o ? (l ??= /* @__PURE__ */ nn(r), U(l)) : (c && (c = !1, s = o ? dd(r) : r), s);
 	let d;
 	if (i) {
 		var f = D in e || te in e;
@@ -2567,7 +2567,7 @@ function mh(e, t, n, r) {
 			return arguments.length > 0 ? ((!t || g || m) && d(t ? h() : e), e) : h();
 		});
 	}
-	var _ = (n & 1 ? rn : an)(h);
+	var _ = (n & 1 ? nn : rn)(h);
 	i && U(_);
 	var v = rl;
 	return (function(e, t) {
@@ -2580,7 +2580,7 @@ function mh(e, t, n, r) {
 }
 // node_modules/svelte/src/index-client.js
 function hh(e) {
-	pt === null && function(e) {
+	ft === null && function(e) {
 		throw Error("https://svelte.dev/e/lifecycle_outside_component");
 	}("onMount"), os(() => {
 		let t = dd(e);
@@ -2592,7 +2592,7 @@ function hh(e) {
 	if (oa === void 0) {
 		oa = window;
 		var e = Element.prototype, t = Node.prototype, n = Text.prototype;
-		sa = a(t, "firstChild").get, ca = a(t, "nextSibling").get, u(e) && (e[re] = void 0, e[ne] = null, e[ie] = void 0, e.__e = void 0), u(n) && (n[ae] = void 0);
+		sa = a(t, "firstChild").get, ca = a(t, "nextSibling").get, u(e) && (e[re] = void 0, e[ne] = null, e[O] = void 0, e.__e = void 0), u(n) && (n[ie] = void 0);
 	}
 })(), typeof window < "u" && ((globalThis.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add("5");
 // src/lib/i18n.js
@@ -2721,7 +2721,7 @@ function r_(e) {
 // src/lib/Chart.svelte
 var i_ = /* @__PURE__ */ G("<span class=\"svelte-1knyfmf\"><i class=\"svelte-1knyfmf\"></i> </span>"), a_ = /* @__PURE__ */ G("<div class=\"quiet svelte-1knyfmf\"> </div>"), o_ = /* @__PURE__ */ pf("<line></line><text text-anchor=\"end\" class=\"tick svelte-1knyfmf\"> </text>", 1), s_ = /* @__PURE__ */ pf("<path></path>"), c_ = /* @__PURE__ */ pf("<!><rect fill=\"transparent\" role=\"presentation\"></rect>", 1), l_ = /* @__PURE__ */ G("<span class=\"svelte-1knyfmf\"><i class=\"svelte-1knyfmf\"></i> <b class=\"svelte-1knyfmf\"> </b></span>"), u_ = /* @__PURE__ */ G("<div class=\"tip svelte-1knyfmf\"><strong> </strong> <!></div>"), d_ = /* @__PURE__ */ G("<th class=\"r\"> </th>"), f_ = /* @__PURE__ */ G("<td class=\"r\"> </td>"), p_ = /* @__PURE__ */ G("<tr><td> </td><!></tr>"), m_ = /* @__PURE__ */ G("<table class=\"ks-table\" style=\"margin-top:8px\"><thead><tr><th> </th><!></tr></thead><tbody></tbody></table>"), h_ = /* @__PURE__ */ G("<div class=\"legend svelte-1knyfmf\" aria-hidden=\"true\"><!> <span class=\"unit svelte-1knyfmf\"> </span></div> <div class=\"plot svelte-1knyfmf\"><!> <svg role=\"img\" class=\"svelte-1knyfmf\"><!><!><text class=\"tick svelte-1knyfmf\"> </text><text text-anchor=\"end\" class=\"tick svelte-1knyfmf\"> </text></svg> <!></div> <button type=\"button\" class=\"ks-btn link\"> </button> <!>", 1);
 function g_(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "series", 19, () => []), r = [
 		{
 			key: "allowed",
@@ -2738,7 +2738,7 @@ function g_(e, t) {
 			label: Q("chart_check"),
 			color: "var(--ks-series-check)"
 		}
-	], i = /* @__PURE__ */ N(() => {
+	], i = /* @__PURE__ */ P(() => {
 		let e = [], t = n().slice(0, -1), r = t.length % 5;
 		for (let n = r; n + 5 <= t.length; n += 5) {
 			let r = {
@@ -2759,7 +2759,7 @@ function g_(e, t) {
 		r: 8,
 		t: 10,
 		b: 24
-	}, s = /* @__PURE__ */ N(() => Math.max(4, ...U(i).map((e) => e.total))), c = /* @__PURE__ */ N(() => {
+	}, s = /* @__PURE__ */ P(() => Math.max(4, ...U(i).map((e) => e.total))), c = /* @__PURE__ */ P(() => {
 		let e = U(s) / 3, t = 10 ** Math.floor(Math.log10(e)), n = [
 			1,
 			2,
@@ -2768,7 +2768,7 @@ function g_(e, t) {
 		].map((e) => e * t).find((t) => t >= e) || e, r = [];
 		for (let e = 0; e <= U(s) + n * .999; e += n) r.push(Math.round(e));
 		return r;
-	}), l = /* @__PURE__ */ N(() => U(c)[U(c).length - 1] || 1), u = /* @__PURE__ */ N(() => Math.max(100, U(a) - o.l - o.r)), d = 190 - o.t - o.b, f = /* @__PURE__ */ N(() => U(u) / Math.max(1, U(i).length)), p = /* @__PURE__ */ N(() => Math.max(2, Math.min(14, U(f) - 2))), m = (e) => o.t + d - e / U(l) * d;
+	}), l = /* @__PURE__ */ P(() => U(c)[U(c).length - 1] || 1), u = /* @__PURE__ */ P(() => Math.max(100, U(a) - o.l - o.r)), d = 190 - o.t - o.b, f = /* @__PURE__ */ P(() => U(u) / Math.max(1, U(i).length)), p = /* @__PURE__ */ P(() => Math.max(2, Math.min(14, U(f) - 2))), m = (e) => o.t + d - e / U(l) * d;
 	function h(e) {
 		let t = r.filter((t) => e[t.key] > 0), n = 0;
 		return t.map((r, i) => {
@@ -2787,18 +2787,18 @@ function g_(e, t) {
 		let n = t.last ? Math.min(4, U(p) / 2, t.h) : 0;
 		return `M${e},${t.y + t.h}V${t.y + n}Q${e},${t.y} ${e + n},${t.y}H${e + U(p) - n}Q${e + U(p)},${t.y} ${e + U(p)},${t.y + n}V${t.y + t.h}Z`;
 	}
-	let _ = /* @__PURE__ */ I(-1), v = /* @__PURE__ */ N(() => U(_) >= 0 ? U(i)[U(_)] : null), y = /* @__PURE__ */ I(!1), b = /* @__PURE__ */ N(() => U(i).reduce((e, t) => e + t.total, 0));
+	let _ = /* @__PURE__ */ I(-1), v = /* @__PURE__ */ P(() => U(_) >= 0 ? U(i)[U(_)] : null), y = /* @__PURE__ */ I(!1), b = /* @__PURE__ */ P(() => U(i).reduce((e, t) => e + t.total, 0));
 	var x = h_(), S = z(x), C = R(S);
 	Y(C, 17, () => r, (e) => e.key, (e, t) => {
 		var n = i_(), r = R(n);
 		let i;
 		var a = V(r, 1, !0);
-		M(n), H(() => {
+		N(n), H(() => {
 			i = om(r, "", i, { background: U(t).color }), q(a, U(t).label);
 		}), K(e, n);
 	});
 	var w = B(V(C, 2), !0);
-	M(S);
+	N(S);
 	var T = V(S, 2), E = R(T), D = (e) => {
 		var t = a_(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("chart_quiet")]), K(e, t);
@@ -2824,7 +2824,7 @@ function g_(e, t) {
 	});
 	var ne = V(te);
 	Y(ne, 19, () => U(i), (e) => e.t, (e, t, n) => {
-		let r = /* @__PURE__ */ N(() => o.l + U(n) * U(f) + (U(f) - U(p)) / 2);
+		let r = /* @__PURE__ */ P(() => o.l + U(n) * U(f) + (U(f) - U(p)) / 2);
 		var i = c_(), a = z(i);
 		Y(a, 17, () => h(U(t)), cp, (e, t) => {
 			var i = s_();
@@ -2839,11 +2839,11 @@ function g_(e, t) {
 	});
 	var re = V(ne);
 	Z(re, "y", 184);
-	var ie = B(re, !0), ae = V(re);
-	Z(ae, "y", 184);
-	var oe = B(ae, !0);
-	M(ee);
-	var se = V(ee, 2), ce = (e) => {
+	var O = B(re, !0), ie = V(re);
+	Z(ie, "y", 184);
+	var ae = B(ie, !0);
+	N(ee);
+	var oe = V(ee, 2), se = (e) => {
 		var t = u_();
 		let n;
 		var i = R(t), s = B(i, !0);
@@ -2851,35 +2851,35 @@ function g_(e, t) {
 			var n = l_(), r = R(n);
 			let i;
 			var a = V(r, 1, !0), o = B(V(a), !0);
-			M(n), H((e) => {
+			N(n), H((e) => {
 				i = om(r, "", i, { background: U(t).color }), q(a, U(t).label), q(o, e);
 			}, [() => fg(U(v)[U(t).key])]), K(e, n);
-		}), M(t), H((e, r) => {
+		}), N(t), H((e, r) => {
 			n = om(t, "", n, { left: e }), q(s, r);
 		}, [() => `${Math.min(Math.max(o.l + U(_) * U(f) + U(f) / 2, 110), U(a) - 110)}px`, () => mg(U(v).t * 1e3)]), K(e, t);
 	};
-	J(se, (e) => {
-		U(v) && e(ce);
-	}), M(T);
-	var O = V(T, 2), le = B(O, !0), ue = V(O, 2), k = (e) => {
+	J(oe, (e) => {
+		U(v) && e(se);
+	}), N(T);
+	var k = V(T, 2), ce = B(k, !0), le = V(k, 2), A = (e) => {
 		var t = m_(), n = R(t), a = R(n), o = R(a), s = B(o, !0);
 		Y(V(o), 17, () => r, (e) => e.key, (e, t) => {
 			var n = d_(), r = B(n, !0);
 			H(() => q(r, U(t).label)), K(e, n);
-		}), M(a), M(n);
+		}), N(a), N(n);
 		var c = V(n);
 		Y(c, 21, () => Array.from({ length: Math.ceil(U(i).length / 12) }, (e, t) => U(i).slice(t * 12, t * 12 + 12)), cp, (e, t) => {
 			var n = p_(), i = R(n), a = B(i, !0);
 			Y(V(i), 17, () => r, (e) => e.key, (e, n) => {
 				var r = f_(), i = B(r, !0);
 				H((e) => q(i, e), [() => fg(U(t).reduce((e, t) => e + t[U(n).key], 0))]), K(e, r);
-			}), M(n), H((e) => q(a, e), [() => mg(U(t)[0].t * 1e3)]), K(e, n);
-		}), M(c), M(t), H((e) => q(s, e), [() => Q("chart_minute")]), K(e, t);
+			}), N(n), H((e) => q(a, e), [() => mg(U(t)[0].t * 1e3)]), K(e, n);
+		}), N(c), N(t), H((e) => q(s, e), [() => Q("chart_minute")]), K(e, t);
 	};
-	J(ue, (e) => {
-		U(y) && e(k);
+	J(le, (e) => {
+		U(y) && e(A);
 	}), H((e, t, n, r, i) => {
-		q(w, e), Z(ee, "width", U(a)), Z(ee, "aria-label", t), Z(re, "x", o.l), q(ie, n), Z(ae, "x", U(a) - o.r), q(oe, r), Z(O, "aria-expanded", U(y)), q(le, i);
+		q(w, e), Z(ee, "width", U(a)), Z(ee, "aria-label", t), Z(re, "x", o.l), q(O, n), Z(ie, "x", U(a) - o.r), q(ae, r), Z(k, "aria-expanded", U(y)), q(ce, i);
 	}, [
 		() => Q("chart_unit", { n: 5 }),
 		() => Q("chart_aria"),
@@ -2889,13 +2889,13 @@ function g_(e, t) {
 	]), function(e, t, n) {
 		var r = dh.observe(e, () => n(e[t]));
 		us(() => (dd(() => n(e[t])), r));
-	}(T, "clientWidth", (e) => L(a, e)), W("click", O, () => L(y, !U(y))), K(e, x), gt();
+	}(T, "clientWidth", (e) => L(a, e)), W("click", k, () => L(y, !U(y))), K(e, x), ht();
 }
 nf(["click"]);
 // src/lib/Help.svelte
 var __ = /* @__PURE__ */ G("<span class=\"bubble svelte-ymr6bo\" role=\"tooltip\"> </span>"), e1 = /* @__PURE__ */ G("<span class=\"help svelte-ymr6bo\" role=\"presentation\"><button type=\"button\" class=\"q svelte-ymr6bo\">?</button> <!></span>");
 function t1(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "label", 19, () => Q("help_default")), r = /* @__PURE__ */ I(!1), i = /* @__PURE__ */ I(!1), a = "ks-help-" + Math.random().toString(36).slice(2, 9);
 	var o = e1(), s = R(o), c = V(s, 2), l = (e) => {
 		var n = __(), r = B(n, !0);
@@ -2905,7 +2905,7 @@ function t1(e, t) {
 	};
 	J(c, (e) => {
 		U(r) && e(l);
-	}), M(o), H(() => {
+	}), N(o), H(() => {
 		Z(s, "aria-label", n()), Z(s, "aria-expanded", U(r)), Z(s, "aria-describedby", U(r) ? a : void 0);
 	}), tf("mouseenter", o, () => L(r, !0)), tf("mouseleave", o, () => L(r, U(i), !0)), W("click", s, () => {
 		L(i, !U(i)), L(r, U(i), !0);
@@ -2913,13 +2913,13 @@ function t1(e, t) {
 		L(i, !1), L(r, !1);
 	}), W("keydown", s, (e) => {
 		e.key === "Escape" && (L(i, !1), L(r, !1));
-	}), K(e, o), gt();
+	}), K(e, o), ht();
 }
 nf(["click", "keydown"]);
 // src/Live.svelte
 var n1 = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), r1 = /* @__PURE__ */ G("<div class=\"ks-card\"><h2> </h2> <p style=\"margin:8px 0 14px\"> </p> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), i1 = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), a1 = /* @__PURE__ */ G("<div class=\"ks-note warn\" style=\"margin-bottom:14px\"> <button type=\"button\" class=\"ks-btn link\"> </button></div>"), o1 = /* @__PURE__ */ G("<div class=\"ks-note warn\" style=\"margin-bottom:14px\"><strong> </strong> </div>"), s1 = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), c1 = /* @__PURE__ */ G("<div class=\"ks-note warn proxy svelte-tr1x4p\" style=\"margin-bottom:14px\"><div><strong> </strong> </div> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), l1 = /* @__PURE__ */ G("<span class=\"s svelte-tr1x4p\"> </span>"), u1 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small\"> </button>"), d1 = /* @__PURE__ */ G("<tr><td> </td><td class=\"ua svelte-tr1x4p\"> </td><td class=\"bar svelte-tr1x4p\"><span class=\"svelte-tr1x4p\"></span></td><td class=\"r\"> </td></tr>"), f1 = /* @__PURE__ */ G("<table class=\"ks-table reached svelte-tr1x4p\"><tbody></tbody></table>"), p1 = /* @__PURE__ */ G("<span class=\"cc svelte-tr1x4p\"> </span>"), m1 = /* @__PURE__ */ G("<tr><td><div class=\"ks-mono gua svelte-tr1x4p\"> </div> <div class=\"ua svelte-tr1x4p\"> <!></div> <div></div></td><td class=\"r svelte-tr1x4p\"><div> </div> <div class=\"ua svelte-tr1x4p\"> </div></td></tr>"), h1 = /* @__PURE__ */ G("<div class=\"ks-card\" style=\"margin-bottom:16px\"><div class=\"ks-card-head\"><h2> <!></h2></div> <table class=\"ks-table groups svelte-tr1x4p\"><tbody></tbody></table></div>"), g1 = /* @__PURE__ */ G("<span class=\"ks-badge check\"> </span>"), _1 = /* @__PURE__ */ G("<span class=\"ks-badge stop\"> </span>"), e0 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small danger\"> </button>"), t0 = /* @__PURE__ */ G("<tr><td><span class=\"ks-mono\"> </span><!> <div class=\"ua svelte-tr1x4p\"> </div></td><td class=\"r\"> </td><td class=\"r\"> </td><td class=\"r\"> </td><td> </td><td class=\"r\"><!></td></tr>"), n0 = /* @__PURE__ */ G("<table class=\"ks-table\"><thead><tr><th> </th><th class=\"r\"> </th><th class=\"r\"> </th><th class=\"r\"> </th><th> </th><th></th></tr></thead><tbody></tbody></table>"), r0 = /* @__PURE__ */ G("<tr><td><span class=\"ks-mono\"> </span><div class=\"ua svelte-tr1x4p\"> <!></div></td><td class=\"r\"><button type=\"button\" class=\"ks-btn small\"> </button></td></tr>"), i0 = /* @__PURE__ */ G("<table class=\"ks-table\"><tbody></tbody></table>"), a0 = /* @__PURE__ */ G("<tr><td> </td><td class=\"r\"> </td></tr>"), o0 = /* @__PURE__ */ G("<h3 style=\"margin:18px 0 6px\"> </h3> <table class=\"ks-table\"><tbody></tbody></table>", 1), s0 = /* @__PURE__ */ G("<button type=\"button\"> </button>"), c0 = /* @__PURE__ */ G("<div class=\"place svelte-tr1x4p\"> </div>"), l0 = /* @__PURE__ */ G("<span class=\"would svelte-tr1x4p\"> </span>"), u0 = /* @__PURE__ */ G("<tr><td class=\"ks-mono\"> </td><td><span class=\"ks-mono\"> </span><!><!></td><td><span> </span><!></td><td> </td><td class=\"ks-clip ks-mono\"> </td><td class=\"ks-clip\"> </td></tr>"), d0 = /* @__PURE__ */ G("<div class=\"feed svelte-tr1x4p\"><table class=\"ks-table\"><thead><tr><th> </th><th> </th><th> </th><th> </th><th style=\"width:34%\"> </th><th style=\"width:22%\"> </th></tr></thead><tbody></tbody></table></div> <p class=\"ks-sub\" style=\"margin-top:8px\"> </p>", 1), f0 = /* @__PURE__ */ G("<!> <!> <!> <!> <!> <section class=\"tiles svelte-tr1x4p\"><div class=\"tile stopped svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> </span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span> <!></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> </span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div class=\"tile svelte-tr1x4p\"><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"> </span></div> <div><span class=\"k svelte-tr1x4p\"> <!></span> <span class=\"v small svelte-tr1x4p\"> </span> <span class=\"s svelte-tr1x4p\"><!></span></div></section> <p class=\"ks-sub\" style=\"margin:6px 2px 16px\"> </p> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\" style=\"margin-bottom:16px\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!></div> <!> <div class=\"ks-grid2\"><div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <!> <!></div></div> <div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <div class=\"ks-inline\"><div class=\"chips svelte-tr1x4p\" role=\"group\"></div> <button type=\"button\" class=\"ks-btn small\"> </button></div></div> <!></div>", 1), p0 = /* @__PURE__ */ G("<!> <!>", 1);
 function m0(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = /* @__PURE__ */ I(""), r = /* @__PURE__ */ I(null), i = /* @__PURE__ */ I(ra([])), a = (e) => [e.city, e.region ? e.region.split(":").slice(1).join(":") : ""].filter(Boolean).join(", "), o = /* @__PURE__ */ I(""), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I("stopped"), l = /* @__PURE__ */ I(""), u = /* @__PURE__ */ I(""), d = 0, f = [
 		{
 			id: "stopped",
@@ -2975,7 +2975,7 @@ function m0(e, t) {
 		let e = setInterval(m, 2e3);
 		return () => clearInterval(e);
 	});
-	let h = /* @__PURE__ */ N(() => U(r)?.stats?.totals), g = /* @__PURE__ */ N(() => {
+	let h = /* @__PURE__ */ P(() => U(r)?.stats?.totals), g = /* @__PURE__ */ P(() => {
 		let e = {
 			reached: 0,
 			checks: 0,
@@ -2985,7 +2985,7 @@ function m0(e, t) {
 		};
 		for (let t of U(r)?.stats?.series ?? []) e.reached += t.allow + t.pass, e.checks += t.challenge, e.solved += t.solved, e.blocked += t.deny, e.slowed += t.throttle;
 		return e.stopped = Math.max(0, e.checks - e.solved) + e.blocked + e.slowed, e;
-	}), _ = /* @__PURE__ */ N(() => Math.max(0, (U(h)?.challenge ?? 0) - (U(h)?.solved ?? 0)) + (U(h)?.deny ?? 0) + (U(h)?.throttle ?? 0)), v = /* @__PURE__ */ N(() => U(r)?.stats?.reached ?? []), y = /* @__PURE__ */ N(() => U(v).reduce((e, t) => e + t.count, 0)), b = {
+	}), _ = /* @__PURE__ */ P(() => Math.max(0, (U(h)?.challenge ?? 0) - (U(h)?.solved ?? 0)) + (U(h)?.deny ?? 0) + (U(h)?.throttle ?? 0)), v = /* @__PURE__ */ P(() => U(r)?.stats?.reached ?? []), y = /* @__PURE__ */ P(() => U(v).reduce((e, t) => e + t.count, 0)), b = {
 		pass: "reach_pass",
 		default: "reach_default",
 		"allow-list": "reach_allow_list",
@@ -2998,7 +2998,7 @@ function m0(e, t) {
 		record: Q("page_record"),
 		api: Q("page_api"),
 		account: Q("page_account")
-	})[e] || Q("page_other"), C = /* @__PURE__ */ N(() => U(i).filter(f.find((e) => e.id === U(c)).match).slice(0, 120)), w = /* @__PURE__ */ N(() => U(r)?.status?.mode === "monitor"), T = /* @__PURE__ */ N(() => U(r)?.status?.mode === "off"), E = /* @__PURE__ */ N(() => new Set((U(r)?.bans ?? []).map((e) => e.net.replace(/\/(32|128)$/, ""))));
+	})[e] || Q("page_other"), C = /* @__PURE__ */ P(() => U(i).filter(f.find((e) => e.id === U(c)).match).slice(0, 120)), w = /* @__PURE__ */ P(() => U(r)?.status?.mode === "monitor"), T = /* @__PURE__ */ P(() => U(r)?.status?.mode === "off"), E = /* @__PURE__ */ P(() => new Set((U(r)?.bans ?? []).map((e) => e.net.replace(/\/(32|128)$/, ""))));
 	async function D(e, t) {
 		L(l, e, !0), L(u, "");
 		try {
@@ -3014,13 +3014,13 @@ function m0(e, t) {
 		target: e,
 		ttl_secs: t * 3600,
 		reason: Q("ban_reason")
-	})), te = /* @__PURE__ */ N(() => U(r)?.stats?.proxy_suspect), ne = /* @__PURE__ */ N(() => U(r)?.stats?.crawler_groups || []), re = /* @__PURE__ */ N(() => new Set(U(ne).map((e) => e.user_agent))), ie = (e) => D("trust", async () => {
+	})), te = /* @__PURE__ */ P(() => U(r)?.stats?.proxy_suspect), ne = /* @__PURE__ */ P(() => U(r)?.stats?.crawler_groups || []), re = /* @__PURE__ */ P(() => new Set(U(ne).map((e) => e.user_agent))), O = (e) => D("trust", async () => {
 		await t.trustProxy(e), L(n, Q("proxy_trusted", { ip: e }), !0);
-	}), ae = (e) => D("unban:" + e, () => lg("/bans?target=" + encodeURIComponent(e))), oe = (e) => D("attack", () => sg("/attack", {
+	}), ie = (e) => D("unban:" + e, () => lg("/bans?target=" + encodeURIComponent(e))), ae = (e) => D("attack", () => sg("/attack", {
 		on: e,
 		secs: 0
 	}));
-	function se(e) {
+	function oe(e) {
 		return e.action === "solved" ? e.rule?.includes(": ") ? Q("why_solved_noted", { signs: e.rule.split(": ")[1] }) : Q("why_solved") : e.action === "failed" && e.rule?.startsWith("automation") ? Q("why_automation", { signs: e.rule.split(": ")[1] ?? "" }) : e.action === "failed" && {
 			expired: Q("why_expired"),
 			replayed: Q("why_replayed"),
@@ -3029,16 +3029,16 @@ function m0(e, t) {
 			malformed: Q("why_malformed")
 		}[e.rule] || e.rule;
 	}
-	var ce = p0(), O = z(ce), le = (e) => {
+	var se = p0(), k = z(se), ce = (e) => {
 		var t = n1(), n = B(t, !0);
 		H(() => q(n, U(o))), K(e, t);
 	};
-	J(O, (e) => {
-		U(o) && e(le);
+	J(k, (e) => {
+		U(o) && e(ce);
 	});
-	var ue = V(O, 2), k = (e) => {
+	var le = V(k, 2), A = (e) => {
 		var n = r1(), r = R(n), i = B(r, !0), a = V(r, 2), o = B(a, !0), s = V(a, 2), c = B(s, !0);
-		M(n), H((e, t, n) => {
+		N(n), H((e, t, n) => {
 			q(i, e), q(o, t), q(c, n);
 		}, [
 			() => Q("not_running_title"),
@@ -3047,57 +3047,57 @@ function m0(e, t) {
 		]), W("click", s, function(...e) {
 			t.goSetup?.apply(this, e);
 		}), K(e, n);
-	}, de = (e) => {
+	}, ue = (e) => {
 		var t = i1(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("connecting")]), K(e, t);
-	}, A = (e) => {
+	}, j = (e) => {
 		var o = f0(), d = z(o), p = (e) => {
 			var n = a1(), r = R(n), i = V(r), a = B(i, !0);
-			M(n), H((e, t) => {
+			N(n), H((e, t) => {
 				q(r, `${e ?? ""} `), q(a, t);
 			}, [() => Q("not_connected_note"), () => Q("finish_setup")]), W("click", i, function(...e) {
 				t.goSetup?.apply(this, e);
 			}), K(e, n);
 		}, m = (e) => {
 			var t = o1(), n = R(t), r = B(n, !0), i = V(n);
-			M(t), H((e, t) => {
+			N(t), H((e, t) => {
 				q(r, e), q(i, ` ${t ?? ""}`);
 			}, [() => Q("monitor_title"), () => Q("monitor_text")]), K(e, t);
 		}, b = (e) => {
 			var t = o1(), n = R(t), r = B(n, !0), i = V(n);
-			M(t), H((e, t) => {
+			N(t), H((e, t) => {
 				q(r, e), q(i, ` ${t ?? ""}`);
 			}, [() => Q("off_title"), () => Q("off_text")]), K(e, t);
 		};
 		J(d, (e) => {
 			t.setup?.status?.apache_enabled === 0 ? e(p) : U(w) ? e(m, 1) : U(T) && e(b, 2);
 		});
-		var D = V(d, 2), ce = (e) => {
+		var D = V(d, 2), se = (e) => {
 			var t = n1(), n = B(t, !0);
 			H(() => q(n, U(u))), K(e, t);
 		};
 		J(D, (e) => {
-			U(u) && e(ce);
+			U(u) && e(se);
 		});
-		var O = V(D, 2), le = (e) => {
+		var k = V(D, 2), ce = (e) => {
 			var t = s1(), r = B(t, !0);
 			H(() => q(r, U(n))), K(e, t);
 		};
-		J(O, (e) => {
-			U(n) && e(le);
+		J(k, (e) => {
+			U(n) && e(ce);
 		});
-		var ue = V(O, 2), k = (e) => {
+		var le = V(k, 2), A = (e) => {
 			var t = s1(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("auto_trusted_note", { ip: U(r).status.auto_trusted.join(", ") })]), K(e, t);
 		};
-		J(ue, (e) => {
-			U(r).status.auto_trusted?.length && e(k);
+		J(le, (e) => {
+			U(r).status.auto_trusted?.length && e(A);
 		});
-		var de = V(ue, 2), A = (e) => {
+		var ue = V(le, 2), j = (e) => {
 			var t = c1(), n = R(t), r = R(n), i = B(r, !0), a = V(r);
-			M(n);
+			N(n);
 			var o = V(n, 2), s = B(o, !0);
-			M(t), H((e, t, n) => {
+			N(t), H((e, t, n) => {
 				q(i, e), q(a, ` ${t ?? ""}`), o.disabled = U(l) === "trust", q(s, n);
 			}, [
 				() => Q("proxy_title", {
@@ -3106,67 +3106,67 @@ function m0(e, t) {
 				}),
 				() => Q("proxy_text"),
 				() => Q("proxy_trust", { ip: U(te).ip })
-			]), W("click", o, () => ie(U(te).ip)), K(e, t);
+			]), W("click", o, () => O(U(te).ip)), K(e, t);
 		};
-		J(de, (e) => {
-			U(te) && e(A);
+		J(ue, (e) => {
+			U(te) && e(j);
 		});
-		var j = V(de, 2), fe = R(j), me = R(fe), he = R(me), ge = V(he);
+		var M = V(ue, 2), de = R(M), pe = R(de), me = R(pe), he = V(me);
 		{
-			let e = /* @__PURE__ */ N(() => Q("stopped_help"));
-			t1(ge, { get text() {
+			let e = /* @__PURE__ */ P(() => Q("stopped_help"));
+			t1(he, { get text() {
 				return U(e);
 			} });
 		}
-		M(me);
-		var _e = V(me, 2), et = B(_e, !0), tt = B(V(_e, 2), !0);
-		M(fe);
-		var nt = V(fe, 2), rt = R(nt), it = B(rt, !0), at = V(rt, 2), ot = B(at, !0), st = V(at, 2), ct = B(st, !0), lt = V(st, 2), ut = (e) => {
+		N(pe);
+		var ge = V(pe, 2), _e = B(ge, !0), et = B(V(ge, 2), !0);
+		N(de);
+		var tt = V(de, 2), nt = R(tt), rt = B(nt, !0), it = V(nt, 2), at = B(it, !0), ot = V(it, 2), st = B(ot, !0), ct = V(ot, 2), lt = (e) => {
 			var t = l1(), n = B(t, !0);
 			H((e, r) => {
 				Z(t, "title", e), q(n, r);
 			}, [() => Q("notfound_help"), () => Q("notfound_sub", { count: pg(U(h).not_found) })]), K(e, t);
 		};
-		J(lt, (e) => {
-			U(h)?.not_found && e(ut);
-		}), M(nt);
-		var dt = V(nt, 2), ft = R(dt), pt = B(ft, !0), mt = V(ft, 2), ht = B(mt, !0), gt = B(V(mt, 2), !0);
-		M(dt);
-		var _t = V(dt, 2), en = R(_t), tn = R(en), nn = V(tn);
+		J(ct, (e) => {
+			U(h)?.not_found && e(lt);
+		}), N(tt);
+		var ut = V(tt, 2), dt = R(ut), ft = B(dt, !0), pt = V(dt, 2), mt = B(pt, !0), ht = B(V(pt, 2), !0);
+		N(ut);
+		var gt = V(ut, 2), _t = R(gt), en = R(_t), tn = V(en);
 		{
-			let e = /* @__PURE__ */ N(() => Q("blocked_help"));
-			t1(nn, { get text() {
+			let e = /* @__PURE__ */ P(() => Q("blocked_help"));
+			t1(tn, { get text() {
 				return U(e);
 			} });
 		}
-		M(en);
-		var rn = V(en, 2), an = B(rn, !0), on = B(V(rn, 2), !0);
-		M(_t);
-		var sn = V(_t, 2), cn = R(sn), ln = R(cn), un = V(ln);
+		N(_t);
+		var nn = V(_t, 2), rn = B(nn, !0), an = B(V(nn, 2), !0);
+		N(gt);
+		var on = V(gt, 2), sn = R(on), cn = R(sn), ln = V(cn);
 		{
-			let e = /* @__PURE__ */ N(() => Q("slowed_help"));
-			t1(un, { get text() {
+			let e = /* @__PURE__ */ P(() => Q("slowed_help"));
+			t1(ln, { get text() {
 				return U(e);
 			} });
 		}
-		M(cn);
-		var dn = V(cn, 2), fn = B(dn, !0), P = B(V(dn, 2), !0);
-		M(sn);
-		var pn = V(sn, 2);
+		N(sn);
+		var un = V(sn, 2), dn = B(un, !0), fn = B(V(un, 2), !0);
+		N(on);
+		var pn = V(on, 2);
 		let mn;
 		var hn = R(pn), gn = R(hn), _n = V(gn);
 		{
-			let e = /* @__PURE__ */ N(() => Q("attack_help"));
+			let e = /* @__PURE__ */ P(() => Q("attack_help"));
 			t1(_n, { get text() {
 				return U(e);
 			} });
 		}
-		M(hn);
+		N(hn);
 		var F = V(hn, 2), er = B(F, !0), tr = V(F, 2), nr = R(tr), rr = (e) => {
 			var t = u1(), n = B(t, !0);
 			H((e) => {
 				t.disabled = U(l) === "attack", q(n, e);
-			}, [() => Q("turn_off")]), W("click", t, () => oe(!1)), K(e, t);
+			}, [() => Q("turn_off")]), W("click", t, () => ae(!1)), K(e, t);
 		}, ir = (e) => {
 			var t = mf();
 			H((e) => q(t, e), [() => Q("auto_on")]), K(e, t);
@@ -3174,23 +3174,23 @@ function m0(e, t) {
 			var t = u1(), n = B(t, !0);
 			H((e) => {
 				t.disabled = U(l) === "attack", q(n, e);
-			}, [() => Q("turn_on")]), W("click", t, () => oe(!0)), K(e, t);
+			}, [() => Q("turn_on")]), W("click", t, () => ae(!0)), K(e, t);
 		};
 		J(nr, (e) => {
 			U(r).status.under_attack_forced ? e(rr) : U(r).status.under_attack ? e(ir, 1) : e(ar, -1);
-		}), M(tr), M(pn), M(j);
-		var or = V(j, 2), sr = B(or, !0), cr = V(or, 2), lr = R(cr), ur = B(R(lr), !0);
-		M(lr), g_(V(lr, 2), { get series() {
+		}), N(tr), N(pn), N(M);
+		var or = V(M, 2), sr = B(or, !0), cr = V(or, 2), lr = R(cr), ur = B(R(lr), !0);
+		N(lr), g_(V(lr, 2), { get series() {
 			return U(r).stats.series;
-		} }), M(cr);
+		} }), N(cr);
 		var dr = V(cr, 2), fr = R(dr), pr = R(fr), mr = R(pr), hr = V(mr);
 		{
-			let e = /* @__PURE__ */ N(() => Q("reached_help"));
+			let e = /* @__PURE__ */ P(() => Q("reached_help"));
 			t1(hr, { get text() {
 				return U(e);
 			} });
 		}
-		M(pr), M(fr);
+		N(pr), N(fr);
 		var gr = V(fr, 2), _r = (e) => {
 			var t = i1(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("reached_empty")]), K(e, t);
@@ -3198,7 +3198,7 @@ function m0(e, t) {
 			var t = f1(), n = R(t);
 			Y(n, 21, () => U(v), (e) => e.why + e.page, (e, t) => {
 				var n = d1(), r = R(n), i = B(r, !0), a = V(r), o = B(a, !0), s = V(a), c = B(s), l = B(V(s), !0);
-				M(n), H((e, t, n, r) => {
+				N(n), H((e, t, n, r) => {
 					q(i, e), q(o, t), om(c, `width:${n ?? ""}%`), q(l, r);
 				}, [
 					() => x(U(t).why),
@@ -3206,20 +3206,20 @@ function m0(e, t) {
 					() => Math.max(2, Math.round(U(t).count / U(y) * 100)),
 					() => fg(U(t).count)
 				]), K(e, n);
-			}), M(n), M(t), K(e, t);
+			}), N(n), N(t), K(e, t);
 		};
 		J(gr, (e) => {
 			U(v).length === 0 ? e(_r) : e(ei, -1);
-		}), M(dr);
+		}), N(dr);
 		var ti = V(dr, 2), ni = (e) => {
 			var t = h1(), n = R(t), i = R(n), a = R(i), o = V(a);
 			{
-				let e = /* @__PURE__ */ N(() => Q("groups_help"));
+				let e = /* @__PURE__ */ P(() => Q("groups_help"));
 				t1(o, { get text() {
 					return U(e);
 				} });
 			}
-			M(i), M(n);
+			N(i), N(n);
 			var s = V(n, 2), c = R(s);
 			Y(c, 21, () => U(ne), (e) => e.user_agent, (e, t) => {
 				var n = m1(), i = R(n), a = R(i), o = B(a, !0), s = V(a, 2), c = R(s, !0), l = V(c), u = (e) => {
@@ -3228,16 +3228,16 @@ function m0(e, t) {
 				};
 				J(l, (e) => {
 					U(t).country_count && e(u);
-				}), M(s);
+				}), N(s);
 				var d = V(s, 2);
 				Y(d, 21, () => U(t).countries, (e) => e[0], (e, t) => {
 					var n = p1(), r = B(n, !0);
 					H((e) => {
 						Z(n, "title", e), q(r, U(t)[0]);
 					}, [() => fg(U(t)[1])]), K(e, n);
-				}), M(d), M(i);
+				}), N(d), N(i);
 				var f = V(i), p = R(f), m = B(p, !0), h = B(V(p, 2), !0);
-				M(f), M(n), H((e, n, r) => {
+				N(f), N(n), H((e, n, r) => {
 					Z(a, "title", U(t).user_agent), q(o, U(t).user_agent), q(c, e), q(m, n), q(h, r);
 				}, [
 					() => Q("group_summary", {
@@ -3251,25 +3251,25 @@ function m0(e, t) {
 					}),
 					() => e_(U(r).stats.now - U(t).last_seen)
 				]), K(e, n);
-			}), M(c), M(s), M(t), H((e) => q(a, `${e ?? ""} `), [() => Q("groups_title")]), K(e, t);
+			}), N(c), N(s), N(t), H((e) => q(a, `${e ?? ""} `), [() => Q("groups_title")]), K(e, t);
 		};
 		J(ti, (e) => {
 			U(ne).length && e(ni);
 		});
 		var ri = V(ti, 2), ii = R(ri), ai = R(ii), oi = R(ai), si = R(oi), ci = V(si);
 		{
-			let e = /* @__PURE__ */ N(() => Q("top_help"));
+			let e = /* @__PURE__ */ P(() => Q("top_help"));
 			t1(ci, { get text() {
 				return U(e);
 			} });
 		}
-		M(oi), M(ai);
+		N(oi), N(ai);
 		var li = V(ai, 2), ui = (e) => {
 			var t = i1(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("top_empty")]), K(e, t);
 		}, di = (e) => {
 			var t = n0(), n = R(t), i = R(n), a = R(i), o = B(a, !0), s = V(a), c = B(s, !0), u = V(s), d = B(u, !0), f = V(u), p = B(f, !0), m = B(V(f), !0);
-			pe(), M(i), M(n);
+			fe(), N(i), N(n);
 			var h = V(n);
 			Y(h, 21, () => U(r).stats.top_ips.slice(0, 10), (e) => e.ip, (e, t) => {
 				var n = t0(), i = R(n), a = R(i), o = B(a, !0), s = V(a), c = (e) => {
@@ -3280,7 +3280,7 @@ function m0(e, t) {
 					U(t).country && e(c);
 				});
 				var u = V(s, 2), d = B(u, !0);
-				M(i);
+				N(i);
 				var f = V(i), p = B(f, !0), m = V(f), h = B(m, !0), g = V(m), _ = B(g, !0), v = V(g), y = B(v, !0), b = V(v), x = R(b), S = (e) => {
 					var t = g1(), n = B(t, !0);
 					H((e, r) => {
@@ -3291,10 +3291,10 @@ function m0(e, t) {
 					H((e, r) => {
 						Z(t, "title", e), q(n, r);
 					}, [() => Q("group_badge_title"), () => Q("group_badge")]), K(e, t);
-				}, w = /* @__PURE__ */ N(() => U(re).has(U(t).user_agent)), T = (e) => {
+				}, w = /* @__PURE__ */ P(() => U(re).has(U(t).user_agent)), T = (e) => {
 					var t = _1(), n = B(t, !0);
 					H((e) => q(n, e), [() => Q("badge_blocked")]), K(e, t);
-				}, D = /* @__PURE__ */ N(() => U(E).has(U(t).ip)), ne = (e) => {
+				}, D = /* @__PURE__ */ P(() => U(E).has(U(t).ip)), ne = (e) => {
 					var n = e0(), r = B(n, !0);
 					H((e, i) => {
 						n.disabled = U(l) === "ban:" + U(t).ip, Z(n, "title", e), q(r, i);
@@ -3302,7 +3302,7 @@ function m0(e, t) {
 				};
 				J(x, (e) => {
 					U(te)?.ip === U(t).ip ? e(S) : U(w) ? e(C, 1) : U(D) ? e(T, 2) : e(ne, -1);
-				}), M(b), M(n), H((e, n, r, i, a, s) => {
+				}), N(b), N(n), H((e, n, r, i, a, s) => {
 					q(o, U(t).ip), Z(u, "title", U(t).user_agent), q(d, e), q(p, n), q(h, r), Z(g, "title", i), q(_, a), q(y, s);
 				}, [
 					() => U(t).user_agent || Q("no_ua"),
@@ -3312,7 +3312,7 @@ function m0(e, t) {
 					() => fg(U(t).challenged),
 					() => e_(U(r).stats.now - U(t).last_seen)
 				]), K(e, n);
-			}), M(h), M(t), H((e, t, n, r, i) => {
+			}), N(h), N(t), H((e, t, n, r, i) => {
 				q(o, e), q(c, t), q(d, n), q(p, r), q(m, i);
 			}, [
 				() => Q("col_address"),
@@ -3324,15 +3324,15 @@ function m0(e, t) {
 		};
 		J(li, (e) => {
 			U(r).stats.top_ips.length === 0 ? e(ui) : e(di, -1);
-		}), M(ii);
+		}), N(ii);
 		var I = V(ii, 2), fi = R(I), pi = R(fi), mi = R(pi), hi = V(mi);
 		{
-			let e = /* @__PURE__ */ N(() => Q("bans_help"));
+			let e = /* @__PURE__ */ P(() => Q("bans_help"));
 			t1(hi, { get text() {
 				return U(e);
 			} });
 		}
-		M(pi), M(fi);
+		N(pi), N(fi);
 		var gi = V(fi, 2), _i = (e) => {
 			var t = i1(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("bans_empty")]), K(e, t);
@@ -3345,16 +3345,16 @@ function m0(e, t) {
 				};
 				J(c, (e) => {
 					U(t).reason && e(u);
-				}), M(o), M(r);
+				}), N(o), N(r);
 				var d = V(r), f = R(d), p = B(f, !0);
-				M(d), M(n), H((e, n, r) => {
+				N(d), N(n), H((e, n, r) => {
 					q(a, e), q(s, n), f.disabled = U(l) === "unban:" + U(t).net, q(p, r);
 				}, [
 					() => U(t).net.replace(/\/(32|128)$/, ""),
 					() => t_(U(t).expires),
 					() => Q("unblock")
-				]), W("click", f, () => ae(U(t).net)), K(e, n);
-			}), M(n), M(t), K(e, t);
+				]), W("click", f, () => ie(U(t).net)), K(e, n);
+			}), N(n), N(t), K(e, t);
 		};
 		J(gi, (e) => {
 			U(r).bans.length === 0 ? e(_i) : e(ea, -1);
@@ -3363,14 +3363,14 @@ function m0(e, t) {
 			var t = o0(), n = z(t), i = B(n, !0), a = V(n, 2), o = R(a);
 			Y(o, 21, () => U(r).stats.top_rules.slice(0, 6), (e) => e.rule, (e, t) => {
 				var n = a0(), r = R(n), i = B(r, !0), a = B(V(r), !0);
-				M(n), H((e) => {
+				N(n), H((e) => {
 					q(i, U(t).rule), q(a, e);
 				}, [() => fg(U(t).count)]), K(e, n);
-			}), M(o), M(a), H((e) => q(i, e), [() => Q("top_rules")]), K(e, t);
+			}), N(o), N(a), H((e) => q(i, e), [() => Q("top_rules")]), K(e, t);
 		};
 		J(ta, (e) => {
 			U(r).stats.top_rules.length && e(na);
-		}), M(I), M(ri);
+		}), N(I), N(ri);
 		var ra = V(ri, 2), ia = R(ra), aa = R(ia), oa = B(aa, !0), sa = V(aa, 2), ca = R(sa);
 		Y(ca, 21, () => f, (e) => e.id, (e, t) => {
 			var n = s0();
@@ -3379,18 +3379,18 @@ function m0(e, t) {
 			H(() => {
 				Z(n, "aria-pressed", U(c) === U(t).id), r = im(n, 1, "svelte-tr1x4p", null, r, { active: U(c) === U(t).id }), q(i, U(t).label);
 			}), W("click", n, () => L(c, U(t).id, !0)), K(e, n);
-		}), M(ca);
+		}), N(ca);
 		var la = V(ca, 2), ua = B(la, !0);
-		M(sa), M(ia);
+		N(sa), N(ia);
 		var da = V(ia, 2), fa = (e) => {
 			var t = i1(), n = B(t, !0);
 			H((e) => q(n, e), [() => U(i).length ? Q("feed_none_kind") : Q("feed_waiting")]), K(e, t);
 		}, pa = (e) => {
 			var t = d0(), n = z(t), r = R(n), i = R(r), o = R(i), s = R(o), c = B(s, !0), l = V(s), u = B(l, !0), d = V(l), f = B(d, !0), p = V(d), m = B(p, !0), h = V(p), g = B(h, !0), _ = B(V(h), !0);
-			M(o), M(i);
+			N(o), N(i);
 			var v = V(i);
 			Y(v, 21, () => U(C), (e) => e.seq, (e, t) => {
-				let n = /* @__PURE__ */ N(() => n_[U(t).action] ?? {
+				let n = /* @__PURE__ */ P(() => n_[U(t).action] ?? {
 					key: U(t).action,
 					tone: "idle"
 				});
@@ -3409,7 +3409,7 @@ function m0(e, t) {
 				};
 				J(f, (e) => {
 					(U(t).city || U(t).region) && e(p);
-				}), M(s);
+				}), N(s);
 				var m = V(s), h = R(m), g = B(h, !0), _ = V(h), v = (e) => {
 					var t = l0(), n = B(t, !0);
 					H((e, r) => {
@@ -3418,18 +3418,18 @@ function m0(e, t) {
 				};
 				J(_, (e) => {
 					U(t).monitor && e(v);
-				}), M(m);
+				}), N(m);
 				var y = V(m), b = B(y, !0), x = V(y), S = B(x), C = V(x), w = B(C, !0);
-				M(r), H((e, r, i, a, c) => {
+				N(r), H((e, r, i, a, c) => {
 					q(o, e), Z(s, "title", r), q(l, U(t).ip), im(h, 1, `ks-badge ${U(n).tone ?? ""}`, "svelte-tr1x4p"), q(g, i), q(b, a), Z(x, "title", `${U(t).method ?? ""} ${U(t).path ?? ""}${U(t).query ? "?" + U(t).query : ""}`), q(S, `${U(t).method ?? ""} ${U(t).path ?? ""}${U(t).query ? "?" + U(t).query : ""}`), Z(C, "title", U(t).user_agent), q(w, c);
 				}, [
 					() => mg(U(t).ts),
 					() => U(t).forwarded ? Q("forwarded_title", { chain: U(t).forwarded }) : "",
 					() => Q(U(n).key),
-					() => se(U(t)),
+					() => oe(U(t)),
 					() => U(t).user_agent || Q("none_sent")
 				]), K(e, r);
-			}), M(v), M(r), M(n);
+			}), N(v), N(r), N(n);
 			var y = B(V(n, 2), !0);
 			H((e, t, n, r, i, a, o) => {
 				q(c, e), q(u, t), q(f, n), q(m, r), q(g, i), q(_, a), q(y, o);
@@ -3445,8 +3445,8 @@ function m0(e, t) {
 		};
 		J(da, (e) => {
 			U(C).length === 0 ? e(fa) : e(pa, -1);
-		}), M(ra), H((e, t, n, i, a, o, c, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, D) => {
-			Z(j, "aria-label", e), q(he, `${t ?? ""} `), q(et, n), q(tt, i), q(it, a), q(ot, o), q(ct, c), q(pt, l), q(ht, u), q(gt, d), q(tn, `${f ?? ""} `), q(an, p), q(on, m), q(ln, `${h ?? ""} `), q(fn, g), q(P, _), mn = im(pn, 1, "tile attack svelte-tr1x4p", null, mn, { on: U(r).status.under_attack }), q(gn, `${v ?? ""} `), q(er, y), q(sr, b), q(ur, x), q(mr, `${S ?? ""} `), q(si, `${C ?? ""} `), q(mi, `${w ?? ""} `), q(oa, T), Z(ca, "aria-label", E), Z(la, "aria-pressed", U(s)), q(ua, D);
+		}), N(ra), H((e, t, n, i, a, o, c, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, D) => {
+			Z(M, "aria-label", e), q(me, `${t ?? ""} `), q(_e, n), q(et, i), q(rt, a), q(at, o), q(st, c), q(ft, l), q(mt, u), q(ht, d), q(en, `${f ?? ""} `), q(rn, p), q(an, m), q(cn, `${h ?? ""} `), q(dn, g), q(fn, _), mn = im(pn, 1, "tile attack svelte-tr1x4p", null, mn, { on: U(r).status.under_attack }), q(gn, `${v ?? ""} `), q(er, y), q(sr, b), q(ur, x), q(mr, `${S ?? ""} `), q(si, `${C ?? ""} `), q(mi, `${w ?? ""} `), q(oa, T), Z(ca, "aria-label", E), Z(la, "aria-pressed", U(s)), q(ua, D);
 		}, [
 			() => Q("tiles_label"),
 			() => U(w) ? Q("tile_stopped_m") : Q("tile_stopped"),
@@ -3479,21 +3479,21 @@ function m0(e, t) {
 			() => U(s) ? Q("resume") : Q("pause")
 		]), W("click", la, () => L(s, !U(s))), K(e, o);
 	};
-	J(ue, (e) => {
-		U(r) && !U(r).running ? e(k) : U(r) ? e(A, -1) : e(de, 1);
-	}), K(e, ce), gt();
+	J(le, (e) => {
+		U(r) && !U(r).running ? e(A) : U(r) ? e(j, -1) : e(ue, 1);
+	}), K(e, se), ht();
 }
 nf(["click"]);
 // src/lib/Field.svelte
 var h0 = /* @__PURE__ */ G("<p class=\"hint svelte-4fnvw7\"> </p>"), g0 = /* @__PURE__ */ G("<div><div class=\"label svelte-4fnvw7\"><span> </span> <!></div> <div class=\"control svelte-4fnvw7\"><!> <!></div></div>");
 function $(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "hint", 3, ""), r = mh(t, "wide", 3, !1);
 	var i = g0();
 	let a;
 	var o = R(i), s = R(o), c = B(s, !0), l = V(s, 2), u = (e) => {
 		{
-			let n = /* @__PURE__ */ N(() => Q("about", { label: t.label }));
+			let n = /* @__PURE__ */ P(() => Q("about", { label: t.label }));
 			t1(e, {
 				get text() {
 					return t.help;
@@ -3506,7 +3506,7 @@ function $(e, t) {
 	};
 	J(l, (e) => {
 		t.help && e(u);
-	}), M(o);
+	}), N(o);
 	var d = V(o, 2), f = R(d);
 	rm(f, () => t.children);
 	var p = V(f, 2), m = (e) => {
@@ -3515,14 +3515,14 @@ function $(e, t) {
 	};
 	J(p, (e) => {
 		n() && e(m);
-	}), M(d), M(i), H(() => {
+	}), N(d), N(i), H(() => {
 		a = im(i, 1, "field svelte-4fnvw7", null, a, { wide: r() }), q(c, t.label);
-	}), K(e, i), gt();
+	}), K(e, i), ht();
 }
 // src/lib/Lines.svelte
 var _0 = /* @__PURE__ */ G("<textarea class=\"ks-textarea\" spellcheck=\"false\"></textarea>");
 function ev(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "value", 31, () => ra([])), r = mh(t, "placeholder", 3, ""), i = mh(t, "rows", 3, 3), a = /* @__PURE__ */ I(ra((n() ?? []).join("\n"))), o = JSON.stringify(n() ?? []);
 	os(() => {
 		let e = JSON.stringify(n() ?? []);
@@ -3530,14 +3530,14 @@ function ev(e, t) {
 	});
 	var s = _0();
 	(function(e) {
-		k && /* @__PURE__ */ da(e) !== null && pa(e);
+		A && /* @__PURE__ */ da(e) !== null && pa(e);
 	})(s), H(() => {
 		Z(s, "rows", i()), Z(s, "placeholder", r()), Z(s, "aria-label", t.label), _m(s, U(a));
 	}), W("input", s, function(e) {
 		L(a, e.currentTarget.value, !0);
 		let r = U(a).split(/[\n,]+/).map((e) => e.trim()).filter(Boolean);
 		o = JSON.stringify(r), n(r), t.onchange?.(r);
-	}), K(e, s), gt();
+	}), K(e, s), ht();
 }
 nf(["input"]);
 // src/assets/flags.woff2?inline
@@ -3561,9 +3561,9 @@ function sv() {
 	e.textContent = `@font-face{font-family:"KS Flags";unicode-range:U+1F1E6-1F1FF;src:url(${tv}) format("woff2");font-display:swap}`, document.head.appendChild(e);
 }
 // src/lib/CountryPicker.svelte
-var cv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-apsy5f\" aria-hidden=\"true\"> </span><span class=\"code svelte-apsy5f\"> </span><span class=\"n svelte-apsy5f\"> </span></button>"), lv = /* @__PURE__ */ G("<h3 class=\"svelte-apsy5f\"> </h3> <div class=\"bubbles svelte-apsy5f\"></div>", 1), uv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-apsy5f\" aria-hidden=\"true\"> </span><span class=\"code svelte-apsy5f\"> </span></button>"), dv = /* @__PURE__ */ G("<input class=\"ks-input svelte-apsy5f\" type=\"search\"/>"), fv = /* @__PURE__ */ G("<div class=\"bubbles all svelte-apsy5f\"></div>"), pv = /* @__PURE__ */ G("<div class=\"picker svelte-apsy5f\"><p class=\"how svelte-apsy5f\"> </p> <div class=\"legend svelte-apsy5f\"><span class=\"bubble svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> <span class=\"bubble check svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> <span class=\"bubble block svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> </div> <!> <!> <div class=\"allhead svelte-apsy5f\"><button type=\"button\" class=\"ks-btn small\"> </button> <!></div> <!></div>");
+var cv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-apsy5f\" aria-hidden=\"true\"> </span><span class=\"code svelte-apsy5f\"> </span><span class=\"n svelte-apsy5f\"> </span></button>"), lv = /* @__PURE__ */ G("<h3 class=\"svelte-apsy5f\"> </h3> <div class=\"bubbles svelte-apsy5f\"></div>", 1), uv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-apsy5f\" aria-hidden=\"true\"> </span><span class=\"code svelte-apsy5f\"> </span></button>"), dv = /* @__PURE__ */ G("<input class=\"ks-input svelte-apsy5f\" type=\"search\"/>"), fv = /* @__PURE__ */ G("<div class=\"bubbles all svelte-apsy5f\"></div>"), pv = /* @__PURE__ */ G("<div class=\"picker svelte-apsy5f\"><p class=\"how svelte-apsy5f\"> </p> <div class=\"legend svelte-apsy5f\"><span class=\"bubble svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> <span class=\"bubble check svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> <span class=\"bubble block svelte-apsy5f\"><span class=\"code svelte-apsy5f\">AA</span></span> </div> <!> <!> <div class=\"setall svelte-apsy5f\" role=\"group\"><span> </span> <button type=\"button\" class=\"ks-btn small\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p class=\"ks-sub setall-note svelte-apsy5f\"> </p> <div class=\"allhead svelte-apsy5f\"><button type=\"button\" class=\"ks-btn small\"> </button> <!></div> <!></div>");
 function mv(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "block", 31, () => ra([])), r = mh(t, "check", 31, () => ra([])), i = mh(t, "traffic", 19, () => []);
 	sv();
 	let a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(!1), s = (e) => n().includes(e) ? "block" : r().includes(e) ? "check" : "";
@@ -3571,87 +3571,98 @@ function mv(e, t) {
 		let t = s(e);
 		n(n().filter((t) => t !== e)), r(r().filter((t) => t !== e)), t === "" ? r([...r(), e]) : t === "check" && n([...n(), e]);
 	}
-	let l = /* @__PURE__ */ N(() => i().filter((e) => nv.includes(e.cc))), u = /* @__PURE__ */ N(() => new Set(U(l).map((e) => e.cc))), d = /* @__PURE__ */ N(() => [...n(), ...r()].filter((e) => !U(u).has(e))), f = /* @__PURE__ */ N(() => U(a).trim().toLowerCase()), p = /* @__PURE__ */ N(() => nv.filter((e) => !U(f) || e.toLowerCase() === U(f) || av(e).toLowerCase().includes(U(f)))), m = (e) => {
+	function l(e) {
+		n(e === "block" ? [...nv] : []), r(e === "check" ? [...nv] : []);
+	}
+	let u = /* @__PURE__ */ P(() => i().filter((e) => nv.includes(e.cc))), d = /* @__PURE__ */ P(() => new Set(U(u).map((e) => e.cc))), f = /* @__PURE__ */ P(() => [...n(), ...r()].filter((e) => !U(d).has(e))), p = /* @__PURE__ */ P(() => U(a).trim().toLowerCase()), m = /* @__PURE__ */ P(() => nv.filter((e) => !U(p) || e.toLowerCase() === U(p) || av(e).toLowerCase().includes(U(p)))), h = (e) => {
 		let t = s(e);
 		return `${av(e)} (${e}): ${Q(t === "block" ? "cc_state_block" : t === "check" ? "cc_state_check" : "cc_state_off")}`;
 	};
-	var h = pv(), g = R(h), _ = B(g, !0), v = V(g, 2), y = V(R(v)), b = V(y, 2), x = V(b, 2, !0);
-	M(v);
-	var S = V(v, 2), C = (e) => {
+	var g = pv(), _ = R(g), v = B(_, !0), y = V(_, 2), b = V(R(y)), x = V(b, 2), S = V(x, 2, !0);
+	N(y);
+	var C = V(y, 2), w = (e) => {
 		var t = lv(), n = z(t), r = B(n, !0), i = V(n, 2);
-		Y(i, 21, () => U(l), (e) => e.cc, (e, t) => {
+		Y(i, 21, () => U(u), (e) => e.cc, (e, t) => {
 			var n = cv(), r = R(n), i = B(r, !0), a = V(r), o = B(a, !0), l = B(V(a), !0);
-			M(n), H((e, r, a, s, c) => {
+			N(n), H((e, r, a, s, c) => {
 				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", a), q(i, s), q(o, U(t).cc), q(l, c);
 			}, [
 				() => s(U(t).cc),
-				() => m(U(t).cc) + ". " + Q("cc_requests", { n: pg(U(t).requests) }),
-				() => m(U(t).cc) + "\n" + Q("cc_requests", { n: pg(U(t).requests) }),
+				() => h(U(t).cc) + ". " + Q("cc_requests", { n: pg(U(t).requests) }),
+				() => h(U(t).cc) + "\n" + Q("cc_requests", { n: pg(U(t).requests) }),
 				() => rv(U(t).cc),
 				() => pg(U(t).requests)
 			]), W("click", n, () => c(U(t).cc)), K(e, n);
-		}), M(i), H((e) => q(r, e), [() => Q("cc_seen")]), K(e, t);
+		}), N(i), H((e) => q(r, e), [() => Q("cc_seen")]), K(e, t);
 	};
-	J(S, (e) => {
-		U(l).length && e(C);
+	J(C, (e) => {
+		U(u).length && e(w);
 	});
-	var w = V(S, 2), T = (e) => {
+	var T = V(C, 2), E = (e) => {
 		var t = lv(), n = z(t), r = B(n, !0), i = V(n, 2);
-		Y(i, 20, () => U(d), (e) => e, (e, t) => {
+		Y(i, 20, () => U(f), (e) => e, (e, t) => {
 			var n = uv(), r = R(n), i = B(r, !0), a = B(V(r), !0);
-			M(n), H((e, r, o, s) => {
+			N(n), H((e, r, o, s) => {
 				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", o), q(i, s), q(a, t);
 			}, [
 				() => s(t),
-				() => m(t),
-				() => m(t),
+				() => h(t),
+				() => h(t),
 				() => rv(t)
 			]), W("click", n, () => c(t)), K(e, n);
-		}), M(i), H((e) => q(r, e), [() => Q("cc_chosen")]), K(e, t);
+		}), N(i), H((e) => q(r, e), [() => Q("cc_chosen")]), K(e, t);
 	};
-	J(w, (e) => {
-		U(d).length && e(T);
+	J(T, (e) => {
+		U(f).length && e(E);
 	});
-	var E = V(w, 2), D = R(E), ee = B(D, !0), te = V(D, 2), ne = (e) => {
+	var D = V(T, 2), ee = R(D), te = B(ee, !0), ne = V(ee, 2), re = B(ne, !0), O = V(ne, 2), ie = B(O, !0), ae = V(O, 2), oe = B(ae, !0);
+	N(D);
+	var se = V(D, 2), k = B(se, !0), ce = V(se, 2), le = R(ce), A = B(le, !0), ue = V(le, 2), j = (e) => {
 		var t = dv();
 		X(t), H((e, n) => {
 			Z(t, "placeholder", e), Z(t, "aria-label", n);
 		}, [() => Q("cc_search"), () => Q("cc_search")]), ih(t, () => U(a), (e) => L(a, e)), K(e, t);
 	};
-	J(te, (e) => {
-		U(o) && e(ne);
-	}), M(E);
-	var re = V(E, 2), ie = (e) => {
+	J(ue, (e) => {
+		U(o) && e(j);
+	}), N(ce);
+	var M = V(ce, 2), de = (e) => {
 		var t = fv();
-		Y(t, 20, () => U(p), (e) => e, (e, t) => {
+		Y(t, 20, () => U(m), (e) => e, (e, t) => {
 			var n = uv(), r = R(n), i = B(r, !0), a = B(V(r), !0);
-			M(n), H((e, r, o, s) => {
+			N(n), H((e, r, o, s) => {
 				im(n, 1, `bubble ${e ?? ""}`, "svelte-apsy5f"), Z(n, "aria-label", r), Z(n, "title", o), q(i, s), q(a, t);
 			}, [
 				() => s(t),
-				() => m(t),
-				() => m(t),
+				() => h(t),
+				() => h(t),
 				() => rv(t)
 			]), W("click", n, () => c(t)), K(e, n);
-		}), M(t), K(e, t);
+		}), N(t), K(e, t);
 	};
-	J(re, (e) => {
-		U(o) && e(ie);
-	}), M(h), H((e, t, n, r, i) => {
-		q(_, e), q(y, `${t ?? ""} `), q(b, `${n ?? ""} `), q(x, r), Z(D, "aria-expanded", U(o)), q(ee, i);
+	J(M, (e) => {
+		U(o) && e(de);
+	}), N(g), H((e, t, i, a, s, c, l, u, d, f, p) => {
+		q(v, e), q(b, `${t ?? ""} `), q(x, `${i ?? ""} `), q(S, a), Z(D, "aria-label", s), q(te, c), q(re, l), q(ie, u), ae.disabled = !n().length && !r().length, q(oe, d), q(k, f), Z(le, "aria-expanded", U(o)), q(A, p);
 	}, [
 		() => Q("cc_how"),
 		() => Q("cc_state_off"),
 		() => Q("cc_state_check"),
 		() => Q("cc_state_block"),
+		() => Q("cc_set_all"),
+		() => Q("cc_set_all"),
+		() => Q("cc_all_check"),
+		() => Q("cc_all_block"),
+		() => Q("cc_all_clear"),
+		() => Q("cc_set_all_note"),
 		() => U(o) ? Q("cc_hide_all") : Q("cc_show_all")
-	]), W("click", D, () => L(o, !U(o))), K(e, h), gt();
+	]), W("click", ne, () => l("check")), W("click", O, () => l("block")), W("click", ae, () => l("")), W("click", le, () => L(o, !U(o))), K(e, g), ht();
 }
 nf(["click"]);
 // src/lib/RegionPicker.svelte
 var hv = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-x2sdz9\" aria-hidden=\"true\"> </span><span class=\"code svelte-x2sdz9\"> </span><span class=\"n svelte-x2sdz9\"> </span></button>"), gv = /* @__PURE__ */ G("<h3 class=\"svelte-x2sdz9\"> </h3> <div class=\"bubbles svelte-x2sdz9\"></div>", 1), _v = /* @__PURE__ */ G("<button type=\"button\"><span class=\"flag svelte-x2sdz9\" aria-hidden=\"true\"> </span><span class=\"code svelte-x2sdz9\"> </span></button>"), ey = /* @__PURE__ */ G("<option> </option>"), ty = /* @__PURE__ */ G("<p class=\"how svelte-x2sdz9\"> </p>"), ny = /* @__PURE__ */ G("<div class=\"picker svelte-x2sdz9\"><p class=\"how svelte-x2sdz9\"> </p> <div class=\"legend svelte-x2sdz9\"><span class=\"bubble check svelte-x2sdz9\"> </span> <span class=\"bubble block svelte-x2sdz9\"> </span> <span class=\"bubble allow svelte-x2sdz9\"> </span></div> <!> <!> <div class=\"addrow svelte-x2sdz9\"><input class=\"ks-input cc svelte-x2sdz9\" type=\"text\" maxlength=\"2\" placeholder=\"US\"/> <select class=\"ks-input svelte-x2sdz9\"><option> </option><!></select> <button type=\"button\" class=\"ks-btn small\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button></div> <!></div>");
 function ry(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "block", 31, () => ra([])), r = mh(t, "check", 31, () => ra([])), i = mh(t, "allow", 31, () => ra([])), a = mh(t, "traffic", 19, () => []), o = (e, t) => e.toLowerCase() === t.toLowerCase(), s = (e, t) => e.some((e) => o(e, t)), c = (e) => s(n(), e) ? "block" : s(r(), e) ? "check" : s(i(), e) ? "allow" : "";
 	function l(e, t) {
 		n(n().filter((t) => !o(t, e))), r(r().filter((t) => !o(t, e))), i(i().filter((t) => !o(t, e))), t === "check" ? r([...r(), e]) : t === "block" ? n([...n(), e]) : t === "allow" && i([...i(), e]);
@@ -3667,7 +3678,7 @@ function ry(e, t) {
 	}, p = (e) => Q(e === "block" ? "rg_state_block" : e === "check" ? "rg_state_check" : e === "allow" ? "rg_state_allow" : "cc_state_off"), m = (e) => {
 		let [t, n] = f(e);
 		return `${n}, ${av(t)}: ${p(c(e))}`;
-	}, h = /* @__PURE__ */ N(() => a().slice(0, 40)), g = /* @__PURE__ */ N(() => new Set(U(h).map((e) => e.region.toLowerCase()))), _ = /* @__PURE__ */ N(() => [
+	}, h = /* @__PURE__ */ P(() => a().slice(0, 40)), g = /* @__PURE__ */ P(() => new Set(U(h).map((e) => e.region.toLowerCase()))), _ = /* @__PURE__ */ P(() => [
 		...n(),
 		...r(),
 		...i()
@@ -3677,11 +3688,11 @@ function ry(e, t) {
 		U(b) && /^[A-Z]{2}$/.test(t) && (l(`${t}:${U(b)}`, e), L(b, ""));
 	}
 	var C = ny(), w = R(C), T = B(w, !0), E = V(w, 2), D = R(E), ee = B(D, !0), te = V(D, 2), ne = B(te, !0), re = B(V(te, 2), !0);
-	M(E);
-	var ie = V(E, 2), ae = (e) => {
+	N(E);
+	var O = V(E, 2), ie = (e) => {
 		var t = gv(), n = z(t), r = B(n, !0), i = V(n, 2);
 		Y(i, 21, () => U(h), (e) => e.region, (e, t) => {
-			let n = /* @__PURE__ */ N(() => {
+			let n = /* @__PURE__ */ P(() => {
 				let [e, n] = f(U(t).region);
 				return {
 					c: e,
@@ -3689,7 +3700,7 @@ function ry(e, t) {
 				};
 			});
 			var r = hv(), i = R(r), a = B(i, !0), o = V(i), s = B(o, !0), l = B(V(o), !0);
-			M(r), H((e, t, i, o, c) => {
+			N(r), H((e, t, i, o, c) => {
 				im(r, 1, `bubble ${e ?? ""}`, "svelte-x2sdz9"), Z(r, "aria-label", t), Z(r, "title", i), q(a, o), q(s, U(n).name), q(l, c);
 			}, [
 				() => c(U(t).region),
@@ -3698,15 +3709,15 @@ function ry(e, t) {
 				() => rv(U(n).c),
 				() => pg(U(t).requests)
 			]), W("click", r, () => d(U(t).region)), K(e, r);
-		}), M(i), H((e) => q(r, e), [() => Q("rg_seen")]), K(e, t);
+		}), N(i), H((e) => q(r, e), [() => Q("rg_seen")]), K(e, t);
 	};
-	J(ie, (e) => {
-		U(h).length && e(ae);
+	J(O, (e) => {
+		U(h).length && e(ie);
 	});
-	var oe = V(ie, 2), se = (e) => {
+	var ae = V(O, 2), oe = (e) => {
 		var t = gv(), n = z(t), r = B(n, !0), i = V(n, 2);
 		Y(i, 20, () => U(_), (e) => e, (e, t) => {
-			let n = /* @__PURE__ */ N(() => {
+			let n = /* @__PURE__ */ P(() => {
 				let [e, n] = f(t);
 				return {
 					c: e,
@@ -3714,7 +3725,7 @@ function ry(e, t) {
 				};
 			});
 			var r = _v(), i = R(r), a = B(i, !0), o = B(V(i), !0);
-			M(r), H((e, t, i, s) => {
+			N(r), H((e, t, i, s) => {
 				im(r, 1, `bubble ${e ?? ""}`, "svelte-x2sdz9"), Z(r, "aria-label", t), Z(r, "title", i), q(a, s), q(o, U(n).name);
 			}, [
 				() => c(t),
@@ -3722,30 +3733,30 @@ function ry(e, t) {
 				() => m(t),
 				() => rv(U(n).c)
 			]), W("click", r, () => d(t)), K(e, r);
-		}), M(i), H((e) => q(r, e), [() => Q("cc_chosen")]), K(e, t);
+		}), N(i), H((e) => q(r, e), [() => Q("cc_chosen")]), K(e, t);
 	};
-	J(oe, (e) => {
-		U(_).length && e(se);
+	J(ae, (e) => {
+		U(_).length && e(oe);
 	});
-	var ce = V(oe, 2), O = R(ce);
-	X(O);
-	var le = V(O, 2), ue = R(le), k = B(ue, !0);
-	ue.value = ue.__value = "", Y(V(ue), 16, () => U(y), (e) => e, (e, t) => {
+	var se = V(ae, 2), k = R(se);
+	X(k);
+	var ce = V(k, 2), le = R(ce), A = B(le, !0);
+	le.value = le.__value = "", Y(V(le), 16, () => U(y), (e) => e, (e, t) => {
 		var n = ey(), r = B(n, !0), i = {};
 		H(() => {
 			q(r, t), i !== (i = t) && (n.value = (n.__value = i) ?? "");
 		}), K(e, n);
-	}), M(le), um(le);
-	var de = V(le, 2), A = B(de, !0), j = V(de, 2), fe = B(j, !0), pe = V(j, 2), me = B(pe, !0);
-	M(ce);
-	var he = V(ce, 2), ge = (e) => {
+	}), N(ce), um(ce);
+	var ue = V(ce, 2), j = B(ue, !0), M = V(ue, 2), de = B(M, !0), fe = V(M, 2), pe = B(fe, !0);
+	N(se);
+	var me = V(se, 2), he = (e) => {
 		var t = ty(), n = B(t, !0);
 		H(() => q(n, U(x))), K(e, t);
 	};
-	J(he, (e) => {
-		U(x) && e(ge);
-	}), M(C), H((e, t, n, r, i, a, o, s, c, l) => {
-		q(T, e), q(ee, t), q(ne, n), q(re, r), Z(O, "aria-label", i), le.disabled = !U(y).length, Z(le, "aria-label", a), q(k, o), de.disabled = !U(b), q(A, s), j.disabled = !U(b), q(fe, c), pe.disabled = !U(b), q(me, l);
+	J(me, (e) => {
+		U(x) && e(he);
+	}), N(C), H((e, t, n, r, i, a, o, s, c, l) => {
+		q(T, e), q(ee, t), q(ne, n), q(re, r), Z(k, "aria-label", i), ce.disabled = !U(y).length, Z(ce, "aria-label", a), q(A, o), ue.disabled = !U(b), q(j, s), M.disabled = !U(b), q(de, c), fe.disabled = !U(b), q(pe, l);
 	}, [
 		() => Q("rg_how"),
 		() => Q("rg_state_check"),
@@ -3757,7 +3768,7 @@ function ry(e, t) {
 		() => Q("rg_state_check"),
 		() => Q("rg_state_block"),
 		() => Q("rg_state_allow")
-	]), W("change", O, async function() {
+	]), W("change", k, async function() {
 		let e = U(v).trim().toUpperCase();
 		if (L(y, [], !0), L(b, ""), L(x, ""), /^[A-Z]{2}$/.test(e)) try {
 			let t = await og("/regions?cc=" + e);
@@ -3765,7 +3776,7 @@ function ry(e, t) {
 		} catch (e) {
 			L(x, e.message, !0);
 		}
-	}), ih(O, () => U(v), (e) => L(v, e)), dm(le, () => U(b), (e) => L(b, e)), W("click", de, () => S("check")), W("click", j, () => S("block")), W("click", pe, () => S("allow")), K(e, C), gt();
+	}), ih(k, () => U(v), (e) => L(v, e)), dm(ce, () => U(b), (e) => L(b, e)), W("click", ue, () => S("check")), W("click", M, () => S("block")), W("click", fe, () => S("allow")), K(e, C), ht();
 }
 nf(["click", "change"]);
 // src/lib/profiles.js
@@ -3819,16 +3830,27 @@ function my(e, t) {
 	e.policy.strictness = t, e.policy.challenge_threshold = n.challenge, e.policy.deny_threshold = n.deny, e.challenge.difficulty = n.difficulty, e.challenge.attack_difficulty = n.attack, e.challenge.cookie_ttl_secs = n.ttl, e.challenge.pass_budget = n.budget, ly(sy(e, "search"), n.search), ly(sy(e, "catalog"), n.catalog), ly(sy(e, "everything"), n.everything), e.policy.not_found_block.after = n.notFound, e.adaptive.hot_rps_threshold = n.spike;
 }
 // src/Settings.svelte
-var hy = /* @__PURE__ */ G("<label><input type=\"radio\" name=\"ks-mode\" class=\"svelte-1v8xn86\"/> <span class=\"t svelte-1v8xn86\"> </span> <span class=\"d svelte-1v8xn86\"> </span></label>"), gy = /* @__PURE__ */ G("<label><input type=\"radio\" name=\"ks-profile\" class=\"svelte-1v8xn86\"/> <span class=\"num svelte-1v8xn86\"> </span> <span class=\"t svelte-1v8xn86\"> </span></label>"), _y = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" maxlength=\"80\"/>"), e2 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\"/>"), t2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"0.1\" max=\"365\" step=\"0.5\"/> <span> </span></div>"), n2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"0\" max=\"100000\" step=\"10\"/> <span> </span></div>"), r2 = /* @__PURE__ */ G("<div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label></div>"), i2 = /* @__PURE__ */ G("<div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div>"), a2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), o2 = /* @__PURE__ */ G("<!> <div class=\"switchrow svelte-1v8xn86\" style=\"margin-top:8px\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div>", 1), s2 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small\"> </button>"), c2 = /* @__PURE__ */ G("<p> </p>"), l2 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" placeholder=\"16509 8075\"/>"), u2 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" placeholder=\"AS64500\"/>"), d2 = /* @__PURE__ */ G("<p> <!></p> <!> <!> <!>", 1), f2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"1000\"/><span> </span></div>"), p2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"1440\"/><span> </span></div>"), m2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"720\"/><span> </span></div>"), h2 = /* @__PURE__ */ G("<p class=\"ks-note error\"> </p>"), g2 = /* @__PURE__ */ G("<p class=\"dbline svelte-1v8xn86\"><!> <button type=\"button\" class=\"ks-btn small\"> </button> <a href=\"https://db-ip.com\" target=\"_blank\" rel=\"noopener\">IP Geolocation by DB-IP</a></p> <!> <!>", 1), _2 = /* @__PURE__ */ G("<p> </p> <div class=\"switchrow dbswitch svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!>", 1), e4 = /* @__PURE__ */ G("<p class=\"ks-note warn\"> </p>"), t4 = /* @__PURE__ */ G("<p class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small\"> </button></p>"), n4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"50\" step=\"50\"/><span> </span></div>"), r4 = /* @__PURE__ */ G("<p class=\"src svelte-1v8xn86\"> </p>"), i4 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" placeholder=\"CA GB MX\"/> <!>", 1), a4 = /* @__PURE__ */ G("<span class=\"cpill svelte-1v8xn86\"><span class=\"cflag svelte-1v8xn86\" aria-hidden=\"true\"> </span> <span class=\"n svelte-1v8xn86\"> </span> <button type=\"button\" class=\"ks-btn small\"> </button></span>"), o4 = /* @__PURE__ */ G("<p class=\"src warnline svelte-1v8xn86\"> <!></p>"), s4 = /* @__PURE__ */ G("<span class=\"cpill blocked svelte-1v8xn86\"><span class=\"cflag svelte-1v8xn86\" aria-hidden=\"true\"> </span> <span class=\"n svelte-1v8xn86\"> </span> <button type=\"button\" class=\"ks-btn small\"> </button></span>"), c4 = /* @__PURE__ */ G("<h3 class=\"autoh svelte-1v8xn86\"> </h3> <div class=\"cpills svelte-1v8xn86\"></div>", 1), l4 = /* @__PURE__ */ G("<p class=\"src err svelte-1v8xn86\" role=\"alert\"> </p>"), u4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"30\"/><span> </span></div>"), d4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\" max=\"5000\"/><span> </span></div>"), f4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span><span class=\"ks-sub\"> </span></div>"), p4 = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"modes svelte-1v8xn86\" role=\"radiogroup\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2><span class=\"ks-sub\"> </span></div> <div class=\"profiles svelte-1v8xn86\" role=\"radiogroup\"></div> <p class=\"ptext svelte-1v8xn86\"> </p></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <div class=\"switchrow cloudswitch svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!> <!> <!> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <div class=\"autoc svelte-1v8xn86\"><h3 class=\"autoh svelte-1v8xn86\"> <!></h3> <!> <!> <!></div> <div class=\"autoc svelte-1v8xn86\"><div class=\"switchrow cabswitch svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!> <!> <!> <!> <!></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!></div>", 1);
+var hy = /* @__PURE__ */ G("<label><input type=\"radio\" name=\"ks-mode\" class=\"svelte-1v8xn86\"/> <span class=\"t svelte-1v8xn86\"> </span> <span class=\"d svelte-1v8xn86\"> </span></label>"), gy = /* @__PURE__ */ G("<label><input type=\"radio\" name=\"ks-profile\" class=\"svelte-1v8xn86\"/> <span class=\"num svelte-1v8xn86\"> </span> <span class=\"t svelte-1v8xn86\"> </span></label>"), _y = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" maxlength=\"80\"/>"), e2 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\"/>"), t2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"0.1\" max=\"365\" step=\"0.5\"/> <span> </span></div>"), n2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"0\" max=\"100000\" step=\"10\"/> <span> </span></div>"), r2 = /* @__PURE__ */ G("<div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label></div>"), i2 = /* @__PURE__ */ G("<div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div>"), a2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), o2 = /* @__PURE__ */ G("<p> </p>"), s2 = /* @__PURE__ */ G("<!> <div class=\"switchrow svelte-1v8xn86\" style=\"margin-top:8px\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <p> <button type=\"button\" class=\"ks-btn small\"> </button></p> <!>", 1), c2 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small\"> </button>"), l2 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" placeholder=\"16509 8075\"/>"), u2 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" placeholder=\"AS64500\"/>"), d2 = /* @__PURE__ */ G("<p> <!></p> <!> <!> <!>", 1), f2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"1000\"/><span> </span></div>"), p2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"1440\"/><span> </span></div>"), m2 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"720\"/><span> </span></div>"), h2 = /* @__PURE__ */ G("<p class=\"ks-note error\"> </p>"), g2 = /* @__PURE__ */ G("<p class=\"dbline svelte-1v8xn86\"><!> <button type=\"button\" class=\"ks-btn small\"> </button> <a href=\"https://db-ip.com\" target=\"_blank\" rel=\"noopener\">IP Geolocation by DB-IP</a></p> <!> <!>", 1), _2 = /* @__PURE__ */ G("<p> </p> <div class=\"switchrow dbswitch svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!>", 1), e4 = /* @__PURE__ */ G("<p class=\"ks-note warn\"> </p>"), t4 = /* @__PURE__ */ G("<p class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small\"> </button></p>"), n4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"50\" step=\"50\"/><span> </span></div>"), r4 = /* @__PURE__ */ G("<p class=\"src svelte-1v8xn86\"> </p>"), i4 = /* @__PURE__ */ G("<input class=\"ks-input\" type=\"text\" placeholder=\"CA GB MX\"/> <!>", 1), a4 = /* @__PURE__ */ G("<span class=\"cpill svelte-1v8xn86\"><span class=\"cflag svelte-1v8xn86\" aria-hidden=\"true\"> </span> <span class=\"n svelte-1v8xn86\"> </span> <button type=\"button\" class=\"ks-btn small\"> </button></span>"), o4 = /* @__PURE__ */ G("<p class=\"src warnline svelte-1v8xn86\"> <!></p>"), s4 = /* @__PURE__ */ G("<span class=\"cpill blocked svelte-1v8xn86\"><span class=\"cflag svelte-1v8xn86\" aria-hidden=\"true\"> </span> <span class=\"n svelte-1v8xn86\"> </span> <button type=\"button\" class=\"ks-btn small\"> </button></span>"), c4 = /* @__PURE__ */ G("<h3 class=\"autoh svelte-1v8xn86\"> </h3> <div class=\"cpills svelte-1v8xn86\"></div>", 1), l4 = /* @__PURE__ */ G("<p class=\"src err svelte-1v8xn86\" role=\"alert\"> </p>"), u4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"30\"/><span> </span></div>"), d4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\" max=\"5000\"/><span> </span></div>"), f4 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span><span class=\"ks-sub\"> </span></div>"), p4 = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"modes svelte-1v8xn86\" role=\"radiogroup\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2><span class=\"ks-sub\"> </span></div> <div class=\"profiles svelte-1v8xn86\" role=\"radiogroup\"></div> <p class=\"ptext svelte-1v8xn86\"> </p></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <div class=\"switchrow cloudswitch svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2><span class=\"ks-sub\"> </span></div> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!> <!> <!> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <div class=\"autoc svelte-1v8xn86\"><h3 class=\"autoh svelte-1v8xn86\"> <!></h3> <!> <!> <!></div> <div class=\"autoc svelte-1v8xn86\"><div class=\"switchrow cabswitch svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!> <!> <!> <!> <!></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchrow svelte-1v8xn86\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span> <span> </span></label> <!></div> <!></div>", 1);
 function m4(e, t) {
-	ht(t, !0);
-	let n = [], r = mh(t, "draft", 15), i = mh(t, "live", 3, null), a = /* @__PURE__ */ N(() => ({
+	mt(t, !0);
+	let n = [], r = mh(t, "draft", 15), i = mh(t, "live", 3, null), a = /* @__PURE__ */ P(() => ({
 		seen: i()?.country?.cloudflare_seen ?? 0,
 		ranges: i()?.country?.db_ranges ?? 0,
 		built: i()?.country?.db_built ?? 0,
 		error: i()?.country?.db_error ?? ""
-	})), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(""), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I("");
-	async function u(e = "country") {
+	})), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(""), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(""), u = /* @__PURE__ */ I(!1), d = /* @__PURE__ */ I(""), f = /* @__PURE__ */ I(!1), p = /* @__PURE__ */ I(null), m = /* @__PURE__ */ P(() => U(p) ?? i()?.auto_trusted ?? []);
+	async function h() {
+		L(u, !0), L(d, ""), L(f, !1);
+		try {
+			let e = await sg("/relays/recheck");
+			L(p, e.auto_trusted ?? [], !0), L(d, e.found ? Q("relay_found", { ip: e.found }) : e.enabled === !1 ? Q("relay_off") : Q("relay_not_found"), !0), t.refresh?.();
+		} catch (e) {
+			L(d, e.message, !0), L(f, !0);
+		} finally {
+			L(u, !1);
+		}
+	}
+	async function g(e = "country") {
 		L(o, !0), L(s, ""), L(c, !1), L(l, e, !0);
 		try {
 			let e = await sg("/country-db", {});
@@ -3839,7 +3861,7 @@ function m4(e, t) {
 			L(o, !1);
 		}
 	}
-	let d = [
+	let _ = [
 		{
 			id: "monitor",
 			title: Q("mode_monitor"),
@@ -3855,7 +3877,7 @@ function m4(e, t) {
 			title: Q("mode_off"),
 			text: Q("mode_off_text")
 		}
-	], f = [
+	], v = [
 		{
 			name: "catalog-check",
 			label: Q("sw_catalog_check")
@@ -3888,23 +3910,23 @@ function m4(e, t) {
 			name: "deep-paging",
 			label: Q("sw_deep_paging")
 		}
-	], p = (e) => "rule_" + e.name.replaceAll("-", "_"), m = (e, t) => !eg.startsWith("en") && tg(p(e)) ? Q(p(e)) : e.description || t.label, h = (e) => r().rules?.find((t) => t.name === e), g = (e) => r().rate_limits?.find((t) => t.name === e), _ = (e) => Math.round(e.requests / e.per_secs * 60);
-	function v(e, t) {
+	], y = (e) => "rule_" + e.name.replaceAll("-", "_"), b = (e, t) => !eg.startsWith("en") && tg(y(e)) ? Q(y(e)) : e.description || t.label, x = (e) => r().rules?.find((t) => t.name === e), S = (e) => r().rate_limits?.find((t) => t.name === e), C = (e) => Math.round(e.requests / e.per_secs * 60);
+	function w(e, t) {
 		let n = Math.max(1, Math.round(Number(t) || 1)), r = e.burst && e.requests ? e.burst / e.requests : .5;
 		e.requests = n, e.per_secs = 60, e.burst = Math.max(1, Math.round(n * r));
 	}
-	let y = /* @__PURE__ */ N(() => dy(r())), b = /* @__PURE__ */ N(() => !fy(r(), U(y))), x = /* @__PURE__ */ N(() => i()?.geo ?? {}), S = /* @__PURE__ */ N(() => r().policy.cloud_check), C = (e) => (e ?? []).join(" "), w = (e) => [...new Set(e.toUpperCase().split(/[^0-9A-Z]+/).map((e) => Number(e.replace(/^AS/, ""))).filter((e) => Number.isInteger(e) && e > 0))], T = /* @__PURE__ */ N(() => [...new Set((i()?.cloud_networks ?? []).map((e) => e.name))].join(", ")), E = /* @__PURE__ */ N(() => r().policy.country_auto_block), D = /* @__PURE__ */ N(() => i()?.country_auto ?? []), ee = /* @__PURE__ */ N(() => i()?.country_main ?? []), te = /* @__PURE__ */ N(() => (U(E).exempt ?? []).join(" ")), ne = /* @__PURE__ */ N(() => (i()?.country_day ?? []).filter((e) => e.requests > (U(E).requests || 0) && !U(ee).includes(e.cc) && !(U(E).exempt ?? []).includes(e.cc) && !r().policy.block_countries.includes(e.cc) && !U(D).some((t) => t.cc === e.cc))), re = /* @__PURE__ */ I(""), ie = /* @__PURE__ */ I("");
-	async function ae(e) {
-		L(re, e, !0), L(ie, "");
+	let T = /* @__PURE__ */ P(() => dy(r())), E = /* @__PURE__ */ P(() => !fy(r(), U(T))), D = /* @__PURE__ */ P(() => i()?.geo ?? {}), ee = /* @__PURE__ */ P(() => r().policy.cloud_check), te = (e) => (e ?? []).join(" "), ne = (e) => [...new Set(e.toUpperCase().split(/[^0-9A-Z]+/).map((e) => Number(e.replace(/^AS/, ""))).filter((e) => Number.isInteger(e) && e > 0))], re = /* @__PURE__ */ P(() => [...new Set((i()?.cloud_networks ?? []).map((e) => e.name))].join(", ")), O = /* @__PURE__ */ P(() => r().policy.country_auto_block), ie = /* @__PURE__ */ P(() => i()?.country_auto ?? []), ae = /* @__PURE__ */ P(() => i()?.country_main ?? []), oe = /* @__PURE__ */ P(() => (U(O).exempt ?? []).join(" ")), se = /* @__PURE__ */ P(() => (i()?.country_day ?? []).filter((e) => e.requests > (U(O).requests || 0) && !U(ae).includes(e.cc) && !(U(O).exempt ?? []).includes(e.cc) && !r().policy.block_countries.includes(e.cc) && !U(ie).some((t) => t.cc === e.cc))), k = /* @__PURE__ */ I(""), ce = /* @__PURE__ */ I("");
+	async function le(e) {
+		L(k, e, !0), L(ce, "");
 		try {
 			await lg("/country-blocks?cc=" + encodeURIComponent(e)), await t.refresh?.();
 		} catch (e) {
-			L(ie, e.message, !0);
+			L(ce, e.message, !0);
 		} finally {
-			L(re, "");
+			L(k, "");
 		}
 	}
-	let oe = [
+	let A = [
 		{
 			n: 1,
 			title: Q("profile_1"),
@@ -3930,49 +3952,49 @@ function m4(e, t) {
 			title: Q("profile_5"),
 			text: Q("profile_5_text")
 		}
-	], se = /* @__PURE__ */ N(() => Math.round(r().challenge.cookie_ttl_secs / 86400 * 10) / 10);
-	var ce = p4(), O = z(ce), le = R(O), ue = B(R(le), !0);
-	M(le);
-	var k = V(le, 2);
-	Y(k, 21, () => d, (e) => e.id, (e, t) => {
+	], ue = /* @__PURE__ */ P(() => Math.round(r().challenge.cookie_ttl_secs / 86400 * 10) / 10);
+	var j = p4(), M = z(j), de = R(M), pe = B(R(de), !0);
+	N(de);
+	var me = V(de, 2);
+	Y(me, 21, () => _, (e) => e.id, (e, t) => {
 		var i = hy();
 		let a;
 		var o = R(i);
 		X(o);
 		var s, c = V(o, 2), l = B(c, !0), u = B(V(c, 2), !0);
-		M(i), H(() => {
+		N(i), H(() => {
 			a = im(i, 1, "mode svelte-1v8xn86", null, a, { active: r().server.mode === U(t).id }), s !== (s = U(t).id) && (o.value = (o.__value = s) ?? ""), q(l, U(t).title), q(u, U(t).text);
 		}), oh(n, [], o, () => (U(t).id, r().server.mode), (e) => r(r().server.mode = e, !0)), K(e, i);
-	}), M(k), M(O);
-	var de = V(O, 2), A = R(de), j = R(A), fe = R(j), me = V(fe);
+	}), N(me), N(M);
+	var he = V(M, 2), ge = R(he), _e = R(ge), et = R(_e), tt = V(et);
 	{
-		let e = /* @__PURE__ */ N(() => Q("profile_help"));
-		t1(me, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("profile_help"));
+		t1(tt, { get text() {
 			return U(e);
 		} });
 	}
-	M(j);
-	var he = B(V(j), !0);
-	M(A);
-	var ge = V(A, 2);
-	Y(ge, 21, () => oe, (e) => e.n, (e, t) => {
+	N(_e);
+	var nt = B(V(_e), !0);
+	N(ge);
+	var rt = V(ge, 2);
+	Y(rt, 21, () => A, (e) => e.n, (e, t) => {
 		var n = gy();
 		let i;
 		var a = R(n);
 		X(a);
 		var o = V(a, 2), s = B(o, !0), c = B(V(o, 2), !0);
-		M(n), H(() => {
-			i = im(n, 1, "profile svelte-1v8xn86", null, i, { active: U(y) === U(t).n }), eh(a, U(y) === U(t).n), q(s, U(t).n), q(c, U(t).title);
+		N(n), H(() => {
+			i = im(n, 1, "profile svelte-1v8xn86", null, i, { active: U(T) === U(t).n }), eh(a, U(T) === U(t).n), q(s, U(t).n), q(c, U(t).title);
 		}), W("change", a, () => my(r(), U(t).n)), K(e, n);
-	}), M(ge);
-	var _e = B(V(ge, 2), !0);
-	M(de);
-	var et = V(de, 2), tt = R(et), nt = R(tt), rt = B(nt, !0), it = B(V(nt), !0);
-	M(tt);
-	var at = V(tt, 2);
+	}), N(rt);
+	var it = B(V(rt, 2), !0);
+	N(he);
+	var at = V(he, 2), ot = R(at), st = R(ot), ct = B(st, !0), lt = B(V(st), !0);
+	N(ot);
+	var ut = V(ot, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_brand")), t = /* @__PURE__ */ N(() => Q("f_brand_help"));
-		$(at, {
+		let e = /* @__PURE__ */ P(() => Q("f_brand")), t = /* @__PURE__ */ P(() => Q("f_brand_help"));
+		$(ut, {
 			get label() {
 				return U(e);
 			},
@@ -3986,10 +4008,10 @@ function m4(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var ot = V(at, 2);
+	var dt = V(ut, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_logo")), t = /* @__PURE__ */ N(() => Q("f_logo_help"));
-		$(ot, {
+		let e = /* @__PURE__ */ P(() => Q("f_logo")), t = /* @__PURE__ */ P(() => Q("f_logo_help"));
+		$(dt, {
 			get label() {
 				return U(e);
 			},
@@ -4003,10 +4025,10 @@ function m4(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var st = V(ot, 2);
+	var ft = V(dt, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_remember")), t = /* @__PURE__ */ N(() => Q("f_remember_help"));
-		$(st, {
+		let e = /* @__PURE__ */ P(() => Q("f_remember")), t = /* @__PURE__ */ P(() => Q("f_remember_help"));
+		$(ft, {
 			get label() {
 				return U(e);
 			},
@@ -4017,17 +4039,17 @@ function m4(e, t) {
 				var n = t2(), i = R(n);
 				X(i);
 				var a = B(V(i, 2), !0);
-				M(n), H((e) => {
-					_m(i, U(se)), q(a, e);
+				N(n), H((e) => {
+					_m(i, U(ue)), q(a, e);
 				}, [() => Q("unit_days")]), W("change", i, (e) => r(r().challenge.cookie_ttl_secs = Math.max(600, Math.round(Number(e.currentTarget.value) * 86400)), !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var ct = V(st, 2);
+	var pt = V(ft, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_pass_budget")), t = /* @__PURE__ */ N(() => Q("f_pass_budget_help"));
-		$(ct, {
+		let e = /* @__PURE__ */ P(() => Q("f_pass_budget")), t = /* @__PURE__ */ P(() => Q("f_pass_budget_help"));
+		$(pt, {
 			get label() {
 				return U(e);
 			},
@@ -4038,17 +4060,17 @@ function m4(e, t) {
 				var n = n2(), i = R(n);
 				X(i);
 				var a = B(V(i, 2), !0);
-				M(n), H((e) => {
+				N(n), H((e) => {
 					_m(i, r().challenge.pass_budget ?? 300), q(a, e);
 				}, [() => Q("unit_pages")]), W("input", i, (e) => r(r().challenge.pass_budget = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)), !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var lt = V(ct, 2);
+	var gt = V(pt, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_automation")), t = /* @__PURE__ */ N(() => Q("f_automation_help"));
-		$(lt, {
+		let e = /* @__PURE__ */ P(() => Q("f_automation")), t = /* @__PURE__ */ P(() => Q("f_automation_help"));
+		$(gt, {
 			get label() {
 				return U(e);
 			},
@@ -4059,25 +4081,25 @@ function m4(e, t) {
 				var n = r2(), i = R(n), a = R(i);
 				X(a);
 				var o = B(V(a, 4), !0);
-				M(i), M(n), H((e) => {
+				N(i), N(n), H((e) => {
 					eh(a, r().challenge.reject_automation !== !1), q(o, e);
 				}, [() => Q("reject_automation")]), W("change", a, (e) => r(r().challenge.reject_automation = e.currentTarget.checked, !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	M(et);
-	var ut = V(et, 2), dt = R(ut), ft = B(R(dt), !0);
-	M(dt), Y(V(dt, 2), 17, () => f, (e) => e.name, (e, t) => {
-		let n = /* @__PURE__ */ N(() => h(U(t).name));
+	N(at);
+	var _t = V(at, 2), en = R(_t), tn = B(R(en), !0);
+	N(en), Y(V(en, 2), 17, () => v, (e) => e.name, (e, t) => {
+		let n = /* @__PURE__ */ P(() => x(U(t).name));
 		var r = hf(), i = z(r), a = (e) => {
 			var r = i2(), i = R(r), a = R(i);
 			X(a);
 			var o = B(V(a, 4), !0);
-			M(i);
+			N(i);
 			var s = V(i, 2);
 			{
-				let e = /* @__PURE__ */ N(() => m(U(n), U(t))), r = /* @__PURE__ */ N(() => Q("about", { label: U(t).label }));
+				let e = /* @__PURE__ */ P(() => b(U(n), U(t))), r = /* @__PURE__ */ P(() => Q("about", { label: U(t).label }));
 				t1(s, {
 					get text() {
 						return U(e);
@@ -4087,17 +4109,17 @@ function m4(e, t) {
 					}
 				});
 			}
-			M(r), H(() => q(o, U(t).label)), sh(a, () => U(n).enabled, (e) => U(n).enabled = e), K(e, r);
+			N(r), H(() => q(o, U(t).label)), sh(a, () => U(n).enabled, (e) => U(n).enabled = e), K(e, r);
 		};
 		J(i, (e) => {
 			U(n) && e(a);
 		}), K(e, r);
-	}), M(ut);
-	var pt = V(ut, 2), mt = R(pt), _t = R(mt), en = B(_t, !0), tn = B(V(_t), !0);
-	M(mt);
-	var nn = V(mt, 2), rn = (e) => {
+	}), N(_t);
+	var nn = V(_t, 2), rn = R(nn), an = R(rn), on = B(an, !0), sn = B(V(an), !0);
+	N(rn);
+	var cn = V(rn, 2), ln = (e) => {
 		{
-			let t = /* @__PURE__ */ N(() => Q("f_searches")), n = /* @__PURE__ */ N(() => Q("f_searches_help"));
+			let t = /* @__PURE__ */ P(() => Q("f_searches")), n = /* @__PURE__ */ P(() => Q("f_searches_help"));
 			$(e, {
 				get label() {
 					return U(t);
@@ -4109,20 +4131,20 @@ function m4(e, t) {
 					var n = a2(), r = R(n);
 					X(r);
 					var i = B(V(r), !0);
-					M(n), H((e, t) => {
+					N(n), H((e, t) => {
 						_m(r, e), q(i, t);
-					}, [() => _(g("search")), () => Q("unit_per_minute")]), W("change", r, (e) => v(g("search"), e.currentTarget.value)), K(e, n);
+					}, [() => C(S("search")), () => Q("unit_per_minute")]), W("change", r, (e) => w(S("search"), e.currentTarget.value)), K(e, n);
 				},
 				$$slots: { default: !0 }
 			});
 		}
-	}, an = /* @__PURE__ */ N(() => g("search"));
-	J(nn, (e) => {
-		U(an) && e(rn);
+	}, un = /* @__PURE__ */ P(() => S("search"));
+	J(cn, (e) => {
+		U(un) && e(ln);
 	});
-	var on = V(nn, 2), sn = (e) => {
+	var dn = V(cn, 2), fn = (e) => {
 		{
-			let t = /* @__PURE__ */ N(() => Q("f_records")), n = /* @__PURE__ */ N(() => Q("f_records_help"));
+			let t = /* @__PURE__ */ P(() => Q("f_records")), n = /* @__PURE__ */ P(() => Q("f_records_help"));
 			$(e, {
 				get label() {
 					return U(t);
@@ -4134,20 +4156,20 @@ function m4(e, t) {
 					var n = a2(), r = R(n);
 					X(r);
 					var i = B(V(r), !0);
-					M(n), H((e, t) => {
+					N(n), H((e, t) => {
 						_m(r, e), q(i, t);
-					}, [() => _(g("catalog")), () => Q("unit_per_minute")]), W("change", r, (e) => v(g("catalog"), e.currentTarget.value)), K(e, n);
+					}, [() => C(S("catalog")), () => Q("unit_per_minute")]), W("change", r, (e) => w(S("catalog"), e.currentTarget.value)), K(e, n);
 				},
 				$$slots: { default: !0 }
 			});
 		}
-	}, cn = /* @__PURE__ */ N(() => g("catalog"));
-	J(on, (e) => {
-		U(cn) && e(sn);
+	}, pn = /* @__PURE__ */ P(() => S("catalog"));
+	J(dn, (e) => {
+		U(pn) && e(fn);
 	});
-	var ln = V(on, 2), un = (e) => {
+	var mn = V(dn, 2), hn = (e) => {
 		{
-			let t = /* @__PURE__ */ N(() => Q("f_everything")), n = /* @__PURE__ */ N(() => Q("f_everything_help"));
+			let t = /* @__PURE__ */ P(() => Q("f_everything")), n = /* @__PURE__ */ P(() => Q("f_everything_help"));
 			$(e, {
 				get label() {
 					return U(t);
@@ -4159,23 +4181,23 @@ function m4(e, t) {
 					var n = a2(), r = R(n);
 					X(r);
 					var i = B(V(r), !0);
-					M(n), H((e, t) => {
+					N(n), H((e, t) => {
 						_m(r, e), q(i, t);
-					}, [() => _(g("everything")), () => Q("unit_per_minute")]), W("change", r, (e) => v(g("everything"), e.currentTarget.value)), K(e, n);
+					}, [() => C(S("everything")), () => Q("unit_per_minute")]), W("change", r, (e) => w(S("everything"), e.currentTarget.value)), K(e, n);
 				},
 				$$slots: { default: !0 }
 			});
 		}
-	}, dn = /* @__PURE__ */ N(() => g("everything"));
-	J(ln, (e) => {
-		U(dn) && e(un);
-	}), M(pt);
-	var fn = V(pt, 2), P = R(fn), pn = B(R(P), !0);
-	M(P);
-	var mn = V(P, 2);
+	}, gn = /* @__PURE__ */ P(() => S("everything"));
+	J(mn, (e) => {
+		U(gn) && e(hn);
+	}), N(nn);
+	var _n = V(nn, 2), F = R(_n), er = B(R(F), !0);
+	N(F);
+	var tr = V(F, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_allow")), t = /* @__PURE__ */ N(() => Q("f_allow_help")), n = /* @__PURE__ */ N(() => Q("one_per_line"));
-		$(mn, {
+		let e = /* @__PURE__ */ P(() => Q("f_allow")), t = /* @__PURE__ */ P(() => Q("f_allow_help")), n = /* @__PURE__ */ P(() => Q("one_per_line"));
+		$(tr, {
 			get label() {
 				return U(e);
 			},
@@ -4187,7 +4209,7 @@ function m4(e, t) {
 			},
 			children: (e, t) => {
 				{
-					let t = /* @__PURE__ */ N(() => Q("allow_label"));
+					let t = /* @__PURE__ */ P(() => Q("allow_label"));
 					ev(e, {
 						placeholder: "192.0.2.0/24",
 						get label() {
@@ -4205,10 +4227,10 @@ function m4(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var hn = V(mn, 2);
+	var nr = V(tr, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_relays")), t = /* @__PURE__ */ N(() => Q("f_relays_help")), n = /* @__PURE__ */ N(() => Q("one_per_line"));
-		$(hn, {
+		let e = /* @__PURE__ */ P(() => Q("f_relays")), t = /* @__PURE__ */ P(() => Q("f_relays_help")), n = /* @__PURE__ */ P(() => Q("one_per_line"));
+		$(nr, {
 			get label() {
 				return U(e);
 			},
@@ -4219,9 +4241,9 @@ function m4(e, t) {
 				return U(n);
 			},
 			children: (e, t) => {
-				var n = o2(), i = z(n);
+				var n = s2(), i = z(n);
 				{
-					let e = /* @__PURE__ */ N(() => Q("f_relays"));
+					let e = /* @__PURE__ */ P(() => Q("f_relays"));
 					ev(i, {
 						placeholder: "10.0.0.5",
 						get label() {
@@ -4238,25 +4260,42 @@ function m4(e, t) {
 				var a = V(i, 2), o = R(a), s = R(o);
 				X(s);
 				var c = B(V(s, 4), !0);
-				M(o);
+				N(o);
 				var l = V(o, 2);
 				{
-					let e = /* @__PURE__ */ N(() => Q("auto_relay_help"));
+					let e = /* @__PURE__ */ P(() => Q("auto_relay_help"));
 					t1(l, { get text() {
 						return U(e);
 					} });
 				}
-				M(a), H((e) => {
-					eh(s, r().client_ip.auto_trust_relay !== !1), q(c, e);
-				}, [() => Q("auto_relay")]), W("change", s, (e) => r(r().client_ip.auto_trust_relay = e.currentTarget.checked, !0)), K(e, n);
+				N(a);
+				var p = V(a, 2);
+				let g;
+				var _ = R(p), v = V(_), y = B(v, !0);
+				N(p);
+				var b = V(p, 2), x = (e) => {
+					var t = o2(), n = B(t, !0);
+					H(() => {
+						im(t, 1, `ks-note ${U(f) ? "error" : "good"}`), q(n, U(d));
+					}), K(e, t);
+				};
+				J(b, (e) => {
+					U(d) && e(x);
+				}), H((e, t, n) => {
+					eh(s, r().client_ip.auto_trust_relay !== !1), q(c, e), g = im(p, 1, "src relayline svelte-1v8xn86", null, g, { on: U(m).length }), q(_, `${t ?? ""} `), v.disabled = U(u), q(y, n);
+				}, [
+					() => Q("auto_relay"),
+					() => U(m).length ? Q("relay_trusted_now", { ip: U(m).join(", ") }) : Q("relay_none_yet"),
+					() => U(u) ? Q("relay_checking") : Q("relay_recheck")
+				]), W("change", s, (e) => r(r().client_ip.auto_trust_relay = e.currentTarget.checked, !0)), W("click", v, h), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var gn = V(hn, 2);
+	var rr = V(nr, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_deny")), t = /* @__PURE__ */ N(() => Q("f_deny_help")), n = /* @__PURE__ */ N(() => Q("one_per_line"));
-		$(gn, {
+		let e = /* @__PURE__ */ P(() => Q("f_deny")), t = /* @__PURE__ */ P(() => Q("f_deny_help")), n = /* @__PURE__ */ P(() => Q("one_per_line"));
+		$(rr, {
 			get label() {
 				return U(e);
 			},
@@ -4268,7 +4307,7 @@ function m4(e, t) {
 			},
 			children: (e, t) => {
 				{
-					let t = /* @__PURE__ */ N(() => Q("deny_label"));
+					let t = /* @__PURE__ */ P(() => Q("deny_label"));
 					ev(e, {
 						placeholder: "203.0.113.0/24",
 						get label() {
@@ -4286,43 +4325,43 @@ function m4(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var _n = V(gn, 2), F = R(_n), er = R(F);
-	X(er);
-	var tr = B(V(er, 4), !0);
-	M(F);
-	var nr = V(F, 2);
+	var ir = V(rr, 2), ar = R(ir), or = R(ar);
+	X(or);
+	var sr = B(V(or, 4), !0);
+	N(ar);
+	var cr = V(ar, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("cloud_auto_help", { list: U(T) }));
-		t1(nr, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("cloud_auto_help", { list: U(re) }));
+		t1(cr, { get text() {
 			return U(e);
 		} });
 	}
-	M(_n);
-	var rr = V(_n, 2), ir = (e) => {
+	N(ir);
+	var lr = V(ir, 2), ur = (e) => {
 		var t = d2(), n = z(t);
 		let r;
-		var i = R(n), a = V(i), d = (e) => {
-			var t = s2(), n = B(t, !0);
+		var i = R(n), a = V(i), u = (e) => {
+			var t = c2(), n = B(t, !0);
 			H((e) => {
 				t.disabled = U(o), q(n, e);
-			}, [() => U(o) ? Q("db_downloading") : Q("db_download")]), W("click", t, () => u("cloud")), K(e, t);
+			}, [() => U(o) ? Q("db_downloading") : Q("db_download")]), W("click", t, () => g("cloud")), K(e, t);
 		};
 		J(a, (e) => {
-			U(x).asn?.ranges || e(d);
-		}), M(n);
-		var f = V(n, 2), p = (e) => {
-			var t = c2(), n = B(t, !0);
+			U(D).asn?.ranges || e(u);
+		}), N(n);
+		var d = V(n, 2), f = (e) => {
+			var t = o2(), n = B(t, !0);
 			H(() => {
 				im(t, 1, `ks-note ${U(c) ? "error" : "good"}`), q(n, U(s));
 			}), K(e, t);
 		};
-		J(f, (e) => {
-			U(s) && U(l) === "cloud" && e(p);
+		J(d, (e) => {
+			U(s) && U(l) === "cloud" && e(f);
 		});
-		var m = V(f, 2);
+		var p = V(d, 2);
 		{
-			let e = /* @__PURE__ */ N(() => Q("f_cloud_exempt")), t = /* @__PURE__ */ N(() => Q("f_cloud_exempt_help"));
-			$(m, {
+			let e = /* @__PURE__ */ P(() => Q("f_cloud_exempt")), t = /* @__PURE__ */ P(() => Q("f_cloud_exempt_help"));
+			$(p, {
 				get label() {
 					return U(e);
 				},
@@ -4333,15 +4372,15 @@ function m4(e, t) {
 					var n = l2();
 					X(n), H((e, t) => {
 						_m(n, e), Z(n, "aria-label", t);
-					}, [() => C(U(S).exempt_asns), () => Q("f_cloud_exempt")]), W("change", n, (e) => U(S).exempt_asns = w(e.currentTarget.value)), K(e, n);
+					}, [() => te(U(ee).exempt_asns), () => Q("f_cloud_exempt")]), W("change", n, (e) => U(ee).exempt_asns = ne(e.currentTarget.value)), K(e, n);
 				},
 				$$slots: { default: !0 }
 			});
 		}
-		var h = V(m, 2);
+		var m = V(p, 2);
 		{
-			let e = /* @__PURE__ */ N(() => Q("f_cloud_extra")), t = /* @__PURE__ */ N(() => Q("f_cloud_extra_help"));
-			$(h, {
+			let e = /* @__PURE__ */ P(() => Q("f_cloud_extra")), t = /* @__PURE__ */ P(() => Q("f_cloud_extra_help"));
+			$(m, {
 				get label() {
 					return U(e);
 				},
@@ -4352,36 +4391,36 @@ function m4(e, t) {
 					var n = u2();
 					X(n), H((e, t) => {
 						_m(n, e), Z(n, "aria-label", t);
-					}, [() => C(U(S).extra_asns), () => Q("f_cloud_extra")]), W("change", n, (e) => U(S).extra_asns = w(e.currentTarget.value)), K(e, n);
+					}, [() => te(U(ee).extra_asns), () => Q("f_cloud_extra")]), W("change", n, (e) => U(ee).extra_asns = ne(e.currentTarget.value)), K(e, n);
 				},
 				$$slots: { default: !0 }
 			});
 		}
 		H((e) => {
-			r = im(n, 1, "src svelte-1v8xn86", null, r, { on: U(x).asn?.ranges }), q(i, `${e ?? ""} `);
-		}, [() => U(x).asn?.ranges ? Q("cloud_ready", { count: pg(U(x).asn.ranges) }) : Q("cloud_missing")]), K(e, t);
+			r = im(n, 1, "src svelte-1v8xn86", null, r, { on: U(D).asn?.ranges }), q(i, `${e ?? ""} `);
+		}, [() => U(D).asn?.ranges ? Q("cloud_ready", { count: pg(U(D).asn.ranges) }) : Q("cloud_missing")]), K(e, t);
 	};
-	J(rr, (e) => {
-		U(S).enabled && e(ir);
-	}), M(fn);
-	var ar = V(fn, 2), or = R(ar), sr = R(or), cr = B(sr, !0), lr = B(V(sr), !0);
-	M(or);
-	var ur = V(or, 2), dr = R(ur), fr = R(dr);
-	X(fr);
-	var pr = B(V(fr, 4), !0);
-	M(dr);
-	var mr = V(dr, 2);
+	J(lr, (e) => {
+		U(ee).enabled && e(ur);
+	}), N(_n);
+	var dr = V(_n, 2), fr = R(dr), pr = R(fr), mr = B(pr, !0), hr = B(V(pr), !0);
+	N(fr);
+	var gr = V(fr, 2), _r = R(gr), ei = R(_r);
+	X(ei);
+	var ti = B(V(ei, 4), !0);
+	N(_r);
+	var ni = V(_r, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("nf_auto_help"));
-		t1(mr, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("nf_auto_help"));
+		t1(ni, { get text() {
 			return U(e);
 		} });
 	}
-	M(ur);
-	var hr = V(ur, 2);
+	N(gr);
+	var ri = V(gr, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_nf_after")), t = /* @__PURE__ */ N(() => Q("f_nf_after_help"));
-		$(hr, {
+		let e = /* @__PURE__ */ P(() => Q("f_nf_after")), t = /* @__PURE__ */ P(() => Q("f_nf_after_help"));
+		$(ri, {
 			get label() {
 				return U(e);
 			},
@@ -4392,17 +4431,17 @@ function m4(e, t) {
 				var n = f2(), i = R(n);
 				X(i);
 				var a = B(V(i), !0);
-				M(n), H((e) => {
+				N(n), H((e) => {
 					_m(i, r().policy.not_found_block.after), i.disabled = !r().policy.not_found_block.enabled, q(a, e);
 				}, [() => Q("unit_pages")]), W("input", i, (e) => r(r().policy.not_found_block.after = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)), !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var gr = V(hr, 2);
+	var ii = V(ri, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_nf_window")), t = /* @__PURE__ */ N(() => Q("f_nf_window_help"));
-		$(gr, {
+		let e = /* @__PURE__ */ P(() => Q("f_nf_window")), t = /* @__PURE__ */ P(() => Q("f_nf_window_help"));
+		$(ii, {
 			get label() {
 				return U(e);
 			},
@@ -4413,17 +4452,17 @@ function m4(e, t) {
 				var n = p2(), i = R(n);
 				X(i);
 				var a = B(V(i), !0);
-				M(n), H((e, t) => {
+				N(n), H((e, t) => {
 					_m(i, e), i.disabled = !r().policy.not_found_block.enabled, q(a, t);
 				}, [() => Math.round(r().policy.not_found_block.window_secs / 60), () => Q("unit_minutes")]), W("input", i, (e) => r(r().policy.not_found_block.window_secs = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)) * 60, !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var _r = V(gr, 2);
+	var ai = V(ii, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_nf_block")), t = /* @__PURE__ */ N(() => Q("f_nf_block_help"));
-		$(_r, {
+		let e = /* @__PURE__ */ P(() => Q("f_nf_block")), t = /* @__PURE__ */ P(() => Q("f_nf_block_help"));
+		$(ai, {
 			get label() {
 				return U(e);
 			},
@@ -4434,31 +4473,31 @@ function m4(e, t) {
 				var n = m2(), i = R(n);
 				X(i);
 				var a = B(V(i), !0);
-				M(n), H((e, t) => {
+				N(n), H((e, t) => {
 					_m(i, e), i.disabled = !r().policy.not_found_block.enabled, q(a, t);
 				}, [() => Math.round(r().policy.not_found_block.block_secs / 3600), () => Q("unit_hours")]), W("input", i, (e) => r(r().policy.not_found_block.block_secs = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)) * 3600, !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var ei = V(_r, 2), ti = R(ei), ni = R(ti);
-	X(ni);
-	var ri = B(V(ni, 4), !0);
-	M(ti);
-	var ii = V(ti, 2);
+	var oi = V(ai, 2), si = R(oi), ci = R(si);
+	X(ci);
+	var li = B(V(ci, 4), !0);
+	N(si);
+	var ui = V(si, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("trap_auto_help"));
-		t1(ii, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("trap_auto_help"));
+		t1(ui, { get text() {
 			return U(e);
 		} });
 	}
-	M(ei), M(ar);
-	var ai = V(ar, 2), oi = R(ai), si = B(R(oi), !0);
-	M(oi);
-	var ci = V(oi, 2);
+	N(oi), N(dr);
+	var di = V(dr, 2), fi = R(di), pi = B(R(fi), !0);
+	N(fi);
+	var mi = V(fi, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_country_source")), t = /* @__PURE__ */ N(() => Q("f_country_source_help"));
-		$(ci, {
+		let e = /* @__PURE__ */ P(() => Q("f_country_source")), t = /* @__PURE__ */ P(() => Q("f_country_source_help"));
+		$(mi, {
 			get label() {
 				return U(e);
 			},
@@ -4467,74 +4506,74 @@ function m4(e, t) {
 			},
 			children: (e, t) => {
 				var n = _2(), i = z(n);
-				let d;
-				var f = B(i, !0), p = V(i, 2), m = R(p), h = R(m);
-				X(h);
-				var g = B(V(h, 4), !0);
-				M(m);
-				var _ = V(m, 2);
+				let u;
+				var d = B(i, !0), f = V(i, 2), p = R(f), m = R(p);
+				X(m);
+				var h = B(V(m, 4), !0);
+				N(p);
+				var _ = V(p, 2);
 				{
-					let e = /* @__PURE__ */ N(() => Q("country_db_help"));
+					let e = /* @__PURE__ */ P(() => Q("country_db_help"));
 					t1(_, { get text() {
 						return U(e);
 					} });
 				}
-				M(p);
-				var v = V(p, 2), y = (e) => {
+				N(f);
+				var v = V(f, 2), y = (e) => {
 					var t = g2(), n = z(t), r = R(n), i = (e) => {
 						var t = mf();
 						H((e) => q(t, e), [() => Q("db_ready", {
 							count: pg(U(a).ranges),
 							date: U(a).built ? (/* @__PURE__ */ new Date(U(a).built * 1e3)).toLocaleDateString() : ""
 						})]), K(e, t);
-					}, d = (e) => {
+					}, u = (e) => {
 						var t = mf();
 						H((e) => q(t, e), [() => Q("db_missing")]), K(e, t);
 					};
 					J(r, (e) => {
-						U(a).ranges ? e(i) : e(d, -1);
+						U(a).ranges ? e(i) : e(u, -1);
 					});
-					var f = V(r, 2), p = B(f, !0);
-					pe(2), M(n);
-					var m = V(n, 2), h = (e) => {
-						var t = c2(), n = B(t, !0);
+					var d = V(r, 2), f = B(d, !0);
+					fe(2), N(n);
+					var p = V(n, 2), m = (e) => {
+						var t = o2(), n = B(t, !0);
 						H(() => {
 							im(t, 1, `ks-note ${U(c) ? "error" : "good"}`), q(n, U(s));
 						}), K(e, t);
 					};
-					J(m, (e) => {
-						U(s) && U(l) === "country" && e(h);
+					J(p, (e) => {
+						U(s) && U(l) === "country" && e(m);
 					});
-					var g = V(m, 2), _ = (e) => {
+					var h = V(p, 2), _ = (e) => {
 						var t = h2(), n = B(t, !0);
 						H(() => q(n, U(a).error)), K(e, t);
 					};
-					J(g, (e) => {
+					J(h, (e) => {
 						U(a).error && e(_);
 					}), H((e) => {
-						f.disabled = U(o), q(p, e);
-					}, [() => U(o) ? Q("db_downloading") : Q("db_download")]), W("click", f, () => u("country")), K(e, t);
+						d.disabled = U(o), q(f, e);
+					}, [() => U(o) ? Q("db_downloading") : Q("db_download")]), W("click", d, () => g("country")), K(e, t);
 				};
 				J(v, (e) => {
 					r().client_ip.country_db && e(y);
 				}), H((e, t) => {
-					d = im(i, 1, "src cfsrc svelte-1v8xn86", null, d, { on: U(a).seen }), q(f, e), eh(h, !!r().client_ip.country_db), q(g, t);
-				}, [() => U(a).seen ? Q("cf_detected", { count: pg(U(a).seen) }) : Q("cf_not_detected"), () => Q("country_db")]), W("change", h, (e) => r(r().client_ip.country_db = e.currentTarget.checked, !0)), K(e, n);
+					u = im(i, 1, "src cfsrc svelte-1v8xn86", null, u, { on: U(a).seen }), q(d, e), eh(m, !!r().client_ip.country_db), q(h, t);
+				}, [() => U(a).seen ? Q("cf_detected", { count: pg(U(a).seen) }) : Q("cf_not_detected"), () => Q("country_db")]), W("change", m, (e) => r(r().client_ip.country_db = e.currentTarget.checked, !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var li = V(ci, 2), ui = (e) => {
+	var hi = V(mi, 2), gi = (e) => {
 		var t = e4(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("cc_no_source")]), K(e, t);
 	};
-	J(li, (e) => {
-		!U(a).seen && !r().client_ip.country_db && (r().policy.block_countries.length || r().policy.check_countries.length) && e(ui);
+	J(hi, (e) => {
+		!U(a).seen && !r().client_ip.country_db && (r().policy.block_countries.length || r().policy.check_countries.length) && e(gi);
 	});
-	var di = V(li, 2);
+	var _i = V(hi, 2);
 	{
-		let e = /* @__PURE__ */ N(() => i()?.country_traffic ?? []);
-		mv(di, {
+		let e = /* @__PURE__ */ P(() => i()?.country_traffic ?? []);
+		mv(_i, {
 			get traffic() {
 				return U(e);
 			},
@@ -4552,36 +4591,36 @@ function m4(e, t) {
 			}
 		});
 	}
-	var fi = V(di, 2), pi = R(fi), mi = R(pi), hi = V(mi);
+	var ea = V(_i, 2), ta = R(ea), na = R(ta), ra = V(na);
 	{
-		let e = /* @__PURE__ */ N(() => Q("rg_help"));
-		t1(hi, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("rg_help"));
+		t1(ra, { get text() {
 			return U(e);
 		} });
 	}
-	M(pi);
-	var gi = V(pi, 2), _i = (e) => {
+	N(ta);
+	var ia = V(ta, 2), aa = (e) => {
 		var t = t4(), n = R(t), r = V(n), i = B(r, !0);
-		M(t), H((e, t) => {
+		N(t), H((e, t) => {
 			q(n, `${e ?? ""} `), r.disabled = U(o), q(i, t);
-		}, [() => Q("rg_no_source"), () => U(o) ? Q("db_downloading") : Q("db_download")]), W("click", r, () => u("region")), K(e, t);
+		}, [() => Q("rg_no_source"), () => U(o) ? Q("db_downloading") : Q("db_download")]), W("click", r, () => g("region")), K(e, t);
 	};
-	J(gi, (e) => {
-		!U(x).city?.ranges && !(i()?.region_day ?? []).length && e(_i);
+	J(ia, (e) => {
+		!U(D).city?.ranges && !(i()?.region_day ?? []).length && e(aa);
 	});
-	var ea = V(gi, 2), ta = (e) => {
-		var t = c2(), n = B(t, !0);
+	var oa = V(ia, 2), sa = (e) => {
+		var t = o2(), n = B(t, !0);
 		H(() => {
 			im(t, 1, `ks-note ${U(c) ? "error" : "good"}`), q(n, U(s));
 		}), K(e, t);
 	};
-	J(ea, (e) => {
-		U(s) && U(l) === "region" && e(ta);
+	J(oa, (e) => {
+		U(s) && U(l) === "region" && e(sa);
 	});
-	var na = V(ea, 2);
+	var ca = V(oa, 2);
 	{
-		let e = /* @__PURE__ */ N(() => i()?.region_day ?? []);
-		ry(na, {
+		let e = /* @__PURE__ */ P(() => i()?.region_day ?? []);
+		ry(ca, {
 			get traffic() {
 				return U(e);
 			},
@@ -4605,23 +4644,23 @@ function m4(e, t) {
 			}
 		});
 	}
-	M(fi);
-	var ra = V(fi, 2), ia = R(ra), aa = R(ia), oa = R(aa);
-	X(oa);
-	var sa = B(V(oa, 4), !0);
-	M(aa);
-	var ca = V(aa, 2);
+	N(ea);
+	var la = V(ea, 2), ua = R(la), da = R(ua), fa = R(da);
+	X(fa);
+	var pa = B(V(fa, 4), !0);
+	N(da);
+	var ma = V(da, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("cab_auto_help"));
-		t1(ca, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("cab_auto_help"));
+		t1(ma, { get text() {
 			return U(e);
 		} });
 	}
-	M(ia);
-	var la = V(ia, 2);
+	N(ua);
+	var ha = V(ua, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_cab_requests")), t = /* @__PURE__ */ N(() => Q("f_cab_requests_help"));
-		$(la, {
+		let e = /* @__PURE__ */ P(() => Q("f_cab_requests")), t = /* @__PURE__ */ P(() => Q("f_cab_requests_help"));
+		$(ha, {
 			get label() {
 				return U(e);
 			},
@@ -4632,17 +4671,17 @@ function m4(e, t) {
 				var n = n4(), r = R(n);
 				X(r);
 				var i = B(V(r), !0);
-				M(n), H((e) => {
-					_m(r, U(E).requests), r.disabled = !U(E).enabled, q(i, e);
-				}, [() => Q("unit_requests_day")]), W("input", r, (e) => U(E).requests = Math.max(0, Math.round(Number(e.currentTarget.value) || 0))), K(e, n);
+				N(n), H((e) => {
+					_m(r, U(O).requests), r.disabled = !U(O).enabled, q(i, e);
+				}, [() => Q("unit_requests_day")]), W("input", r, (e) => U(O).requests = Math.max(0, Math.round(Number(e.currentTarget.value) || 0))), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var ua = V(la, 2);
+	var ga = V(ha, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_cab_exempt")), t = /* @__PURE__ */ N(() => Q("f_cab_exempt_help"));
-		$(ua, {
+		let e = /* @__PURE__ */ P(() => Q("f_cab_exempt")), t = /* @__PURE__ */ P(() => Q("f_cab_exempt_help"));
+		$(ga, {
 			get label() {
 				return U(e);
 			},
@@ -4654,42 +4693,42 @@ function m4(e, t) {
 				X(r);
 				var i = V(r, 2), a = (e) => {
 					var t = r4(), n = B(t, !0);
-					H((e) => q(n, e), [() => Q("cab_main", { list: U(ee).join(", ") })]), K(e, t);
+					H((e) => q(n, e), [() => Q("cab_main", { list: U(ae).join(", ") })]), K(e, t);
 				};
 				J(i, (e) => {
-					U(ee).length && e(a);
+					U(ae).length && e(a);
 				}), H((e) => {
-					_m(r, U(te)), Z(r, "aria-label", e);
+					_m(r, U(oe)), Z(r, "aria-label", e);
 				}, [() => Q("f_cab_exempt")]), W("change", r, (e) => function(e) {
-					U(E).exempt = [...new Set(e.toUpperCase().split(/[^A-Z0-9]+/).filter((e) => e.length === 2))];
+					U(O).exempt = [...new Set(e.toUpperCase().split(/[^A-Z0-9]+/).filter((e) => e.length === 2))];
 				}(e.currentTarget.value)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var da = V(ua, 2), fa = (e) => {
+	var _a = V(ga, 2), eo = (e) => {
 		var t = o4(), n = R(t);
-		Y(V(n), 17, () => U(ne), (e) => e.cc, (e, t) => {
+		Y(V(n), 17, () => U(se), (e) => e.cc, (e, t) => {
 			var n = a4(), r = R(n), i = B(r, !0), a = V(r), o = V(a), s = B(o, !0), c = V(o, 2), l = B(c, !0);
-			M(n), H((e, r, o, c) => {
+			N(n), H((e, r, o, c) => {
 				Z(n, "title", e), q(i, r), q(a, ` ${U(t).cc ?? ""} `), q(s, o), q(l, c);
 			}, [
 				() => av(U(t).cc),
 				() => rv(U(t).cc),
 				() => pg(U(t).requests),
 				() => Q("cab_exempt_btn")
-			]), W("click", c, () => U(E).exempt = [...U(E).exempt ?? [], U(t).cc]), K(e, n);
-		}), M(t), H((e) => q(n, `${e ?? ""} `), [() => U(E).enabled ? Q("cab_will_block") : Q("cab_would_block", { n: pg(U(E).requests) })]), K(e, t);
+			]), W("click", c, () => U(O).exempt = [...U(O).exempt ?? [], U(t).cc]), K(e, n);
+		}), N(t), H((e) => q(n, `${e ?? ""} `), [() => U(O).enabled ? Q("cab_will_block") : Q("cab_would_block", { n: pg(U(O).requests) })]), K(e, t);
 	};
-	J(da, (e) => {
-		U(ne).length && e(fa);
+	J(_a, (e) => {
+		U(se).length && e(eo);
 	});
-	var pa = V(da, 2), ma = (e) => {
+	var to = V(_a, 2), no = (e) => {
 		var t = c4(), n = z(t), r = B(n, !0), i = V(n, 2);
-		Y(i, 21, () => U(D), (e) => e.cc, (e, t) => {
+		Y(i, 21, () => U(ie), (e) => e.cc, (e, t) => {
 			var n = s4(), r = R(n), i = B(r, !0), a = V(r), o = V(a), s = B(o, !0), c = V(o, 2), l = B(c, !0);
-			M(n), H((e, r, o, u) => {
-				Z(n, "title", e), q(i, r), q(a, ` ${U(t).cc ?? ""} `), q(s, o), c.disabled = U(re) === U(t).cc, q(l, u);
+			N(n), H((e, r, o, u) => {
+				Z(n, "title", e), q(i, r), q(a, ` ${U(t).cc ?? ""} `), q(s, o), c.disabled = U(k) === U(t).cc, q(l, u);
 			}, [
 				() => av(U(t).cc) + " \u00b7 " + Q("cab_blocked_when", {
 					n: pg(U(t).requests),
@@ -4698,25 +4737,25 @@ function m4(e, t) {
 				() => rv(U(t).cc),
 				() => pg(U(t).requests),
 				() => Q("unblock")
-			]), W("click", c, () => ae(U(t).cc)), K(e, n);
-		}), M(i), H((e) => q(r, e), [() => Q("cab_blocked")]), K(e, t);
+			]), W("click", c, () => le(U(t).cc)), K(e, n);
+		}), N(i), H((e) => q(r, e), [() => Q("cab_blocked")]), K(e, t);
 	};
-	J(pa, (e) => {
-		U(D).length && e(ma);
+	J(to, (e) => {
+		U(ie).length && e(no);
 	});
-	var ha = V(pa, 2), ga = (e) => {
+	var ro = V(to, 2), io = (e) => {
 		var t = l4(), n = B(t, !0);
-		H(() => q(n, U(ie))), K(e, t);
+		H(() => q(n, U(ce))), K(e, t);
 	};
-	J(ha, (e) => {
-		U(ie) && e(ga);
-	}), M(ra), M(ai);
-	var _a = V(ai, 2), eo = R(_a), to = B(R(eo), !0);
-	M(eo);
-	var no = V(eo, 2);
+	J(ro, (e) => {
+		U(ce) && e(io);
+	}), N(la), N(di);
+	var ao = V(di, 2), oo = R(ao), so = B(R(oo), !0);
+	N(oo);
+	var co = V(oo, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_hist_days")), t = /* @__PURE__ */ N(() => Q("f_hist_days_help"));
-		$(no, {
+		let e = /* @__PURE__ */ P(() => Q("f_hist_days")), t = /* @__PURE__ */ P(() => Q("f_hist_days_help"));
+		$(co, {
 			get label() {
 				return U(e);
 			},
@@ -4727,7 +4766,7 @@ function m4(e, t) {
 				var n = u4(), i = R(n);
 				X(i);
 				var a = B(V(i), !0);
-				M(n), H((e) => {
+				N(n), H((e) => {
 					_m(i, r().events?.history_days ?? 5), q(a, e);
 				}, [() => Q("unit_days")]), W("input", i, (e) => {
 					r(r().events ??= {}, !0), r(r().events.history_days = Number(e.currentTarget.value), !0);
@@ -4736,10 +4775,10 @@ function m4(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var ro = V(no, 2);
+	var lo = V(co, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_hist_mb")), t = /* @__PURE__ */ N(() => Q("f_hist_mb_help"));
-		$(ro, {
+		let e = /* @__PURE__ */ P(() => Q("f_hist_mb")), t = /* @__PURE__ */ P(() => Q("f_hist_mb_help"));
+		$(lo, {
 			get label() {
 				return U(e);
 			},
@@ -4750,7 +4789,7 @@ function m4(e, t) {
 				var n = d4(), i = R(n);
 				X(i);
 				var a = B(V(i), !0);
-				M(n), H((e) => {
+				N(n), H((e) => {
 					_m(i, r().events?.history_mb ?? 100), q(a, e);
 				}, [() => Q("unit_mb")]), W("input", i, (e) => {
 					r(r().events ??= {}, !0), r(r().events.history_mb = Number(e.currentTarget.value), !0);
@@ -4759,25 +4798,25 @@ function m4(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	M(_a);
-	var io = V(_a, 2), ao = R(io), oo = B(R(ao), !0);
-	M(ao);
-	var so = V(ao, 2), co = R(so), lo = R(co);
-	X(lo);
-	var uo = B(V(lo, 4), !0);
-	M(co);
-	var fo = V(co, 2);
+	N(ao);
+	var uo = V(ao, 2), fo = R(uo), po = B(R(fo), !0);
+	N(fo);
+	var mo = V(fo, 2), ho = R(mo), go = R(ho);
+	X(go);
+	var _o = B(V(go, 4), !0);
+	N(ho);
+	var es = V(ho, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("attack_auto_help"));
-		t1(fo, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("attack_auto_help"));
+		t1(es, { get text() {
 			return U(e);
 		} });
 	}
-	M(so);
-	var po = V(so, 2);
+	N(mo);
+	var ts = V(mo, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_spike")), t = /* @__PURE__ */ N(() => Q("f_spike_help"));
-		$(po, {
+		let e = /* @__PURE__ */ P(() => Q("f_spike")), t = /* @__PURE__ */ P(() => Q("f_spike_help"));
+		$(ts, {
 			get label() {
 				return U(e);
 			},
@@ -4788,20 +4827,20 @@ function m4(e, t) {
 				var n = f4(), i = R(n);
 				X(i);
 				var a = V(i), o = B(a, !0), s = B(V(a), !0);
-				M(n), H((e, t) => {
+				N(n), H((e, t) => {
 					i.disabled = !r().adaptive.enabled, q(o, e), q(s, t);
 				}, [() => Q("unit_rps"), () => Q("spike_min")]), ih(i, () => r().adaptive.hot_rps_threshold, (e) => r(r().adaptive.hot_rps_threshold = e, !0)), K(e, n);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	M(io), H((e, t, n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, b, x, S) => {
-		q(ue, e), Z(k, "aria-label", t), q(fe, `${n ?? ""} `), q(he, r), Z(ge, "aria-label", i), q(_e, oe[U(y) - 1].text), q(rt, a), q(it, o), q(ft, s), q(en, c), q(tn, l), q(pn, u), q(tr, d), q(cr, f), q(lr, p), q(pr, m), q(ri, h), q(si, g), q(mi, `${_ ?? ""} `), q(sa, v), q(to, b), q(oo, x), q(uo, S);
+	N(uo), H((e, t, n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x) => {
+		q(pe, e), Z(me, "aria-label", t), q(et, `${n ?? ""} `), q(nt, r), Z(rt, "aria-label", i), q(it, A[U(T) - 1].text), q(ct, a), q(lt, o), q(tn, s), q(on, c), q(sn, l), q(er, u), q(sr, d), q(mr, f), q(hr, p), q(ti, m), q(li, h), q(pi, g), q(na, `${_ ?? ""} `), q(pa, v), q(so, y), q(po, b), q(_o, x);
 	}, [
 		() => Q("protection"),
 		() => Q("protection_mode"),
 		() => Q("profile_title"),
-		() => U(b) ? Q("profile_adjusted", { level: oe[U(y) - 1].title }) : Q("profile_sub"),
+		() => U(E) ? Q("profile_adjusted", { level: A[U(T) - 1].title }) : Q("profile_sub"),
 		() => Q("profile_title"),
 		() => Q("check_title"),
 		() => Q("check_sub"),
@@ -4820,7 +4859,7 @@ function m4(e, t) {
 		() => Q("hist_title"),
 		() => Q("attack_title"),
 		() => Q("attack_auto")
-	]), sh(er, () => U(S).enabled, (e) => U(S).enabled = e), sh(fr, () => r().policy.not_found_block.enabled, (e) => r(r().policy.not_found_block.enabled = e, !0)), sh(ni, () => r().policy.trap.enabled, (e) => r(r().policy.trap.enabled = e, !0)), sh(oa, () => U(E).enabled, (e) => U(E).enabled = e), sh(lo, () => r().adaptive.enabled, (e) => r(r().adaptive.enabled = e, !0)), K(e, ce), gt();
+	]), sh(or, () => U(ee).enabled, (e) => U(ee).enabled = e), sh(ei, () => r().policy.not_found_block.enabled, (e) => r(r().policy.not_found_block.enabled = e, !0)), sh(ci, () => r().policy.trap.enabled, (e) => r(r().policy.trap.enabled = e, !0)), sh(fa, () => U(O).enabled, (e) => U(O).enabled = e), sh(go, () => r().adaptive.enabled, (e) => r(r().adaptive.enabled = e, !0)), K(e, j), ht();
 }
 nf([
 	"change",
@@ -4950,7 +4989,7 @@ function i3(e, t, { sections: n = t.sections, add: r = !1 } = {}) {
 // src/lib/Transfer.svelte
 var a3 = /* @__PURE__ */ G("<label class=\"ks-check svelte-1pdaaeg\"><input type=\"checkbox\"/> </label>"), o3 = /* @__PURE__ */ G("<p class=\"ks-note warn\"> </p>"), s3 = /* @__PURE__ */ G("<p class=\"ks-note error\"> </p>"), c3 = /* @__PURE__ */ G("<p class=\"ks-sub\"> </p>"), l3 = /* @__PURE__ */ G("<div class=\"lists svelte-1pdaaeg\" role=\"radiogroup\"><label class=\"ks-check svelte-1pdaaeg\"><input type=\"radio\" name=\"ks-xf-add\"/> </label> <label class=\"ks-check svelte-1pdaaeg\"><input type=\"radio\" name=\"ks-xf-add\"/> </label></div>"), u3 = /* @__PURE__ */ G("<p class=\"from svelte-1pdaaeg\"> </p> <!> <!> <!> <p><button type=\"button\" class=\"ks-btn primary\"> </button></p>", 1), d3 = /* @__PURE__ */ G("<p class=\"ks-note good\"> </p>"), f3 = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2></div> <div class=\"cols svelte-1pdaaeg\"><section><h3 class=\"svelte-1pdaaeg\"> </h3> <!> <p><button type=\"button\" class=\"ks-btn\"> </button></p> <!></section> <section><h3 class=\"svelte-1pdaaeg\"> </h3> <label class=\"ks-btn filebtn svelte-1pdaaeg\"> <input type=\"file\" accept=\".json,application/json\" class=\"svelte-1pdaaeg\"/></label> <!> <!> <!></section></div></div>");
 function p3(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "version", 3, ""), r = mh(t, "dirty", 3, !1), i = Object.keys(_4), a = {
 		rules: Q("xf_rules"),
 		places: Q("xf_places"),
@@ -4965,47 +5004,47 @@ function p3(e, t) {
 	let m = (e) => {
 		let t = new Date(e);
 		return isNaN(t) ? "" : t.toLocaleString();
-	}, h = /* @__PURE__ */ N(() => U(c) && U(c).sections.some((e) => e !== "rules" && U(l)[e]));
+	}, h = /* @__PURE__ */ P(() => U(c) && U(c).sections.some((e) => e !== "rules" && U(l)[e]));
 	var g = f3(), _ = R(g), v = R(_), y = R(v), b = V(y);
 	{
-		let e = /* @__PURE__ */ N(() => Q("xf_help"));
+		let e = /* @__PURE__ */ P(() => Q("xf_help"));
 		t1(b, { get text() {
 			return U(e);
 		} });
 	}
-	M(v), M(_);
+	N(v), N(_);
 	var x = V(_, 2), S = R(x), C = R(S), w = B(C, !0), T = V(C, 2);
 	Y(T, 16, () => i, (e) => e, (e, t) => {
 		var n = a3(), r = R(n);
 		X(r);
 		var i = V(r);
-		M(n), H((e) => q(i, ` ${e ?? ""}`), [() => o(t)]), sh(r, () => s[t], (e) => s[t] = e), K(e, n);
+		N(n), H((e) => q(i, ` ${e ?? ""}`), [() => o(t)]), sh(r, () => s[t], (e) => s[t] = e), K(e, n);
 	});
 	var E = V(T, 2), D = R(E), ee = B(D, !0);
-	M(E);
+	N(E);
 	var te = V(E, 2), ne = (e) => {
 		var t = o3(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("xf_unsaved")]), K(e, t);
 	};
 	J(te, (e) => {
 		r() && e(ne);
-	}), M(S);
-	var re = V(S, 2), ie = R(re), ae = B(ie, !0), oe = V(ie, 2), se = R(oe, !0), ce = V(se);
-	M(oe);
-	var O = V(oe, 2), le = (e) => {
+	}), N(S);
+	var re = V(S, 2), O = R(re), ie = B(O, !0), ae = V(O, 2), oe = R(ae, !0), se = V(oe);
+	N(ae);
+	var k = V(ae, 2), ce = (e) => {
 		var t = s3(), n = B(t, !0);
 		H(() => q(n, U(f))), K(e, t);
 	};
-	J(O, (e) => {
-		U(f) && e(le);
+	J(k, (e) => {
+		U(f) && e(ce);
 	});
-	var ue = V(O, 2), k = (e) => {
+	var le = V(k, 2), A = (e) => {
 		var t = u3(), n = z(t), r = B(n, !0), i = V(n, 2);
 		Y(i, 16, () => U(c).sections, (e) => e, (e, t) => {
 			var n = a3(), r = R(n);
 			X(r);
 			var i = V(r);
-			M(n), H((e) => q(i, ` ${e ?? ""}`), [() => o(t)]), sh(r, () => U(l)[t], (e) => U(l)[t] = e), K(e, n);
+			N(n), H((e) => q(i, ` ${e ?? ""}`), [() => o(t)]), sh(r, () => U(l)[t], (e) => U(l)[t] = e), K(e, n);
 		});
 		var a = V(i, 2), s = (e) => {
 			var t = c3(), n = B(t, !0);
@@ -5018,11 +5057,11 @@ function p3(e, t) {
 			var t = l3(), n = R(t), r = R(n);
 			X(r);
 			var i = V(r);
-			M(n);
+			N(n);
 			var a = V(n, 2), o = R(a);
 			X(o);
 			var s = V(o);
-			M(a), M(t), H((e, n, a) => {
+			N(a), N(t), H((e, n, a) => {
 				Z(t, "aria-label", e), eh(r, U(u)), q(i, ` ${n ?? ""}`), eh(o, !U(u)), q(s, ` ${a ?? ""}`);
 			}, [
 				() => Q("xf_lists"),
@@ -5034,7 +5073,7 @@ function p3(e, t) {
 			U(h) && e(f);
 		});
 		var g = V(d, 2), _ = R(g), v = B(_, !0);
-		M(g), H((e, t, n) => {
+		N(g), H((e, t, n) => {
 			q(r, e), _.disabled = t, q(v, n);
 		}, [
 			() => Q("xf_from", {
@@ -5045,17 +5084,17 @@ function p3(e, t) {
 			() => Q("xf_apply")
 		]), W("click", _, p), K(e, t);
 	};
-	J(ue, (e) => {
-		U(c) && e(k);
+	J(le, (e) => {
+		U(c) && e(A);
 	});
-	var de = V(ue, 2), A = (e) => {
+	var ue = V(le, 2), j = (e) => {
 		var t = d3(), n = B(t, !0);
 		H(() => q(n, U(d))), K(e, t);
 	};
-	J(de, (e) => {
-		U(d) && e(A);
-	}), M(re), M(x), M(g), H((e, t, n, r, i, a) => {
-		q(y, `${e ?? ""} `), q(w, t), D.disabled = n, q(ee, r), q(ae, i), q(se, a);
+	J(ue, (e) => {
+		U(d) && e(j);
+	}), N(re), N(x), N(g), H((e, t, n, r, i, a) => {
+		q(y, `${e ?? ""} `), q(w, t), D.disabled = n, q(ee, r), q(ie, i), q(oe, a);
 	}, [
 		() => Q("xf_title"),
 		() => Q("xf_export"),
@@ -5064,12 +5103,12 @@ function p3(e, t) {
 		() => Q("xf_import"),
 		() => Q("xf_choose")
 	]), W("click", D, function() {
-		let e = i.filter((e) => s[e]), r = e3(it(t.saved), {
+		let e = i.filter((e) => s[e]), r = e3(rt(t.saved), {
 			version: n(),
 			sections: e
 		}), a = new Blob([JSON.stringify(r, null, 2) + "\n"], { type: "application/json" }), o = document.createElement("a");
 		o.href = URL.createObjectURL(a), o.download = `sentinel-settings-${(t.saved.instance || "koha").replace(/[^A-Za-z0-9_-]/g, "")}-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, o.click(), setTimeout(() => URL.revokeObjectURL(o.href), 1e3);
-	}), W("change", ce, async function(e) {
+	}), W("change", se, async function(e) {
 		let t = e.currentTarget.files?.[0];
 		if (e.currentTarget.value = "", L(c, null), L(d, ""), L(f, ""), t) {
 			if (t.size > 2e6) L(f, Q("xf_err_not_export"), !0);
@@ -5084,13 +5123,13 @@ function p3(e, t) {
 				L(f, t[e.message] ?? Q("xf_err_not_export"), !0);
 			}
 		}
-	}), K(e, g), gt();
+	}), K(e, g), ht();
 }
 nf(["click", "change"]);
 // src/Advanced.svelte
 var m3 = /* @__PURE__ */ G("<input class=\"ks-input mono\" type=\"text\"/>"), h3 = /* @__PURE__ */ G("<input class=\"ks-input\" style=\"max-width:100%\" type=\"text\"/>"), g3 = /* @__PURE__ */ G("<option> </option>"), _3 = /* @__PURE__ */ G("<input class=\"ks-input num\" type=\"number\"/><span> </span>", 1), e6 = /* @__PURE__ */ G("<select class=\"ks-select\" style=\"max-width:200px\"></select>"), t6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><select class=\"ks-select\" style=\"max-width:200px\"></select> <!></div>"), n6 = /* @__PURE__ */ G("<input class=\"ks-input mono\" style=\"max-width:100%\" type=\"text\"/>"), r6 = /* @__PURE__ */ G("<div class=\"opts svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label></div>"), i6 = /* @__PURE__ */ G("<div class=\"edit svelte-2kdfzl\"><!> <!> <!> <!> <!> <!> <!> <!> <!> <!> <button type=\"button\" class=\"ks-btn danger\"> </button></div>"), a6 = /* @__PURE__ */ G("<div><div class=\"row svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/> <span class=\"track\"></span></label> <button type=\"button\" class=\"name svelte-2kdfzl\"><span class=\"n svelte-2kdfzl\"> </span> <span class=\"sum svelte-2kdfzl\"> </span></button> <span> </span> <span class=\"order svelte-2kdfzl\"><button type=\"button\" class=\"ks-btn small\">\u2191</button> <button type=\"button\" class=\"ks-btn small\">\u2193</button></span></div> <!></div>"), o6 = /* @__PURE__ */ G("<tr><td><input class=\"ks-input mono\" style=\"min-width:130px\" type=\"text\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"1\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"1\"/></td><td><input class=\"ks-input num\" type=\"number\" min=\"0\"/></td><td><select class=\"ks-select\" style=\"min-width:110px\"><option> </option><option> </option></select></td><td><select class=\"ks-select\" style=\"min-width:140px\"><option> </option><option> </option></select></td><td><input class=\"ks-input num\" style=\"max-width:70px\" type=\"number\" min=\"1\"/></td><td><button type=\"button\" class=\"ks-btn small danger\"> </button></td></tr>"), s6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"1\"/><span> </span></div>"), c6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><span>/</span><input class=\"ks-input num\" type=\"number\" min=\"8\" max=\"32\"/></div>"), l6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><span>/</span><input class=\"ks-input num\" type=\"number\" min=\"16\" max=\"128\"/></div>"), u6 = /* @__PURE__ */ G("<input class=\"ks-input num\" type=\"number\" min=\"1\" max=\"32\"/>"), d6 = /* @__PURE__ */ G("<select class=\"ks-select\" style=\"max-width:220px\"><option> </option><option> </option><option> </option></select>"), f6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"30\"/><span> </span></div>"), p6 = /* @__PURE__ */ G("<input class=\"ks-input mono\" style=\"max-width:220px\" type=\"text\"/>"), m6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"10\"/><span> </span></div>"), h6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"100\" max=\"50000\"/><span> </span></div>"), g6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><span> </span><input class=\"ks-input num\" type=\"number\" min=\"1\"/></div>"), _6 = /* @__PURE__ */ G("<div class=\"ks-inline\"><input class=\"ks-input num\" type=\"number\" min=\"5\"/><span> </span></div>"), eb = /* @__PURE__ */ G("<div class=\"ks-note\" style=\"margin-bottom:16px\"> </div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <div class=\"rules svelte-2kdfzl\"></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <div style=\"overflow-x:auto\"><table class=\"ks-table limits svelte-2kdfzl\"><thead><tr><th> </th><th> <!></th><th> </th><th> <!></th><th> <!></th><th> <!></th><th> <!></th><th></th></tr></thead><tbody></tbody></table></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <div class=\"switchline svelte-2kdfzl\"><label class=\"ks-switch\"><input type=\"checkbox\"/><span class=\"track\"></span><span> </span></label> <!></div> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <!> <!></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <!> <!> <!> <!></div> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn danger\"> </button></div> <p class=\"ks-sub\"> </p></div>", 1);
 function tb(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "draft", 15), r = mh(t, "version", 3, ""), i = mh(t, "dirty", 3, !1), a = /* @__PURE__ */ I(-1), o = [
 		{
 			id: "allow",
@@ -5140,28 +5179,28 @@ function tb(e, t) {
 	}
 	var m = eb(), h = z(m), g = B(h, !0), _ = V(h, 2), v = R(_), y = R(v), b = R(y), x = V(b);
 	{
-		let e = /* @__PURE__ */ N(() => Q("rules_help"));
+		let e = /* @__PURE__ */ P(() => Q("rules_help"));
 		t1(x, { get text() {
 			return U(e);
 		} });
 	}
-	M(y);
+	N(y);
 	var S = V(y, 2), C = B(S, !0);
-	M(v);
+	N(v);
 	var w = V(v, 2);
 	Y(w, 22, () => n().rules, (e) => e, (e, t, r) => {
 		var i = a6();
 		let l;
 		var m = R(i), h = R(m), g = R(h);
-		X(g), pe(2), M(h);
+		X(g), fe(2), N(h);
 		var _ = V(h, 2), v = R(_), y = B(v, !0), b = B(V(v, 2), !0);
-		M(_);
+		N(_);
 		var x = V(_, 2), S = B(x), C = V(x, 2), w = R(C), T = V(w, 2);
-		M(C), M(m);
+		N(C), N(m);
 		var E = V(m, 2), D = (e) => {
 			var i = i6(), s = R(i);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_name")), n = /* @__PURE__ */ N(() => Q("f_name_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_name")), n = /* @__PURE__ */ P(() => Q("f_name_help"));
 				$(s, {
 					get label() {
 						return U(e);
@@ -5178,7 +5217,7 @@ function tb(e, t) {
 			}
 			var c = V(s, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_expl")), n = /* @__PURE__ */ N(() => Q("f_expl_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_expl")), n = /* @__PURE__ */ P(() => Q("f_expl_help"));
 				$(c, {
 					get label() {
 						return U(e);
@@ -5195,7 +5234,7 @@ function tb(e, t) {
 			}
 			var l = V(c, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_action")), r = /* @__PURE__ */ N(() => o.map((e) => `${e.label}: ${e.help}`).join(" "));
+				let e = /* @__PURE__ */ P(() => Q("f_action")), r = /* @__PURE__ */ P(() => o.map((e) => `${e.label}: ${e.help}`).join(" "));
 				$(l, {
 					get label() {
 						return U(e);
@@ -5210,7 +5249,7 @@ function tb(e, t) {
 							H(() => {
 								q(r, U(t).label), i !== (i = U(t).id) && (n.value = (n.__value = i) ?? "");
 							}), K(e, n);
-						}), M(a), um(a);
+						}), N(a), um(a);
 						var s = V(a, 2), c = (e) => {
 							var n = _3(), r = z(n);
 							X(r);
@@ -5225,18 +5264,18 @@ function tb(e, t) {
 								H(() => {
 									q(r, t.name), i !== (i = t.name) && (n.value = (n.__value = i) ?? "");
 								}), K(e, n);
-							}), M(r), um(r), H((e) => Z(r, "aria-label", e), [() => Q("limit_aria")]), dm(r, () => t.limit, (e) => t.limit = e), K(e, r);
+							}), N(r), um(r), H((e) => Z(r, "aria-label", e), [() => Q("limit_aria")]), dm(r, () => t.limit, (e) => t.limit = e), K(e, r);
 						};
 						J(s, (e) => {
 							t.action === "weigh" ? e(c) : t.action === "limit" && e(l, 1);
-						}), M(i), dm(a, () => t.action, (e) => t.action = e), K(e, i);
+						}), N(i), dm(a, () => t.action, (e) => t.action = e), K(e, i);
 					},
 					$$slots: { default: !0 }
 				});
 			}
 			var p = V(l, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_prefix")), n = /* @__PURE__ */ N(() => Q("f_prefix_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_prefix")), n = /* @__PURE__ */ P(() => Q("f_prefix_help"));
 				$(p, {
 					get label() {
 						return U(e);
@@ -5246,7 +5285,7 @@ function tb(e, t) {
 					},
 					children: (e, n) => {
 						{
-							let n = /* @__PURE__ */ N(() => t.path_prefix ?? []), r = /* @__PURE__ */ N(() => Q("prefix_label")), i = /* @__PURE__ */ N(() => Q("any_page"));
+							let n = /* @__PURE__ */ P(() => t.path_prefix ?? []), r = /* @__PURE__ */ P(() => Q("prefix_label")), i = /* @__PURE__ */ P(() => Q("any_page"));
 							ev(e, {
 								get value() {
 									return U(n);
@@ -5267,7 +5306,7 @@ function tb(e, t) {
 			}
 			var m = V(p, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_path_re")), n = /* @__PURE__ */ N(() => Q("f_path_re_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_path_re")), n = /* @__PURE__ */ P(() => Q("f_path_re_help"));
 				$(m, {
 					get label() {
 						return U(e);
@@ -5286,7 +5325,7 @@ function tb(e, t) {
 			}
 			var h = V(m, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_query_re")), n = /* @__PURE__ */ N(() => Q("f_query_re_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_query_re")), n = /* @__PURE__ */ P(() => Q("f_query_re_help"));
 				$(h, {
 					get label() {
 						return U(e);
@@ -5305,7 +5344,7 @@ function tb(e, t) {
 			}
 			var g = V(h, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_ua_re")), n = /* @__PURE__ */ N(() => Q("f_ua_re_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_ua_re")), n = /* @__PURE__ */ P(() => Q("f_ua_re_help"));
 				$(g, {
 					get label() {
 						return U(e);
@@ -5324,7 +5363,7 @@ function tb(e, t) {
 			}
 			var _ = V(g, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_networks")), n = /* @__PURE__ */ N(() => Q("f_networks_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_networks")), n = /* @__PURE__ */ P(() => Q("f_networks_help"));
 				$(_, {
 					get label() {
 						return U(e);
@@ -5334,7 +5373,7 @@ function tb(e, t) {
 					},
 					children: (e, n) => {
 						{
-							let n = /* @__PURE__ */ N(() => t.cidrs ?? []), r = /* @__PURE__ */ N(() => Q("f_networks")), i = /* @__PURE__ */ N(() => Q("everyone"));
+							let n = /* @__PURE__ */ P(() => t.cidrs ?? []), r = /* @__PURE__ */ P(() => Q("f_networks")), i = /* @__PURE__ */ P(() => Q("everyone"));
 							ev(e, {
 								get value() {
 									return U(n);
@@ -5355,7 +5394,7 @@ function tb(e, t) {
 			}
 			var v = V(_, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_dns")), n = /* @__PURE__ */ N(() => Q("f_dns_help"));
+				let e = /* @__PURE__ */ P(() => Q("f_dns")), n = /* @__PURE__ */ P(() => Q("f_dns_help"));
 				$(v, {
 					get label() {
 						return U(e);
@@ -5365,7 +5404,7 @@ function tb(e, t) {
 					},
 					children: (e, n) => {
 						{
-							let n = /* @__PURE__ */ N(() => t.verify_dns_suffixes ?? []), r = /* @__PURE__ */ N(() => Q("dns_label")), i = /* @__PURE__ */ N(() => Q("not_required"));
+							let n = /* @__PURE__ */ P(() => t.verify_dns_suffixes ?? []), r = /* @__PURE__ */ P(() => Q("dns_label")), i = /* @__PURE__ */ P(() => Q("not_required"));
 							ev(e, {
 								get value() {
 									return U(n);
@@ -5386,7 +5425,7 @@ function tb(e, t) {
 			}
 			var y = V(v, 2);
 			{
-				let e = /* @__PURE__ */ N(() => Q("f_options"));
+				let e = /* @__PURE__ */ P(() => Q("f_options"));
 				$(y, {
 					get label() {
 						return U(e);
@@ -5395,19 +5434,19 @@ function tb(e, t) {
 						var r = r6(), i = R(r), a = R(i);
 						X(a);
 						var o = B(V(a, 2), !0);
-						M(i);
+						N(i);
 						var s = V(i, 2), c = R(s);
 						X(c);
 						var l = B(V(c, 2), !0);
-						M(s);
+						N(s);
 						var u = V(s, 2), d = R(u);
 						X(d);
 						var f = B(V(d, 2), !0);
-						M(u);
+						N(u);
 						var p = V(u, 2), m = R(p);
 						X(m);
 						var h = B(V(m, 2), !0);
-						M(p), M(r), H((e, n, r, i) => {
+						N(p), N(r), H((e, n, r, i) => {
 							eh(a, !!t.user_agent_missing), q(o, e), eh(c, !!t.only_under_attack), q(l, n), eh(d, !!t.hot), q(f, r), eh(m, !!t.negate), q(h, i);
 						}, [
 							() => Q("opt_no_ua"),
@@ -5420,13 +5459,13 @@ function tb(e, t) {
 				});
 			}
 			var b = V(y, 2), x = B(b, !0);
-			M(i), H((e) => q(x, e), [() => Q("delete_rule")]), W("click", b, () => function(e) {
+			N(i), H((e) => q(x, e), [() => Q("delete_rule")]), W("click", b, () => function(e) {
 				n().rules.splice(e, 1), L(a, -1);
 			}(U(r))), K(e, i);
 		};
 		J(E, (e) => {
 			U(a) === U(r) && e(D);
-		}), M(i), H((e, o, s, c, u, d) => {
+		}), N(i), H((e, o, s, c, u, d) => {
 			l = im(i, 1, "rule svelte-2kdfzl", null, l, {
 				off: !t.enabled,
 				open: U(a) === U(r)
@@ -5439,79 +5478,79 @@ function tb(e, t) {
 			() => Q("move_up"),
 			() => Q("move_down")
 		]), sh(g, () => t.enabled, (e) => t.enabled = e), W("click", _, () => L(a, U(a) === U(r) ? -1 : U(r), !0)), W("click", w, () => c(U(r), -1)), W("click", T, () => c(U(r), 1)), K(e, i);
-	}), M(w), M(_);
+	}), N(w), N(_);
 	var T = V(_, 2), E = R(T), D = R(E), ee = R(D), te = V(ee);
 	{
-		let e = /* @__PURE__ */ N(() => Q("limits_help"));
+		let e = /* @__PURE__ */ P(() => Q("limits_help"));
 		t1(te, { get text() {
 			return U(e);
 		} });
 	}
-	M(D);
+	N(D);
 	var ne = V(D, 2), re = B(ne, !0);
-	M(E);
-	var ie = V(E, 2), ae = R(ie), oe = R(ae), se = R(oe), ce = R(se), O = B(ce, !0), le = V(ce), ue = R(le), k = V(ue);
+	N(E);
+	var O = V(E, 2), ie = R(O), ae = R(ie), oe = R(ae), se = R(oe), k = B(se, !0), ce = V(se), le = R(ce), A = V(le);
 	{
-		let e = /* @__PURE__ */ N(() => Q("col_requests_help"));
-		t1(k, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("col_requests_help"));
+		t1(A, { get text() {
 			return U(e);
 		} });
 	}
-	M(le);
-	var de = V(le), A = B(de, !0), j = V(de), fe = R(j), me = V(fe);
+	N(ce);
+	var ue = V(ce), j = B(ue, !0), M = V(ue), de = R(M), pe = V(de);
 	{
-		let e = /* @__PURE__ */ N(() => Q("col_burst_help"));
-		t1(me, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("col_burst_help"));
+		t1(pe, { get text() {
 			return U(e);
 		} });
 	}
-	M(j);
-	var he = V(j), ge = R(he), _e = V(ge);
+	N(M);
+	var me = V(M), he = R(me), ge = V(he);
 	{
-		let e = /* @__PURE__ */ N(() => Q("col_key_help"));
-		t1(_e, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("col_key_help"));
+		t1(ge, { get text() {
 			return U(e);
 		} });
 	}
-	M(he);
-	var et = V(he), tt = R(et), nt = V(tt);
+	N(me);
+	var _e = V(me), et = R(_e), tt = V(et);
 	{
-		let e = /* @__PURE__ */ N(() => Q("col_exceed_help"));
-		t1(nt, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("col_exceed_help"));
+		t1(tt, { get text() {
 			return U(e);
 		} });
 	}
-	M(et);
-	var rt = V(et), it = R(rt), at = V(it);
+	N(_e);
+	var nt = V(_e), rt = R(nt), it = V(rt);
 	{
-		let e = /* @__PURE__ */ N(() => Q("col_mult_help"));
-		t1(at, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("col_mult_help"));
+		t1(it, { get text() {
 			return U(e);
 		} });
 	}
-	M(rt), pe(), M(se), M(oe);
-	var ot = V(oe);
-	Y(ot, 22, () => n().rate_limits, (e) => e, (e, t, r) => {
+	N(nt), fe(), N(oe), N(ae);
+	var at = V(ae);
+	Y(at, 22, () => n().rate_limits, (e) => e, (e, t, r) => {
 		var i = o6(), a = R(i), o = R(a);
-		X(o), M(a);
+		X(o), N(a);
 		var s = V(a), c = R(s);
-		X(c), M(s);
+		X(c), N(s);
 		var u = V(s), d = R(u);
-		X(d), M(u);
+		X(d), N(u);
 		var f = V(u), p = R(f);
-		X(p), M(f);
+		X(p), N(f);
 		var m = V(f), h = R(m), g = R(h), _ = B(g, !0);
 		g.value = g.__value = "ip";
 		var v = V(g), y = B(v, !0);
-		v.value = v.__value = "subnet", M(h), um(h), M(m);
+		v.value = v.__value = "subnet", N(h), um(h), N(m);
 		var b = V(m), x = R(b), S = R(x), C = B(S, !0);
 		S.value = S.__value = "challenge";
 		var w = V(S), T = B(w, !0);
-		w.value = w.__value = "block", M(x), um(x), M(b);
+		w.value = w.__value = "block", N(x), um(x), N(b);
 		var E = V(b), D = R(E);
-		X(D), M(E);
+		X(D), N(E);
 		var ee = V(E), te = R(ee), ne = B(te, !0);
-		M(ee), M(i), H((e, t, n, r, i, a, s, l, u, f, m, g, v, b) => {
+		N(ee), N(i), H((e, t, n, r, i, a, s, l, u, f, m, g, v, b) => {
 			Z(o, "aria-label", e), Z(c, "aria-label", t), Z(d, "aria-label", n), Z(p, "aria-label", r), Z(h, "aria-label", i), q(_, a), q(y, s), Z(x, "aria-label", l), q(C, u), q(T, f), Z(D, "aria-label", m), te.disabled = g, Z(te, "title", v), q(ne, b);
 		}, [
 			() => Q("limit_name"),
@@ -5531,12 +5570,31 @@ function tb(e, t) {
 		]), ih(o, () => t.name, (e) => t.name = e), ih(c, () => t.requests, (e) => t.requests = e), ih(d, () => t.per_secs, (e) => t.per_secs = e), ih(p, () => t.burst, (e) => t.burst = e), dm(h, () => t.key, (e) => t.key = e), dm(x, () => t.on_exceed, (e) => t.on_exceed = e), ih(D, () => t.verified_multiplier, (e) => t.verified_multiplier = e), W("click", te, () => function(e) {
 			n().rate_limits.splice(e, 1);
 		}(U(r))), K(e, i);
-	}), M(ot), M(ae), M(ie), M(T);
-	var st = V(T, 2), ct = R(st), lt = B(R(ct), !0);
-	M(ct);
-	var ut = V(ct, 2);
+	}), N(at), N(ie), N(O), N(T);
+	var ot = V(T, 2), st = R(ot), ct = B(R(st), !0);
+	N(st);
+	var lt = V(st, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_check_at")), t = /* @__PURE__ */ N(() => Q("f_check_at_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_check_at")), t = /* @__PURE__ */ P(() => Q("f_check_at_help"));
+		$(lt, {
+			get label() {
+				return U(e);
+			},
+			get help() {
+				return U(t);
+			},
+			children: (e, t) => {
+				var r = s6(), i = R(r);
+				X(i);
+				var a = B(V(i), !0);
+				N(r), H((e) => q(a, e), [() => Q("unit_points")]), ih(i, () => n().policy.challenge_threshold, (e) => n(n().policy.challenge_threshold = e, !0)), K(e, r);
+			},
+			$$slots: { default: !0 }
+		});
+	}
+	var ut = V(lt, 2);
+	{
+		let e = /* @__PURE__ */ P(() => Q("f_block_at")), t = /* @__PURE__ */ P(() => Q("f_block_at_help"));
 		$(ut, {
 			get label() {
 				return U(e);
@@ -5548,49 +5606,30 @@ function tb(e, t) {
 				var r = s6(), i = R(r);
 				X(i);
 				var a = B(V(i), !0);
-				M(r), H((e) => q(a, e), [() => Q("unit_points")]), ih(i, () => n().policy.challenge_threshold, (e) => n(n().policy.challenge_threshold = e, !0)), K(e, r);
+				N(r), H((e) => q(a, e), [() => Q("unit_points")]), ih(i, () => n().policy.deny_threshold, (e) => n(n().policy.deny_threshold = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var dt = V(ut, 2);
+	N(ot);
+	var dt = V(ot, 2), ft = R(dt), pt = B(R(ft), !0);
+	N(ft);
+	var gt = V(ft, 2), _t = R(gt), en = R(_t);
+	X(en);
+	var tn = B(V(en, 2), !0);
+	N(_t);
+	var nn = V(_t, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_block_at")), t = /* @__PURE__ */ N(() => Q("f_block_at_help"));
-		$(dt, {
-			get label() {
-				return U(e);
-			},
-			get help() {
-				return U(t);
-			},
-			children: (e, t) => {
-				var r = s6(), i = R(r);
-				X(i);
-				var a = B(V(i), !0);
-				M(r), H((e) => q(a, e), [() => Q("unit_points")]), ih(i, () => n().policy.deny_threshold, (e) => n(n().policy.deny_threshold = e, !0)), K(e, r);
-			},
-			$$slots: { default: !0 }
-		});
-	}
-	M(st);
-	var ft = V(st, 2), pt = R(ft), mt = B(R(pt), !0);
-	M(pt);
-	var _t = V(pt, 2), en = R(_t), tn = R(en);
-	X(tn);
-	var nn = B(V(tn, 2), !0);
-	M(en);
-	var rn = V(en, 2);
-	{
-		let e = /* @__PURE__ */ N(() => Q("cf_help"));
-		t1(rn, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("cf_help"));
+		t1(nn, { get text() {
 			return U(e);
 		} });
 	}
-	M(_t);
-	var an = V(_t, 2);
+	N(gt);
+	var rn = V(gt, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_proxies")), t = /* @__PURE__ */ N(() => Q("f_proxies_help"));
-		$(an, {
+		let e = /* @__PURE__ */ P(() => Q("f_proxies")), t = /* @__PURE__ */ P(() => Q("f_proxies_help"));
+		$(rn, {
 			get label() {
 				return U(e);
 			},
@@ -5599,7 +5638,7 @@ function tb(e, t) {
 			},
 			children: (e, t) => {
 				{
-					let t = /* @__PURE__ */ N(() => Q("f_proxies"));
+					let t = /* @__PURE__ */ P(() => Q("f_proxies"));
 					ev(e, {
 						rows: 2,
 						get label() {
@@ -5617,10 +5656,10 @@ function tb(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var on = V(an, 2);
+	var an = V(rn, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_v4")), t = /* @__PURE__ */ N(() => Q("f_v4_help"));
-		$(on, {
+		let e = /* @__PURE__ */ P(() => Q("f_v4")), t = /* @__PURE__ */ P(() => Q("f_v4_help"));
+		$(an, {
 			get label() {
 				return U(e);
 			},
@@ -5629,15 +5668,15 @@ function tb(e, t) {
 			},
 			children: (e, t) => {
 				var r = c6(), i = V(R(r));
-				X(i), M(r), ih(i, () => n().client_ip.ipv4_subnet, (e) => n(n().client_ip.ipv4_subnet = e, !0)), K(e, r);
+				X(i), N(r), ih(i, () => n().client_ip.ipv4_subnet, (e) => n(n().client_ip.ipv4_subnet = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	var sn = V(on, 2);
+	var on = V(an, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_v6")), t = /* @__PURE__ */ N(() => Q("f_v6_help"));
-		$(sn, {
+		let e = /* @__PURE__ */ P(() => Q("f_v6")), t = /* @__PURE__ */ P(() => Q("f_v6_help"));
+		$(on, {
 			get label() {
 				return U(e);
 			},
@@ -5646,18 +5685,18 @@ function tb(e, t) {
 			},
 			children: (e, t) => {
 				var r = l6(), i = V(R(r));
-				X(i), M(r), ih(i, () => n().client_ip.ipv6_subnet, (e) => n(n().client_ip.ipv6_subnet = e, !0)), K(e, r);
+				X(i), N(r), ih(i, () => n().client_ip.ipv6_subnet, (e) => n(n().client_ip.ipv6_subnet = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	M(ft);
-	var cn = V(ft, 2), ln = R(cn), un = B(R(ln), !0);
-	M(ln);
-	var dn = V(ln, 2);
+	N(dt);
+	var sn = V(dt, 2), cn = R(sn), ln = B(R(cn), !0);
+	N(cn);
+	var un = V(cn, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_diff")), t = /* @__PURE__ */ N(() => Q("f_diff_help"));
-		$(dn, {
+		let e = /* @__PURE__ */ P(() => Q("f_diff")), t = /* @__PURE__ */ P(() => Q("f_diff_help"));
+		$(un, {
 			get label() {
 				return U(e);
 			},
@@ -5671,10 +5710,10 @@ function tb(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var fn = V(dn, 2);
+	var dn = V(un, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_attack_diff")), t = /* @__PURE__ */ N(() => Q("f_attack_diff_help"));
-		$(fn, {
+		let e = /* @__PURE__ */ P(() => Q("f_attack_diff")), t = /* @__PURE__ */ P(() => Q("f_attack_diff_help"));
+		$(dn, {
 			get label() {
 				return U(e);
 			},
@@ -5688,10 +5727,10 @@ function tb(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var P = V(fn, 2);
+	var fn = V(dn, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_bind")), t = /* @__PURE__ */ N(() => Q("f_bind_help"));
-		$(P, {
+		let e = /* @__PURE__ */ P(() => Q("f_bind")), t = /* @__PURE__ */ P(() => Q("f_bind_help"));
+		$(fn, {
 			get label() {
 				return U(e);
 			},
@@ -5704,7 +5743,7 @@ function tb(e, t) {
 				var o = V(i), s = B(o, !0);
 				o.value = o.__value = "ip";
 				var c = V(o), l = B(c, !0);
-				c.value = c.__value = "none", M(r), um(r), H((e, t, n) => {
+				c.value = c.__value = "none", N(r), um(r), H((e, t, n) => {
 					q(a, e), q(s, t), q(l, n);
 				}, [
 					() => Q("bind_subnet"),
@@ -5715,9 +5754,9 @@ function tb(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	var pn = V(P, 2);
+	var pn = V(fn, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_solve_ttl")), t = /* @__PURE__ */ N(() => Q("f_solve_ttl_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_solve_ttl")), t = /* @__PURE__ */ P(() => Q("f_solve_ttl_help"));
 		$(pn, {
 			get label() {
 				return U(e);
@@ -5729,14 +5768,14 @@ function tb(e, t) {
 				var r = f6(), i = R(r);
 				X(i);
 				var a = B(V(i), !0);
-				M(r), H((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().challenge.challenge_ttl_secs, (e) => n(n().challenge.challenge_ttl_secs = e, !0)), K(e, r);
+				N(r), H((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().challenge.challenge_ttl_secs, (e) => n(n().challenge.challenge_ttl_secs = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
 	var mn = V(pn, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_cookie")), t = /* @__PURE__ */ N(() => Q("f_cookie_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_cookie")), t = /* @__PURE__ */ P(() => Q("f_cookie_help"));
 		$(mn, {
 			get label() {
 				return U(e);
@@ -5751,12 +5790,12 @@ function tb(e, t) {
 			$$slots: { default: !0 }
 		});
 	}
-	M(cn);
-	var hn = V(cn, 2), gn = R(hn), _n = B(R(gn), !0);
-	M(gn);
+	N(sn);
+	var hn = V(sn, 2), gn = R(hn), _n = B(R(gn), !0);
+	N(gn);
 	var F = V(gn, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_hold")), t = /* @__PURE__ */ N(() => Q("f_hold_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_hold")), t = /* @__PURE__ */ P(() => Q("f_hold_help"));
 		$(F, {
 			get label() {
 				return U(e);
@@ -5768,14 +5807,14 @@ function tb(e, t) {
 				var r = m6(), i = R(r);
 				X(i);
 				var a = B(V(i), !0);
-				M(r), H((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().adaptive.hold_secs, (e) => n(n().adaptive.hold_secs = e, !0)), K(e, r);
+				N(r), H((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().adaptive.hold_secs, (e) => n(n().adaptive.hold_secs = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
 	var er = V(F, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_feed")), t = /* @__PURE__ */ N(() => Q("f_feed_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_feed")), t = /* @__PURE__ */ P(() => Q("f_feed_help"));
 		$(er, {
 			get label() {
 				return U(e);
@@ -5787,14 +5826,14 @@ function tb(e, t) {
 				var r = h6(), i = R(r);
 				X(i);
 				var a = B(V(i), !0);
-				M(r), H((e) => q(a, e), [() => Q("unit_events")]), ih(i, () => n().events.capacity, (e) => n(n().events.capacity = e, !0)), K(e, r);
+				N(r), H((e) => q(a, e), [() => Q("unit_events")]), ih(i, () => n().events.capacity, (e) => n(n().events.capacity = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
 	var tr = V(er, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_sample")), t = /* @__PURE__ */ N(() => Q("f_sample_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_sample")), t = /* @__PURE__ */ P(() => Q("f_sample_help"));
 		$(tr, {
 			get label() {
 				return U(e);
@@ -5804,14 +5843,14 @@ function tb(e, t) {
 			},
 			children: (e, t) => {
 				var r = g6(), i = R(r), a = B(i, !0), o = V(i);
-				X(o), M(r), H((e) => q(a, e), [() => Q("one_in")]), ih(o, () => n().events.allow_sample, (e) => n(n().events.allow_sample = e, !0)), K(e, r);
+				X(o), N(r), H((e) => q(a, e), [() => Q("one_in")]), ih(o, () => n().events.allow_sample, (e) => n(n().events.allow_sample = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
 	var nr = V(tr, 2);
 	{
-		let e = /* @__PURE__ */ N(() => Q("f_timeout")), t = /* @__PURE__ */ N(() => Q("f_timeout_help"));
+		let e = /* @__PURE__ */ P(() => Q("f_timeout")), t = /* @__PURE__ */ P(() => Q("f_timeout_help"));
 		$(nr, {
 			get label() {
 				return U(e);
@@ -5823,12 +5862,12 @@ function tb(e, t) {
 				var r = _6(), i = R(r);
 				X(i);
 				var a = B(V(i), !0);
-				M(r), H((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().server.upstream_timeout_secs, (e) => n(n().server.upstream_timeout_secs = e, !0)), K(e, r);
+				N(r), H((e) => q(a, e), [() => Q("unit_seconds")]), ih(i, () => n().server.upstream_timeout_secs, (e) => n(n().server.upstream_timeout_secs = e, !0)), K(e, r);
 			},
 			$$slots: { default: !0 }
 		});
 	}
-	M(hn);
+	N(hn);
 	var rr = V(hn, 2);
 	p3(rr, {
 		get saved() {
@@ -5848,10 +5887,10 @@ function tb(e, t) {
 		}
 	});
 	var ir = V(rr, 2), ar = R(ir), or = R(ar), sr = B(or, !0), cr = V(or, 2), lr = B(cr, !0);
-	M(ar);
+	N(ar);
 	var ur = B(V(ar, 2), !0);
-	M(ir), H((e, t, n, r, i, a, o, s, c, l, u, d, f, p, m, h, _, v, y, x) => {
-		q(g, e), q(b, `${t ?? ""} `), q(C, n), q(ee, `${r ?? ""} `), q(re, i), q(O, a), q(ue, `${o ?? ""} `), q(A, s), q(fe, `${c ?? ""} `), q(ge, `${l ?? ""} `), q(tt, `${u ?? ""} `), q(it, `${d ?? ""} `), q(lt, f), q(mt, p), q(nn, m), q(un, h), q(_n, _), q(sr, v), q(lr, y), q(ur, x);
+	N(ir), H((e, t, n, r, i, a, o, s, c, l, u, d, f, p, m, h, _, v, y, x) => {
+		q(g, e), q(b, `${t ?? ""} `), q(C, n), q(ee, `${r ?? ""} `), q(re, i), q(k, a), q(le, `${o ?? ""} `), q(j, s), q(de, `${c ?? ""} `), q(he, `${l ?? ""} `), q(et, `${u ?? ""} `), q(rt, `${d ?? ""} `), q(ct, f), q(pt, p), q(tn, m), q(ln, h), q(_n, _), q(sr, v), q(lr, y), q(ur, x);
 	}, [
 		() => Q("adv_intro"),
 		() => Q("rules"),
@@ -5891,9 +5930,9 @@ function tb(e, t) {
 			on_exceed: "challenge",
 			verified_multiplier: 3
 		});
-	}), sh(tn, () => n().client_ip.cloudflare, (e) => n(n().client_ip.cloudflare = e, !0)), W("click", cr, function(...e) {
+	}), sh(en, () => n().client_ip.cloudflare, (e) => n(n().client_ip.cloudflare = e, !0)), W("click", cr, function(...e) {
 		t.reset?.apply(this, e);
-	}), K(e, m), gt();
+	}), K(e, m), ht();
 }
 nf([
 	"click",
@@ -5903,8 +5942,8 @@ nf([
 // src/Setup.svelte
 var nb = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), rb = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), ib = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), ab = /* @__PURE__ */ G("<p class=\"bad svelte-1wxc8fs\"> </p>"), ob = /* @__PURE__ */ G("<p> <code class=\"ks-code\"> </code></p>"), sb = /* @__PURE__ */ G("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), cb = /* @__PURE__ */ G("<span class=\"ks-badge ok\"> </span>"), lb = /* @__PURE__ */ G("<span class=\"ks-badge stop\"> </span>"), ub = /* @__PURE__ */ G("<p class=\"target svelte-1wxc8fs\"> <!></p> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), db = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn primary\"> </button>"), fb = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn\"> </button>"), pb = /* @__PURE__ */ G("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), mb = /* @__PURE__ */ G("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), hb = /* @__PURE__ */ G("<p class=\"ks-sub\"> </p>"), gb = /* @__PURE__ */ G("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
 function _b(e, t) {
-	ht(t, !0);
-	let n = mh(t, "version", 3, ""), r = /* @__PURE__ */ I(""), i = /* @__PURE__ */ I(""), a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(""), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ N(() => t.setup?.status), l = /* @__PURE__ */ N(() => U(c) && U(c).bundled_version && U(c).installed_version && U(c).bundled_version !== U(c).installed_version), u = /* @__PURE__ */ N(() => U(c) && U(c).running && U(c).running_version && U(c).installed_version && U(c).running_version !== U(c).installed_version);
+	mt(t, !0);
+	let n = mh(t, "version", 3, ""), r = /* @__PURE__ */ I(""), i = /* @__PURE__ */ I(""), a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(""), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ P(() => t.setup?.status), l = /* @__PURE__ */ P(() => U(c) && U(c).bundled_version && U(c).installed_version && U(c).bundled_version !== U(c).installed_version), u = /* @__PURE__ */ P(() => U(c) && U(c).running && U(c).running_version && U(c).installed_version && U(c).running_version !== U(c).installed_version);
 	async function d(e, n, o) {
 		L(r, e, !0), L(i, ""), L(a, "");
 		try {
@@ -5946,56 +5985,56 @@ function _b(e, t) {
 			U(a) && e(b);
 		});
 		var x = V(y, 2), S = R(x), C = R(S), w = B(C, !0), T = V(C, 2), E = B(T, !0);
-		M(S);
+		N(S);
 		var D = V(S, 2), ee = B(D, !0), te = V(D, 2), ne = R(te);
 		let re;
-		var ie = R(ne), ae = B(ie, !0), oe = V(ie, 2), se = R(oe), ce = R(se), O = V(ce);
+		var O = R(ne), ie = B(O, !0), ae = V(O, 2), oe = R(ae), se = R(oe), k = V(se);
 		{
-			let e = /* @__PURE__ */ N(() => Q("step_install_help"));
-			t1(O, { get text() {
+			let e = /* @__PURE__ */ P(() => Q("step_install_help"));
+			t1(k, { get text() {
 				return U(e);
 			} });
 		}
-		M(se);
-		var le = V(se, 2), ue = (e) => {
+		N(oe);
+		var ce = V(oe, 2), le = (e) => {
 			var t = ab(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("unsupported_arch")]), K(e, t);
-		}, k = (e) => {
+		}, A = (e) => {
 			var t = ab(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("no_binary", { arch: U(c).arch })]), K(e, t);
-		}, de = (e) => {
+		}, ue = (e) => {
 			var t = ob(), n = R(t), r = B(V(n), !0);
-			M(t), H((e) => {
+			N(t), H((e) => {
 				q(n, `${e ?? ""} `), q(r, U(c).state_dir);
 			}, [() => Q("installed_in", { version: U(c).installed_version })]), K(e, t);
-		}, A = (e) => {
+		}, j = (e) => {
 			var t = sb(), n = z(t), i = B(n, !0), a = V(n, 2), o = B(a, !0);
 			H((e, t) => {
 				q(i, e), a.disabled = U(r) !== "", q(o, t);
 			}, [() => Q("not_installed_yet"), () => U(r) === "deploy" ? Q("installing") : Q("install_now")]), W("click", a, f), K(e, t);
 		};
-		J(le, (e) => {
-			U(c).arch ? U(c).bundled_version ? U(c).installed_version ? e(de, 2) : e(A, -1) : e(k, 1) : e(ue);
-		}), M(oe), M(ne);
-		var j = V(ne, 2);
-		let fe;
-		var pe = R(j), me = B(pe, !0), he = V(pe, 2), ge = R(he), _e = R(ge), et = V(_e);
+		J(ce, (e) => {
+			U(c).arch ? U(c).bundled_version ? U(c).installed_version ? e(ue, 2) : e(j, -1) : e(A, 1) : e(le);
+		}), N(ae), N(ne);
+		var M = V(ne, 2);
+		let de;
+		var fe = R(M), pe = B(fe, !0), me = V(fe, 2), he = R(me), ge = R(he), _e = V(ge);
 		{
-			let e = /* @__PURE__ */ N(() => Q("step_connect_help"));
-			t1(et, { get text() {
+			let e = /* @__PURE__ */ P(() => Q("step_connect_help"));
+			t1(_e, { get text() {
 				return U(e);
 			} });
 		}
-		M(ge);
-		var tt = V(ge, 2), nt = R(tt);
-		let rt;
-		var it = B(nt, !0), at = V(nt, 2);
-		let ot;
-		var st = B(at, !0), ct = V(at, 2);
-		let lt;
-		var ut = B(ct, !0);
-		M(tt);
-		var dt = V(tt, 2), ft = (e) => {
+		N(he);
+		var et = V(he, 2), tt = R(et);
+		let nt;
+		var rt = B(tt, !0), it = V(tt, 2);
+		let at;
+		var ot = B(it, !0), st = V(it, 2);
+		let ct;
+		var lt = B(st, !0);
+		N(et);
+		var ut = V(et, 2), dt = (e) => {
 			var n = ub(), r = z(n), i = R(r), a = V(i), s = (e) => {
 				var t = cb(), n = B(t, !0);
 				H((e) => q(n, e), [() => Q("in_koha_list")]), K(e, t);
@@ -6005,9 +6044,9 @@ function _b(e, t) {
 			};
 			J(a, (e) => {
 				U(c).instance_listed === 1 ? e(s) : U(c).instance_listed === 0 && e(l, 1);
-			}), M(r);
+			}), N(r);
 			var u = V(r, 2), d = B(u, !0), f = V(u, 2), p = R(f), m = B(p, !0), h = B(V(p, 2), !0);
-			M(f);
+			N(f);
 			var _ = B(V(f, 2), !0);
 			H((e, n, r, a) => {
 				q(i, `${e ?? ""} `), q(d, n), q(m, r), q(h, t.setup.setup_commands), q(_, a);
@@ -6018,24 +6057,24 @@ function _b(e, t) {
 				() => Q("then_check")
 			]), W("click", p, () => g("setup", t.setup.setup_commands)), K(e, n);
 		};
-		J(dt, (e) => {
-			U(c).running && U(c).apache_enabled === 1 || e(ft);
-		}), M(he), M(j);
-		var pt = V(j, 2);
-		let mt;
-		var ht = R(pt), gt = B(ht, !0), _t = V(ht, 2), en = R(_t), tn = B(en, !0), nn = B(V(en, 2), !0);
-		M(_t), M(pt), M(te), M(x);
-		var rn = V(x, 2), an = R(rn), on = B(R(an), !0);
-		M(an);
-		var sn = V(an, 2), cn = R(sn), ln = R(cn), un = R(ln), dn = B(un, !0), fn = B(V(un), !0);
-		M(ln);
-		var P = V(ln), pn = R(P), mn = B(pn, !0), hn = B(V(pn), !0);
-		M(P);
-		var gn = V(P), _n = R(gn), F = B(_n, !0), er = B(V(_n), !0);
-		M(gn);
+		J(ut, (e) => {
+			U(c).running && U(c).apache_enabled === 1 || e(dt);
+		}), N(me), N(M);
+		var ft = V(M, 2);
+		let pt;
+		var mt = R(ft), ht = B(mt, !0), gt = V(mt, 2), _t = R(gt), en = B(_t, !0), tn = B(V(_t, 2), !0);
+		N(gt), N(ft), N(te), N(x);
+		var nn = V(x, 2), rn = R(nn), an = B(R(rn), !0);
+		N(rn);
+		var on = V(rn, 2), sn = R(on), cn = R(sn), ln = R(cn), un = B(ln, !0), dn = B(V(ln), !0);
+		N(cn);
+		var fn = V(cn), pn = R(fn), mn = B(pn, !0), hn = B(V(pn), !0);
+		N(fn);
+		var gn = V(fn), _n = R(gn), F = B(_n, !0), er = B(V(_n), !0);
+		N(gn);
 		var tr = V(gn), nr = R(tr), rr = B(nr, !0), ir = B(V(nr), !0);
-		M(tr), M(cn), M(sn);
-		var ar = V(sn, 2), or = R(ar), sr = (e) => {
+		N(tr), N(sn), N(on);
+		var ar = V(on, 2), or = R(ar), sr = (e) => {
 			var t = db(), n = B(t, !0);
 			H((e) => {
 				t.disabled = U(r) !== "", q(n, e);
@@ -6061,7 +6100,7 @@ function _b(e, t) {
 		};
 		J(ur, (e) => {
 			U(c).previous_version && e(dr);
-		}), M(ar);
+		}), N(ar);
 		var fr = V(ar, 2), pr = (e) => {
 			var t = pb(), n = B(t);
 			H((e, t) => q(n, `${e ?? ""} ${t ?? ""}`), [() => Q("running_old", {
@@ -6073,24 +6112,24 @@ function _b(e, t) {
 			U(u) && e(pr);
 		});
 		var mr = B(V(fr, 2), !0);
-		M(rn);
-		var hr = V(rn, 2), gr = R(hr), _r = R(gr), ei = R(_r), ti = V(ei);
+		N(nn);
+		var hr = V(nn, 2), gr = R(hr), _r = R(gr), ei = R(_r), ti = V(ei);
 		{
-			let e = /* @__PURE__ */ N(() => Q("locked_out_help"));
+			let e = /* @__PURE__ */ P(() => Q("locked_out_help"));
 			t1(ti, { get text() {
 				return U(e);
 			} });
 		}
-		M(_r);
+		N(_r);
 		var ni = V(_r, 2), ri = B(ni, !0);
-		M(gr);
+		N(gr);
 		var ii = V(gr, 2), ai = B(ii, !0), oi = V(ii, 2), si = B(R(oi), !0);
-		M(oi), M(hr);
+		N(oi), N(hr);
 		var ci = V(hr, 2), li = R(ci), ui = R(li), di = B(ui, !0), I = V(ui, 2), fi = B(I, !0);
-		M(li);
+		N(li);
 		var pi = V(li, 2), mi = (e) => {
 			var n = mb(), r = z(n), i = B(r, !0), a = V(r, 2), s = R(a), c = B(s, !0), l = B(V(s, 2), !0);
-			M(a), H((e, n) => {
+			N(a), H((e, n) => {
 				q(i, e), q(c, n), q(l, t.setup.removal_commands);
 			}, [() => Q("removal_text"), () => U(o) === "remove" ? Q("copied") : Q("copy")]), W("click", s, () => g("remove", t.setup.removal_commands)), K(e, n);
 		}, hi = (e) => {
@@ -6099,11 +6138,11 @@ function _b(e, t) {
 		};
 		J(pi, (e) => {
 			U(s) ? e(mi) : e(hi, -1);
-		}), M(ci), H((e, i, a, o, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, D, te, ie, oe, se) => {
-			q(w, e), T.disabled = U(r) !== "", q(E, i), q(ee, a), re = im(ne, 1, "svelte-1wxc8fs", null, re, { done: U(c).installed_version }), q(ae, U(c).installed_version ? "\u2713" : "1"), q(ce, `${o ?? ""} `), fe = im(j, 1, "svelte-1wxc8fs", null, fe, { done: U(c).running && U(c).apache_enabled !== 0 }), q(me, U(c).running && U(c).apache_enabled !== 0 ? "\u2713" : "2"), q(_e, `${l ?? ""} `), rt = im(nt, 1, "svelte-1wxc8fs", null, rt, { ok: U(c).plack_socket }), q(it, u), ot = im(at, 1, "svelte-1wxc8fs", null, ot, { ok: U(c).running }), q(st, d), lt = im(ct, 1, "svelte-1wxc8fs", null, lt, {
+		}), N(ci), H((e, i, a, o, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, D, te, O, ae, oe) => {
+			q(w, e), T.disabled = U(r) !== "", q(E, i), q(ee, a), re = im(ne, 1, "svelte-1wxc8fs", null, re, { done: U(c).installed_version }), q(ie, U(c).installed_version ? "\u2713" : "1"), q(se, `${o ?? ""} `), de = im(M, 1, "svelte-1wxc8fs", null, de, { done: U(c).running && U(c).apache_enabled !== 0 }), q(pe, U(c).running && U(c).apache_enabled !== 0 ? "\u2713" : "2"), q(ge, `${l ?? ""} `), nt = im(tt, 1, "svelte-1wxc8fs", null, nt, { ok: U(c).plack_socket }), q(rt, u), at = im(it, 1, "svelte-1wxc8fs", null, at, { ok: U(c).running }), q(ot, d), ct = im(st, 1, "svelte-1wxc8fs", null, ct, {
 				ok: U(c).apache_enabled === 1,
 				unknown: U(c).apache_enabled == null
-			}), q(ut, f), mt = im(pt, 1, "svelte-1wxc8fs", null, mt, { done: U(c).live?.mode === "enforce" }), q(gt, U(c).live?.mode === "enforce" ? "\u2713" : "3"), q(tn, p), q(nn, m), q(on, h), q(dn, g), q(fn, t.setup.plugin_version || n()), q(mn, _), q(hn, v), q(F, y), q(er, b), q(rr, x), q(ir, S), q(mr, C), q(ei, `${D ?? ""} `), q(ri, te), q(ai, ie), q(si, t.setup.emergency_commands), q(di, oe), Z(I, "aria-expanded", U(s)), q(fi, se);
+			}), q(lt, f), pt = im(ft, 1, "svelte-1wxc8fs", null, pt, { done: U(c).live?.mode === "enforce" }), q(ht, U(c).live?.mode === "enforce" ? "\u2713" : "3"), q(en, p), q(tn, m), q(an, h), q(un, g), q(dn, t.setup.plugin_version || n()), q(mn, _), q(hn, v), q(F, y), q(er, b), q(rr, x), q(ir, S), q(mr, C), q(ei, `${D ?? ""} `), q(ri, te), q(ai, O), q(si, t.setup.emergency_commands), q(di, ae), Z(I, "aria-expanded", U(s)), q(fi, oe);
 		}, [
 			() => Q("setup_title", { instance: U(c).instance }),
 			() => U(r) === "check" ? Q("checking") : Q("check_again"),
@@ -6133,13 +6172,13 @@ function _b(e, t) {
 	};
 	J(v, (e) => {
 		t.setup ? e(b, -1) : e(y);
-	}), K(e, _), gt();
+	}), K(e, _), ht();
 }
 nf(["click"]);
 // src/Logs.svelte
 var e8 = /* @__PURE__ */ G("<span class=\"ks-sub\"> </span>"), t8 = /* @__PURE__ */ G("<option> </option>"), n8 = /* @__PURE__ */ G("<p class=\"chip-line svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn small danger\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button> <!></p>"), r8 = /* @__PURE__ */ G("<p class=\"chip-line svelte-1dmgykc\"> <button type=\"button\" class=\"ks-btn small\"> </button></p>"), i8 = /* @__PURE__ */ G("<button type=\"button\" class=\"ks-btn small\"> </button>"), a8 = /* @__PURE__ */ G("<p class=\"chip-line svelte-1dmgykc\"> <!> <!></p>"), o8 = /* @__PURE__ */ G("<div class=\"ks-note error\" style=\"margin:14px 0\"> </div>"), s8 = /* @__PURE__ */ G("<div class=\"ks-note good\" style=\"margin:14px 0\"> </div>"), c8 = /* @__PURE__ */ G("<div class=\"col svelte-1dmgykc\"><span class=\"ok svelte-1dmgykc\"></span><span class=\"stop svelte-1dmgykc\"></span></div>"), l8 = /* @__PURE__ */ G("<span class=\"cc svelte-1dmgykc\"> </span>"), u8 = /* @__PURE__ */ G("<tr><td class=\"addr svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link ks-mono svelte-1dmgykc\"> </button><!></td><td class=\"r count svelte-1dmgykc\"> </td><td class=\"r act svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn small danger\"> </button></td></tr>"), d8 = /* @__PURE__ */ G("<tr><td><button type=\"button\" class=\"ks-btn link\"> </button></td><td class=\"r count svelte-1dmgykc\"> </td></tr>"), f8 = /* @__PURE__ */ G("<button type=\"button\"> <b class=\"svelte-1dmgykc\"> </b></button>"), p8 = /* @__PURE__ */ G("<h3 class=\"svelte-1dmgykc\"> </h3> <div class=\"pills svelte-1dmgykc\"></div>", 1), m8 = /* @__PURE__ */ G("<tr><td class=\"ua-name svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link\"> </button></td><td class=\"ua-full ks-mono svelte-1dmgykc\"> </td><td class=\"r count svelte-1dmgykc\"> </td></tr>"), h8 = /* @__PURE__ */ G("<div class=\"agents svelte-1dmgykc\"><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table fixed svelte-1dmgykc\"><tbody></tbody></table></div>"), g8 = /* @__PURE__ */ G("<div class=\"facets svelte-1dmgykc\"><div><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table\"><tbody></tbody></table></div> <div><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table\"><tbody></tbody></table> <!> <!> <!> <h3 class=\"svelte-1dmgykc\"> </h3> <div class=\"pills svelte-1dmgykc\"></div></div></div> <!>", 1), _8 = /* @__PURE__ */ G("<div class=\"ks-empty\"> </div>"), ex = /* @__PURE__ */ G("<div class=\"place svelte-1dmgykc\"> </div>"), tx = /* @__PURE__ */ G("<span class=\"would svelte-1dmgykc\"> </span>"), nx = /* @__PURE__ */ G("<tr><td class=\"ks-mono nowrap svelte-1dmgykc\"> </td><td class=\"nowrap svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link ks-mono\"> </button><!><!></td><td class=\"nowrap svelte-1dmgykc\"><span> </span><!></td><td class=\"svelte-1dmgykc\"> </td><td class=\"ks-clip ks-mono svelte-1dmgykc\"> </td><td class=\"ks-clip svelte-1dmgykc\"> </td></tr>"), rx = /* @__PURE__ */ G("<div class=\"more svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn\"> </button></div>"), ix = /* @__PURE__ */ G("<div class=\"results svelte-1dmgykc\"><table class=\"ks-table svelte-1dmgykc\"><thead><tr><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th></tr></thead><tbody></tbody></table></div> <!>", 1), ax = /* @__PURE__ */ G("<div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <span class=\"legend svelte-1dmgykc\"><i class=\"stop svelte-1dmgykc\"></i> <i class=\"ok svelte-1dmgykc\"></i> </span></div> <div class=\"timeline svelte-1dmgykc\" role=\"img\"></div> <!></div> <div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <!></div>", 1), ox = /* @__PURE__ */ G("<div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <!></div> <form class=\"filters svelte-1dmgykc\"><label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"></select></label> <label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"></select></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input svelte-1dmgykc\" placeholder=\"198.51.100.0/24\"/></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input svelte-1dmgykc\"/></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input cc-in svelte-1dmgykc\" maxlength=\"2\" placeholder=\"US\"/></label> <label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"><option> </option><!></select></label> <div class=\"buttons svelte-1dmgykc\"><button type=\"submit\" class=\"ks-btn primary\"> </button> <button type=\"button\" class=\"ks-btn\"> </button></div></form> <!> <!> <!></div> <!> <!> <!>", 1);
 function sx(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = [
 		{
 			id: "1h",
@@ -6322,17 +6361,17 @@ function sx(e, t) {
 		hour: "2-digit",
 		minute: "2-digit",
 		second: "2-digit"
-	}), T = /* @__PURE__ */ N(() => Math.max(1, ...(U(c)?.result.timeline ?? []).map((e) => e[0] + e[1]))), E = (e) => (e / 1048576).toLocaleString(void 0, { maximumFractionDigits: 1 });
+	}), T = /* @__PURE__ */ P(() => Math.max(1, ...(U(c)?.result.timeline ?? []).map((e) => e[0] + e[1]))), E = (e) => (e / 1048576).toLocaleString(void 0, { maximumFractionDigits: 1 });
 	h();
-	var D = ox(), ee = z(D), te = R(ee), ne = R(te), re = R(ne), ie = V(re);
+	var D = ox(), ee = z(D), te = R(ee), ne = R(te), re = R(ne), O = V(re);
 	{
-		let e = /* @__PURE__ */ N(() => Q("logs_help"));
-		t1(ie, { get text() {
+		let e = /* @__PURE__ */ P(() => Q("logs_help"));
+		t1(O, { get text() {
 			return U(e);
 		} });
 	}
-	M(ne);
-	var ae = V(ne, 2), oe = (e) => {
+	N(ne);
+	var ie = V(ne, 2), ae = (e) => {
 		var t = e8(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("logs_usage", {
 			days: fg(U(c).usage.days),
@@ -6340,63 +6379,63 @@ function sx(e, t) {
 			size: E(U(c).usage.bytes)
 		})]), K(e, t);
 	};
-	J(ae, (e) => {
-		U(c) && e(oe);
-	}), M(te);
-	var se = V(te, 2), ce = R(se), O = R(ce), le = B(O, !0), ue = V(O, 2);
-	Y(ue, 21, () => n, (e) => e.id, (e, t) => {
+	J(ie, (e) => {
+		U(c) && e(ae);
+	}), N(te);
+	var oe = V(te, 2), se = R(oe), k = R(se), ce = B(k, !0), le = V(k, 2);
+	Y(le, 21, () => n, (e) => e.id, (e, t) => {
 		var n = t8(), r = B(n, !0), i = {};
 		H(() => {
 			q(r, U(t).label), i !== (i = U(t).id) && (n.value = (n.__value = i) ?? "");
 		}), K(e, n);
-	}), M(ue), um(ue), M(ce);
-	var k = V(ce, 2), de = R(k), A = B(de, !0), j = V(de, 2);
-	Y(j, 21, () => r, (e) => e.id, (e, t) => {
+	}), N(le), um(le), N(se);
+	var A = V(se, 2), ue = R(A), j = B(ue, !0), M = V(ue, 2);
+	Y(M, 21, () => r, (e) => e.id, (e, t) => {
 		var n = t8(), r = B(n, !0), i = {};
 		H(() => {
 			q(r, U(t).label), i !== (i = U(t).id) && (n.value = (n.__value = i) ?? "");
 		}), K(e, n);
-	}), M(j), um(j), M(k);
-	var fe = V(k, 2), pe = R(fe), me = B(pe, !0), he = V(pe);
-	X(he), M(fe);
-	var ge = V(fe, 2), _e = R(ge), et = B(_e, !0), tt = V(_e);
-	X(tt), M(ge);
-	var nt = V(ge, 2), rt = R(nt), it = B(rt, !0), at = V(rt);
-	X(at), M(nt);
-	var ot = V(nt, 2), st = R(ot), ct = B(st, !0), lt = V(st, 2), ut = R(lt), dt = B(ut, !0);
-	ut.value = ut.__value = "", Y(V(ut), 16, () => i, (e) => e, (e, t) => {
+	}), N(M), um(M), N(A);
+	var de = V(A, 2), fe = R(de), pe = B(fe, !0), me = V(fe);
+	X(me), N(de);
+	var he = V(de, 2), ge = R(he), _e = B(ge, !0), et = V(ge);
+	X(et), N(he);
+	var tt = V(he, 2), nt = R(tt), rt = B(nt, !0), it = V(nt);
+	X(it), N(tt);
+	var at = V(tt, 2), ot = R(at), st = B(ot, !0), ct = V(ot, 2), lt = R(ct), ut = B(lt, !0);
+	lt.value = lt.__value = "", Y(V(lt), 16, () => i, (e) => e, (e, t) => {
 		var n = t8(), r = B(n, !0), i = {};
 		H((e) => {
 			q(r, e), i !== (i = t) && (n.value = (n.__value = i) ?? "");
 		}, [() => a(t)]), K(e, n);
-	}), M(lt), um(lt), M(ot);
-	var ft = V(ot, 2), pt = R(ft), mt = B(pt, !0), _t = V(pt, 2), en = B(_t, !0);
-	M(ft), M(se);
-	var tn = V(se, 2), nn = (e) => {
+	}), N(ct), um(ct), N(at);
+	var dt = V(at, 2), ft = R(dt), pt = B(ft, !0), gt = V(ft, 2), _t = B(gt, !0);
+	N(dt), N(oe);
+	var en = V(oe, 2), tn = (e) => {
 		var t = n8(), n = R(t), r = B(n, !0), i = V(n, 2), a = B(i, !0), o = V(i, 2);
 		{
-			let e = /* @__PURE__ */ N(() => Q("cc_btn_help"));
+			let e = /* @__PURE__ */ P(() => Q("cc_btn_help"));
 			t1(o, { get text() {
 				return U(e);
 			} });
 		}
-		M(t), H((e, t) => {
+		N(t), H((e, t) => {
 			q(r, e), q(a, t);
 		}, [() => Q("cc_block_btn", { cc: U(s).country.trim().toUpperCase() }), () => Q("cc_check_btn", { cc: U(s).country.trim().toUpperCase() })]), W("click", n, () => x("block_countries")), W("click", i, () => x("check_countries")), K(e, t);
-	}, rn = /* @__PURE__ */ N(() => t.setCountry && /^[A-Za-z0-9]{2}$/.test(U(s).country.trim()) && U(c));
-	J(tn, (e) => {
-		U(rn) && e(nn);
+	}, nn = /* @__PURE__ */ P(() => t.setCountry && /^[A-Za-z0-9]{2}$/.test(U(s).country.trim()) && U(c));
+	J(en, (e) => {
+		U(nn) && e(tn);
 	});
-	var an = V(tn, 2), on = (e) => {
+	var rn = V(en, 2), an = (e) => {
 		var t = r8(), n = R(t), r = V(n), i = B(r);
-		M(t), H((e) => {
+		N(t), H((e) => {
 			q(n, `${e ?? ""}: `), q(i, `${U(s).rule ?? ""} \u2715`);
 		}, [() => Q("f_rule")]), W("click", r, () => _("rule", U(s).rule)), K(e, t);
 	};
-	J(an, (e) => {
-		U(s).rule && e(on);
+	J(rn, (e) => {
+		U(s).rule && e(an);
 	});
-	var sn = V(an, 2), cn = (e) => {
+	var on = V(rn, 2), sn = (e) => {
 		var t = a8(), n = R(t), r = V(n), i = (e) => {
 			var t = i8(), n = B(t);
 			H((e) => q(n, `${e ?? ""} \u2715`), [() => v(U(s).region, 1)]), W("click", t, () => y("region", U(s).region)), K(e, t);
@@ -6410,39 +6449,39 @@ function sx(e, t) {
 		};
 		J(a, (e) => {
 			U(s).city && e(o);
-		}), M(t), H((e) => q(n, `${e ?? ""}: `), [() => Q("f_place")]), K(e, t);
+		}), N(t), H((e) => q(n, `${e ?? ""}: `), [() => Q("f_place")]), K(e, t);
 	};
-	J(sn, (e) => {
-		(U(s).region || U(s).city) && e(cn);
-	}), M(ee);
-	var ln = V(ee, 2), un = (e) => {
+	J(on, (e) => {
+		(U(s).region || U(s).city) && e(sn);
+	}), N(ee);
+	var cn = V(ee, 2), ln = (e) => {
 		var t = o8(), n = B(t, !0);
 		H(() => q(n, U(u))), K(e, t);
 	};
-	J(ln, (e) => {
-		U(u) && e(un);
+	J(cn, (e) => {
+		U(u) && e(ln);
 	});
-	var dn = V(ln, 2), fn = (e) => {
+	var un = V(cn, 2), dn = (e) => {
 		var t = s8(), n = B(t, !0);
 		H(() => q(n, U(p))), K(e, t);
 	};
-	J(dn, (e) => {
-		U(p) && e(fn);
+	J(un, (e) => {
+		U(p) && e(dn);
 	});
-	var P = V(dn, 2), pn = (e) => {
-		let t = /* @__PURE__ */ N(() => U(c).result);
+	var fn = V(un, 2), pn = (e) => {
+		let t = /* @__PURE__ */ P(() => U(c).result);
 		var n = ax(), r = z(n), i = R(r), o = R(i), u = B(o, !0), p = V(o, 2), m = V(R(p)), x = V(m, 2, !0);
-		M(p), M(i);
+		N(p), N(i);
 		var E = V(i, 2);
 		Y(E, 21, () => U(t).timeline, cp, (e, t) => {
 			var n = c8(), r = R(n), i = V(r);
-			M(n), H((e) => {
+			N(n), H((e) => {
 				Z(n, "title", e), om(r, `height:${U(t)[0] / U(T) * 100}%`), om(i, `height:${U(t)[1] / U(T) * 100}%`);
 			}, [() => Q("logs_bucket", {
 				stopped: fg(U(t)[1]),
 				allowed: fg(U(t)[0])
 			})]), K(e, n);
-		}), M(E);
+		}), N(E);
 		var D = V(E, 2), ee = (e) => {
 			var n = g8(), r = z(n), i = R(r), o = R(i), c = B(o, !0), l = V(o, 2), u = R(l);
 			Y(u, 21, () => U(t).top_ips, (e) => e.key, (e, t) => {
@@ -6452,37 +6491,37 @@ function sx(e, t) {
 				};
 				J(o, (e) => {
 					U(t).country && e(s);
-				}), M(r);
+				}), N(r);
 				var c = V(r), l = B(c, !0), u = V(c), d = R(u), f = B(d, !0);
-				M(u), M(n), H((e, n, r) => {
+				N(u), N(n), H((e, n, r) => {
 					q(a, U(t).key), q(l, e), Z(d, "title", n), q(f, r);
 				}, [
 					() => fg(U(t).count),
 					() => Q("block24_title"),
 					() => Q("block24")
 				]), W("click", i, () => _("ip", U(t).key)), W("click", d, () => S(U(t).key)), K(e, n);
-			}), M(u), M(l), M(i);
+			}), N(u), N(l), N(i);
 			var d = V(i, 2), f = R(d), p = B(f, !0), m = V(f, 2), g = R(m);
 			Y(g, 21, () => U(t).top_rules, (e) => e.key, (e, t) => {
 				var n = d8(), r = R(n), i = R(r), a = B(i, !0);
-				M(r);
+				N(r);
 				var o = B(V(r), !0);
-				M(n), H((e) => {
+				N(n), H((e) => {
 					q(a, U(t).key), q(o, e);
 				}, [() => fg(U(t).count)]), W("click", i, () => _("rule", U(t).key)), K(e, n);
-			}), M(g), M(m);
+			}), N(g), N(m);
 			var b = V(m, 2), x = (e) => {
 				var n = p8(), r = z(n), i = B(r, !0), a = V(r, 2);
 				Y(a, 21, () => U(t).top_countries, (e) => e.key, (e, t) => {
 					var n = f8();
 					let r;
 					var i = R(n), a = B(V(i), !0);
-					M(n), H((e) => {
+					N(n), H((e) => {
 						r = im(n, 1, "pill svelte-1dmgykc", null, r, { on: U(s).country === U(t).key }), q(i, `${U(t).key ?? ""} `), q(a, e);
 					}, [() => fg(U(t).count)]), W("click", n, () => {
 						U(s).region = "", U(s).city = "", _("country", U(t).key);
 					}), K(e, n);
-				}), M(a), H((e) => q(i, e), [() => Q("top_countries")]), K(e, n);
+				}), N(a), H((e) => q(i, e), [() => Q("top_countries")]), K(e, n);
 			};
 			J(b, (e) => {
 				U(t).top_countries.length && e(x);
@@ -6493,10 +6532,10 @@ function sx(e, t) {
 					var n = f8();
 					let r;
 					var i = R(n), a = B(V(i), !0);
-					M(n), H((e, o) => {
+					N(n), H((e, o) => {
 						r = im(n, 1, "pill svelte-1dmgykc", null, r, { on: U(s).region === U(t).key }), Z(n, "title", U(t).key), q(i, `${e ?? ""} `), q(a, o);
 					}, [() => v(U(t).key, 1), () => fg(U(t).count)]), W("click", n, () => y("region", U(t).key)), K(e, n);
-				}), M(a), H((e) => q(i, e), [() => Q("top_regions")]), K(e, n);
+				}), N(a), H((e) => q(i, e), [() => Q("top_regions")]), K(e, n);
 			};
 			J(C, (e) => {
 				U(t).top_regions?.length && e(w);
@@ -6507,14 +6546,14 @@ function sx(e, t) {
 					var n = f8();
 					let r;
 					var i = R(n), a = B(V(i), !0);
-					M(n), H((e, o, c) => {
+					N(n), H((e, o, c) => {
 						r = im(n, 1, "pill svelte-1dmgykc", null, r, { on: U(s).city === U(t).key }), Z(n, "title", e), q(i, `${o ?? ""} `), q(a, c);
 					}, [
 						() => U(t).key.split(":").reverse().join(", "),
 						() => v(U(t).key, U(t).key.split(":").length > 2 ? 2 : 1),
 						() => fg(U(t).count)
 					]), W("click", n, () => y("city", U(t).key)), K(e, n);
-				}), M(a), H((e) => q(i, e), [() => Q("top_cities")]), K(e, n);
+				}), N(a), H((e) => q(i, e), [() => Q("top_cities")]), K(e, n);
 			};
 			J(T, (e) => {
 				U(t).top_cities?.length && e(E);
@@ -6524,22 +6563,22 @@ function sx(e, t) {
 				var n = f8();
 				let r;
 				var i = R(n), o = B(V(i), !0);
-				M(n), H((e, a) => {
+				N(n), H((e, a) => {
 					r = im(n, 1, "pill svelte-1dmgykc", null, r, { on: U(s).page === U(t).key }), q(i, `${e ?? ""} `), q(o, a);
 				}, [() => a(U(t).key), () => fg(U(t).count)]), W("click", n, () => _("page", U(t).key)), K(e, n);
-			}), M(te), M(d), M(r);
+			}), N(te), N(d), N(r);
 			var ne = V(r, 2), re = (e) => {
 				var n = h8(), r = R(n), i = B(r, !0), a = V(r, 2), o = R(a);
 				Y(o, 21, () => U(t).top_agents, (e) => e.key, (e, t) => {
 					var n = m8(), r = R(n), i = R(r), a = B(i, !0);
-					M(r);
+					N(r);
 					var o = V(r), c = B(o, !0), l = B(V(o), !0);
-					M(n), H((e, n) => {
+					N(n), H((e, n) => {
 						Z(i, "title", U(t).key), q(a, e), Z(o, "title", U(t).key), q(c, U(t).key), q(l, n);
 					}, [() => r_(U(t).key) || Q("none_sent"), () => fg(U(t).count)]), W("click", i, () => {
 						U(s).text = U(t).key, h();
 					}), K(e, n);
-				}), M(o), M(a), M(n), H((e) => q(i, e), [() => Q("top_browsers")]), K(e, n);
+				}), N(o), N(a), N(n), H((e) => q(i, e), [() => Q("top_browsers")]), K(e, n);
 			};
 			J(ne, (e) => {
 				U(t).top_agents.length && e(re);
@@ -6553,18 +6592,18 @@ function sx(e, t) {
 		};
 		J(D, (e) => {
 			U(t).total && e(ee);
-		}), M(r);
-		var te = V(r, 2), ne = R(te), re = R(ne), ie = B(re, !0), ae = V(re, 2), oe = B(ae, !0);
-		M(ne);
-		var se = V(ne, 2), ce = (e) => {
+		}), N(r);
+		var te = V(r, 2), ne = R(te), re = R(ne), O = B(re, !0), ie = V(re, 2), ae = B(ie, !0);
+		N(ne);
+		var oe = V(ne, 2), se = (e) => {
 			var t = _8(), n = B(t, !0);
 			H((e) => q(n, e), [() => Q("logs_empty")]), K(e, t);
-		}, O = (e) => {
+		}, k = (e) => {
 			var t = ix(), n = z(t), r = R(n), i = R(r), a = R(i), o = R(a), s = B(o, !0), c = V(o), u = B(c, !0), p = V(c), m = B(p, !0), h = V(p), v = B(h, !0), y = V(h), x = B(y, !0), S = B(V(y), !0);
-			M(a), M(i);
+			N(a), N(i);
 			var C = V(i);
 			Y(C, 23, () => U(l), (e, t) => e.ts + ":" + e.seq + ":" + t, (e, t) => {
-				let n = /* @__PURE__ */ N(() => n_[U(t).action] ?? {
+				let n = /* @__PURE__ */ P(() => n_[U(t).action] ?? {
 					key: U(t).action,
 					tone: "idle"
 				});
@@ -6583,7 +6622,7 @@ function sx(e, t) {
 				};
 				J(d, (e) => {
 					(U(t).city || U(t).region) && e(f);
-				}), M(o);
+				}), N(o);
 				var p = V(o), m = R(p), h = B(m, !0), g = V(m), v = (e) => {
 					var t = tx(), n = B(t, !0);
 					H((e, r) => {
@@ -6592,9 +6631,9 @@ function sx(e, t) {
 				};
 				J(g, (e) => {
 					U(t).monitor && e(v);
-				}), M(p);
+				}), N(p);
 				var y = V(p), x = B(y, !0), S = V(y), C = B(S), T = V(S), E = B(T, !0);
-				M(r), H((e, r, i, s) => {
+				N(r), H((e, r, i, s) => {
 					q(a, e), Z(o, "title", r), q(c, U(t).ip), im(m, 1, `ks-badge ${U(n).tone ?? ""}`, "svelte-1dmgykc"), q(h, i), q(x, U(t).rule), Z(S, "title", `${U(t).method ?? ""} ${U(t).path ?? ""}${U(t).query ? "?" + U(t).query : ""}`), q(C, `${U(t).method ?? ""} ${U(t).path ?? ""}${U(t).query ? "?" + U(t).query : ""}`), Z(T, "title", U(t).user_agent), q(E, s);
 				}, [
 					() => w(U(t).ts),
@@ -6602,10 +6641,10 @@ function sx(e, t) {
 					() => Q(U(n).key),
 					() => r_(U(t).user_agent) || Q("none_sent")
 				]), W("click", s, () => _("ip", U(t).ip)), K(e, r);
-			}), M(C), M(r), M(n);
+			}), N(C), N(r), N(n);
 			var T = V(n, 2), E = (e) => {
 				var t = rx(), n = R(t), r = B(n, !0);
-				M(t), H((e) => {
+				N(t), H((e) => {
 					n.disabled = U(d), q(r, e);
 				}, [() => Q("load_older")]), W("click", n, g), K(e, t);
 			};
@@ -6622,10 +6661,10 @@ function sx(e, t) {
 				() => Q("col_browser")
 			]), K(e, t);
 		};
-		J(se, (e) => {
-			U(l).length ? e(O, -1) : e(ce);
-		}), M(te), H((e, t, n, r, i, a, o) => {
-			q(u, e), q(m, `${t ?? ""} `), q(x, n), Z(E, "aria-label", r), Z(E, "title", i), q(ie, a), ae.disabled = !U(l).length, q(oe, o);
+		J(oe, (e) => {
+			U(l).length ? e(k, -1) : e(se);
+		}), N(te), H((e, t, n, r, i, a, o) => {
+			q(u, e), q(m, `${t ?? ""} `), q(x, n), Z(E, "aria-label", r), Z(E, "title", i), q(O, a), ie.disabled = !U(l).length, q(ae, o);
 		}, [
 			() => Q("logs_found", { count: fg(U(t).total) }),
 			() => Q("filter_stopped"),
@@ -6634,12 +6673,12 @@ function sx(e, t) {
 			() => Q("logs_since", { time: w(U(t).timeline_from_ms) }),
 			() => Q("logs_events"),
 			() => Q("export_csv")
-		]), W("click", ae, C), K(e, n);
+		]), W("click", ie, C), K(e, n);
 	};
-	J(P, (e) => {
+	J(fn, (e) => {
 		U(c) && e(pn);
 	}), H((e, t, n, r, i, a, o, s, c, l, u) => {
-		q(re, `${e ?? ""} `), q(le, t), q(A, n), q(me, r), q(et, i), Z(tt, "placeholder", a), q(it, o), q(ct, s), q(dt, c), pt.disabled = U(d), q(mt, l), q(en, u);
+		q(re, `${e ?? ""} `), q(ce, t), q(j, n), q(pe, r), q(_e, i), Z(et, "placeholder", a), q(rt, o), q(st, s), q(ut, c), ft.disabled = U(d), q(pt, l), q(_t, u);
 	}, [
 		() => Q("logs_title"),
 		() => Q("f_range"),
@@ -6652,9 +6691,9 @@ function sx(e, t) {
 		() => Q("out_all"),
 		() => U(d) ? Q("searching") : Q("search"),
 		() => Q("clear")
-	]), tf("submit", se, (e) => {
+	]), tf("submit", oe, (e) => {
 		e.preventDefault(), h();
-	}), W("change", ue, () => h()), dm(ue, () => U(o), (e) => L(o, e)), W("change", j, () => h()), dm(j, () => U(s).action, (e) => U(s).action = e), ih(he, () => U(s).ip, (e) => U(s).ip = e), ih(tt, () => U(s).text, (e) => U(s).text = e), ih(at, () => U(s).country, (e) => U(s).country = e), W("change", lt, () => h()), dm(lt, () => U(s).page, (e) => U(s).page = e), W("click", _t, function() {
+	}), W("change", le, () => h()), dm(le, () => U(o), (e) => L(o, e)), W("change", M, () => h()), dm(M, () => U(s).action, (e) => U(s).action = e), ih(me, () => U(s).ip, (e) => U(s).ip = e), ih(et, () => U(s).text, (e) => U(s).text = e), ih(it, () => U(s).country, (e) => U(s).country = e), W("change", ct, () => h()), dm(ct, () => U(s).page, (e) => U(s).page = e), W("click", gt, function() {
 		L(s, {
 			ip: "",
 			action: "!notfound",
@@ -6665,7 +6704,7 @@ function sx(e, t) {
 			page: "",
 			text: ""
 		}, !0), h();
-	}), K(e, D), gt();
+	}), K(e, D), ht();
 }
 nf(["change", "click"]);
 // src/assets/mascot.svg
@@ -6678,7 +6717,7 @@ _x && (_x.replaceChildren(), function(e, t) {
 		return ep(e, t);
 	}(e, t);
 }(function(e, t) {
-	ht(t, !0);
+	mt(t, !0);
 	let n = mh(t, "view", 3, "live"), r = mh(t, "version", 3, ""), i = mh(t, "instance", 3, "");
 	ig(t.api, i());
 	let a = [
@@ -6737,7 +6776,7 @@ _x && (_x.replaceChildren(), function(e, t) {
 			...e.policy.not_found_block ?? {}
 		}, e;
 	}
-	let c = /* @__PURE__ */ I(null), l = /* @__PURE__ */ I(null), u = /* @__PURE__ */ I(""), d = /* @__PURE__ */ I(""), f = /* @__PURE__ */ I(!1), p = /* @__PURE__ */ I(""), m = /* @__PURE__ */ I(null), h = /* @__PURE__ */ N(() => U(c) !== null && JSON.stringify(U(c)) !== JSON.stringify(U(l)));
+	let c = /* @__PURE__ */ I(null), l = /* @__PURE__ */ I(null), u = /* @__PURE__ */ I(""), d = /* @__PURE__ */ I(""), f = /* @__PURE__ */ I(!1), p = /* @__PURE__ */ I(""), m = /* @__PURE__ */ I(null), h = /* @__PURE__ */ P(() => U(c) !== null && JSON.stringify(U(c)) !== JSON.stringify(U(l)));
 	async function g() {
 		try {
 			let e = await og("/settings");
@@ -6754,7 +6793,7 @@ _x && (_x.replaceChildren(), function(e, t) {
 	async function v() {
 		L(f, !0), L(d, ""), L(p, "");
 		try {
-			let e = await cg("/settings", it(U(l)));
+			let e = await cg("/settings", rt(U(l)));
 			L(c, s(e.settings), !0), L(l, structuredClone(s(e.settings)), !0), L(p, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => L(p, ""), 6e3), _();
 		} catch (e) {
 			L(d, e.message, !0);
@@ -6763,7 +6802,7 @@ _x && (_x.replaceChildren(), function(e, t) {
 		}
 	}
 	function y() {
-		L(l, structuredClone(it(U(c))), !0), L(d, "");
+		L(l, structuredClone(rt(U(c))), !0), L(d, "");
 	}
 	async function b() {
 		try {
@@ -6798,7 +6837,7 @@ _x && (_x.replaceChildren(), function(e, t) {
 	hh(() => {
 		g(), _();
 	});
-	let C = /* @__PURE__ */ N(() => {
+	let C = /* @__PURE__ */ P(() => {
 		let e = U(m)?.status;
 		if (!e) return {
 			tone: "idle",
@@ -6829,19 +6868,19 @@ _x && (_x.replaceChildren(), function(e, t) {
 		};
 	});
 	var w = gx(), T = z(w), E = R(T), D = R(E), ee = V(D, 2), te = B(V(R(ee), 2), !0);
-	M(ee), M(E);
+	N(ee), N(E);
 	var ne = V(E, 2), re = B(ne, !0);
-	M(T);
-	var ie = V(T, 2);
-	Y(ie, 21, () => a, (e) => e.id, (e, t) => {
+	N(T);
+	var O = V(T, 2);
+	Y(O, 21, () => a, (e) => e.id, (e, t) => {
 		var n = lx();
 		let r;
 		var i = B(n, !0);
 		H(() => {
 			Z(n, "id", `ks-tab-${U(t).id ?? ""}`), Z(n, "aria-selected", U(o) === U(t).id), Z(n, "tabindex", U(o) === U(t).id ? 0 : -1), r = im(n, 1, "svelte-1n46o8q", null, r, { active: U(o) === U(t).id }), q(i, U(t).label);
 		}), W("click", n, () => L(o, U(t).id, !0)), K(e, n);
-	}), M(ie);
-	var ae = V(ie, 2), oe = R(ae), se = (e) => {
+	}), N(O);
+	var ie = V(O, 2), ae = R(ie), oe = (e) => {
 		m0(e, {
 			get setup() {
 				return U(m);
@@ -6849,9 +6888,9 @@ _x && (_x.replaceChildren(), function(e, t) {
 			goSetup: () => L(o, "setup"),
 			trustProxy: x
 		});
-	}, ce = (e) => {
+	}, se = (e) => {
 		sx(e, { setCountry: S });
-	}, O = (e) => {
+	}, k = (e) => {
 		_b(e, {
 			get version() {
 				return r();
@@ -6864,22 +6903,22 @@ _x && (_x.replaceChildren(), function(e, t) {
 				L(m, e, !0);
 			}
 		});
-	}, le = (e) => {
+	}, ce = (e) => {
 		var t = ux(), n = R(t), r = V(n), i = B(r, !0);
-		M(t), H((e, t) => {
+		N(t), H((e, t) => {
 			q(n, `${e ?? ""} `), q(i, t);
 		}, [() => Q("install_first"), () => Q("open_setup")]), W("click", r, () => L(o, "setup")), K(e, t);
-	}, ue = (e) => {
+	}, le = (e) => {
 		var t = dx(), n = R(t), r = V(n), i = B(r, !0);
-		M(t), H((e) => {
+		N(t), H((e) => {
 			q(n, `${U(u) ?? ""} `), q(i, e);
 		}, [() => Q("try_again")]), W("click", r, g), K(e, t);
-	}, k = (e) => {
+	}, A = (e) => {
 		var t = fx(), n = B(t, !0);
 		H((e) => q(n, e), [() => Q("loading_settings")]), K(e, t);
-	}, de = (e) => {
+	}, ue = (e) => {
 		{
-			let t = /* @__PURE__ */ N(() => U(m)?.status?.live);
+			let t = /* @__PURE__ */ P(() => U(m)?.status?.live);
 			m4(e, {
 				get live() {
 					return U(t);
@@ -6893,9 +6932,9 @@ _x && (_x.replaceChildren(), function(e, t) {
 				}
 			});
 		}
-	}, A = (e) => {
+	}, j = (e) => {
 		{
-			let t = /* @__PURE__ */ N(() => U(m)?.plugin_version ?? "");
+			let t = /* @__PURE__ */ P(() => U(m)?.plugin_version ?? "");
 			tb(e, {
 				reset: b,
 				get saved() {
@@ -6916,10 +6955,10 @@ _x && (_x.replaceChildren(), function(e, t) {
 			});
 		}
 	};
-	J(oe, (e) => {
-		U(o) === "live" ? e(se) : U(o) === "logs" ? e(ce, 1) : U(o) === "setup" ? e(O, 2) : U(u) && U(m)?.status && !U(m).status.installed_version ? e(le, 3) : U(u) ? e(ue, 4) : U(l) ? U(o) === "settings" ? e(de, 6) : e(A, -1) : e(k, 5);
-	}), M(ae);
-	var j = V(ae, 2), fe = (e) => {
+	J(ae, (e) => {
+		U(o) === "live" ? e(oe) : U(o) === "logs" ? e(se, 1) : U(o) === "setup" ? e(k, 2) : U(u) && U(m)?.status && !U(m).status.installed_version ? e(ce, 3) : U(u) ? e(le, 4) : U(l) ? U(o) === "settings" ? e(ue, 6) : e(j, -1) : e(A, 5);
+	}), N(ie);
+	var M = V(ie, 2), de = (e) => {
 		var t = hx();
 		let n;
 		var r = R(t), i = R(r), a = (e) => {
@@ -6937,23 +6976,23 @@ _x && (_x.replaceChildren(), function(e, t) {
 		};
 		J(i, (e) => {
 			U(d) ? e(a) : U(p) ? e(o, 1) : U(h) ? e(s, 2) : e(c, -1);
-		}), M(r);
+		}), N(r);
 		var l = V(r, 2), u = B(l, !0), m = V(l, 2), g = B(m, !0);
-		M(t), H((e, r) => {
+		N(t), H((e, r) => {
 			n = im(t, 1, "savebar svelte-1n46o8q", null, n, { dirty: U(h) }), l.disabled = !U(h) || U(f), q(u, e), m.disabled = !U(h) || U(f), q(g, r);
 		}, [() => Q("discard"), () => U(f) ? Q("saving") : Q("save")]), W("click", l, y), W("click", m, v), K(e, t);
 	};
-	J(j, (e) => {
-		(U(o) === "settings" || U(o) === "advanced") && U(l) && e(fe);
+	J(M, (e) => {
+		(U(o) === "settings" || U(o) === "advanced") && U(l) && e(de);
 	}), H((e, t) => {
-		Z(D, "src", cx), q(te, e), im(ne, 1, `ks-badge ${U(C).tone ?? ""}`, "svelte-1n46o8q"), q(re, U(C).text), Z(ie, "aria-label", t), Z(ae, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
-	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), W("keydown", ie, function(e) {
+		Z(D, "src", cx), q(te, e), im(ne, 1, `ks-badge ${U(C).tone ?? ""}`, "svelte-1n46o8q"), q(re, U(C).text), Z(O, "aria-label", t), Z(ie, "aria-labelledby", `ks-tab-${U(o) ?? ""}`);
+	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), W("keydown", O, function(e) {
 		let t = a.findIndex((e) => e.id === U(o));
 		if (e.key === "ArrowRight") L(o, a[(t + 1) % a.length].id, !0);
 		else if (e.key === "ArrowLeft") L(o, a[(t + a.length - 1) % a.length].id, !0);
 		else return;
 		document.getElementById("ks-tab-" + U(o))?.focus();
-	}), K(e, w), gt();
+	}), K(e, w), ht();
 }, {
 	target: _x,
 	props: {

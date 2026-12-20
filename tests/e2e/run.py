@@ -192,6 +192,19 @@ try:
     check("the address most visitors arrive through cannot be blocked", s == 400 and "Trusted proxies" in b, f"{s} {b[:120]}")
     s, _, b = admin("GET", "/api/v1/stats"); st = json.loads(b)
     seen = sum(st["totals"][k] for k in ("allow", "pass", "challenge", "deny", "throttle"))
+    # Before it is trusted, a relay carries everyone under one address:
+    # nothing is enforced against it, so no limit or block can lock everyone out.
+    codes = set()
+    for i in range(30):
+        s, _, b = req(f"/cgi-bin/koha/opac-search.pl?q=pending{i}", ip=f"198.51.100.{i + 1}, 10.0.0.9", ua="python-requests/2.32")
+        codes.add(s if "data-challenge" not in b else "check")
+    for i in range(6):
+        req(f"/cgi-bin/koha/nothing-here-{i}.pl", ip="198.51.100.9, 10.0.0.9")
+    check("an untrusted relay is never refused, slowed or checked", codes == {200}, str(codes))
+    s, _, b = admin("GET", "/api/v1/bans")
+    check("and missing pages through it block nobody", not any("10.0.0.9" in x["target"] for x in json.loads(b)["bans"]), b[:200])
+    s, _, b = admin("POST", "/api/v1/bans", {"target": "10.0.0.9"})
+    check("a relay cannot be blocked by hand, even before it is trusted", s == 400 and "relay" in b, f"{s} {b[:160]}")
     for i in range(2 * seen + 150):   # a relay that passes real visitors on
         req("/cgi-bin/koha/opac-main.pl", ip=f"198.51.100.{i % 200 + 1}, 10.0.0.9")
     time.sleep(6)
@@ -202,6 +215,10 @@ try:
     check("visitors behind it show their real address", any(e["ip"] == "198.51.100.250" for e in json.loads(b)["events"]), b[-300:])
     s, _, b = admin("POST", "/api/v1/bans", {"target": "10.0.0.9"})
     check("a relay trusted by itself cannot be blocked", s == 400 and "trusted proxy" in b, f"{s} {b[:120]}")
+    s, _, b = admin("POST", "/api/v1/relays/recheck")
+    r = json.loads(b) if s == 200 else {}
+    check("checking for the relay again forgets and finds it anew", r.get("forgot") == ["10.0.0.9"] and r.get("found") == "10.0.0.9" and r.get("auto_trusted") == ["10.0.0.9"], b[:300])
+    check("and lists the private addresses it has seen", any(c["ip"] == "10.0.0.9" and c["forwarded"] > 0 for c in r.get("candidates", [])), b[:300])
     s, _, b = admin("GET", "/api/v1/status")
     check("the relay that hides addresses is not trusted by itself", "10.0.0.5" not in json.loads(b).get("auto_trusted", []))
     s, _, b = admin("GET", "/api/v1/events?since=0&limit=5")

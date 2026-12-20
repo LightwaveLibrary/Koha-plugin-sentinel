@@ -117,6 +117,16 @@ sub start_over {
     } );
 }
 
+# Find the relay again: the gatekeeper forgets its automatic choice and
+# decides anew from the private addresses it has seen.
+sub recheck_relay {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return _relay( $c, $gk->admin( 'POST', '/api/v1/relays/recheck' ) );
+    } );
+}
+
 sub remove_country_block {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {

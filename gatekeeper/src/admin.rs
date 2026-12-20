@@ -91,6 +91,9 @@ pub fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
     if app.relay_trusted(net) {
         return Some(format!("{net} includes a trusted proxy. Every visitor arrives through it, so blocking it would block the whole catalog."));
     }
+    if app.relays.forwarded_through(net) {
+        return Some(format!("{net} passes other visitors' addresses on, so it is a relay in front of Koha. Blocking it would block everyone who comes through it. Add it to Trusted proxies instead."));
+    }
     let (share, total) = app.events.share_of(net);
     if total >= 50 && share >= 0.5 {
         return Some(format!(
@@ -99,6 +102,17 @@ pub fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
         ));
     }
     None
+}
+
+fn relays_json(app: &App) -> Value {
+    let rt = app.rt.load();
+    json!({
+        "auto_trusted": app.relays.auto.load().iter().map(|ip| ip.to_string()).collect::<Vec<_>>(),
+        "enabled": rt.cfg.client_ip.auto_trust_relay,
+        "candidates": app.relays.candidates().into_iter().take(10).map(|(ip, requests, forwarded)| json!({
+            "ip": ip.to_string(), "requests": requests, "forwarded": forwarded, "trusted": rt.ips.is_trusted(&ip),
+        })).collect::<Vec<_>>(),
+    })
 }
 
 fn proxy_suspect_json(app: &App) -> Value {
@@ -380,6 +394,17 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.countries.unblock(&cc) }))
         }
         (&Method::DELETE, "/api/v1/bans/all") => json_resp(StatusCode::OK, json!({ "ok": true, "removed": app.bans.clear() })),
+        (&Method::GET, "/api/v1/relays") => json_resp(StatusCode::OK, relays_json(&app)),
+        // Find the relay again: forget the automatic choice and decide anew
+        // from what has been seen.
+        (&Method::POST, "/api/v1/relays/recheck") => {
+            let rt = app.rt.load();
+            let (forgot, found) = app.relays.recheck(rt.cfg.client_ip.auto_trust_relay, |ip| rt.ips.is_trusted(ip));
+            let mut v = relays_json(&app);
+            v["forgot"] = json!(forgot.iter().map(|ip| ip.to_string()).collect::<Vec<_>>());
+            v["found"] = json!(found.map(|ip| ip.to_string()));
+            json_resp(StatusCode::OK, v)
+        }
         // Start over: lift every block made by hand or automatically.
         (&Method::POST, "/api/v1/start-over") => {
             json_resp(StatusCode::OK, json!({ "ok": true, "bans": app.bans.clear(), "countries": app.countries.unblock_all() }))
