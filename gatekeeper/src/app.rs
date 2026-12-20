@@ -332,6 +332,8 @@ pub struct App {
     pub cloudflare_last: AtomicU64,
     /// Missing pages per address: (count, window start).
     pub misses: DashMap<IpAddr, (u32, u64)>,
+    /// When each address last landed on one of Koha's error pages (seconds).
+    pub error_hits: DashMap<IpAddr, u64>,
     pub countries: crate::countrywatch::CountryWatch,
     /// Requests per region over the last 24 hours (its block list is unused).
     pub regions: crate::countrywatch::CountryWatch,
@@ -374,6 +376,7 @@ impl App {
             cloudflare_seen: AtomicU64::new(0),
             cloudflare_last: AtomicU64::new(0),
             misses: DashMap::new(),
+            error_hits: DashMap::new(),
             countries: crate::countrywatch::CountryWatch::load(dir.join("country-blocks.json")),
             regions: crate::countrywatch::CountryWatch::load(dir.join("regions-unused.json")),
             admin_token,
@@ -412,6 +415,7 @@ impl App {
         self.dns.prune(s);
         self.bans.prune(s);
         self.misses.retain(|_, m| s.saturating_sub(m.1) < 3600);
+        self.error_hits.retain(|_, t| s.saturating_sub(*t) < 60);
         self.countries.prune(s);
         self.regions.prune(s);
         if let Some(h) = self.events.history.get() {
@@ -456,6 +460,8 @@ struct Ctx {
     query: String,
     user_agent: String,
     forwarded: String,
+    /// The browser asked for an image, script, style or font, not a page.
+    asset: bool,
     started: Instant,
 }
 
@@ -551,6 +557,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         query: req.uri().query().unwrap_or("").to_string(),
         user_agent: req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string(),
         forwarded: forwarded_chain(req.headers()),
+        asset: wants_asset(req.headers()),
         started,
     };
 
@@ -880,6 +887,19 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
         ip => ipnet::IpNet::from(ip),
     };
     let key = net.network();
+    // Apache shows Koha's error page (errors/404.pl) for every missing file,
+    // so a page with a missing icon or image arrives here as several error
+    // page hits that hide the file's real name. Count only page loads, and
+    // one burst as one miss.
+    if is_error_page(&ctx.path) {
+        if ctx.asset {
+            return;
+        }
+        let last = app.error_hits.insert(key, now);
+        if last.is_some_and(|t| now.saturating_sub(t) < ERROR_BURST_SECS) {
+            return;
+        }
+    }
     let n = {
         let mut e = app.misses.entry(key).or_insert((0, now));
         if now.saturating_sub(e.1) > c.window_secs {
@@ -1010,6 +1030,25 @@ fn counts_as_probe(path: &str, status: Option<u16>) -> bool {
     p.starts_with("/cgi-bin/koha/errors/4") || status.is_some_and(|s| (400..500).contains(&s) && s != 401 && s != 429)
 }
 
+/// Error-page hits this close together count as one missing page.
+const ERROR_BURST_SECS: u64 = 3;
+
+fn is_error_page(path: &str) -> bool {
+    path.starts_with("/cgi-bin/koha/errors/")
+}
+
+/// True when the request is for a page part (image, script, style, font…)
+/// rather than a page: from Sec-Fetch-Dest when the browser sends it, else
+/// from an Accept header that asks for an image or style and not HTML.
+fn wants_asset(h: &hyper::HeaderMap) -> bool {
+    if let Some(d) = h.get("sec-fetch-dest").and_then(|v| v.to_str().ok()) {
+        let d = d.trim().to_ascii_lowercase();
+        return !matches!(d.as_str(), "document" | "iframe" | "frame" | "");
+    }
+    let accept = h.get(header::ACCEPT).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
+    !accept.contains("text/html") && (accept.starts_with("image/") || accept.starts_with("text/css") || accept.contains("image/avif") || accept.contains("image/webp"))
+}
+
 /// Koha answered "not found" (or another 4xx), or the visitor landed on one
 /// of its error pages (Koha redirects a missing record to errors/404.pl).
 fn is_not_found(status: Option<u16>, path: &str) -> bool {
@@ -1064,6 +1103,23 @@ pub fn parse_ban_target(s: &str) -> Result<IpNet, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn page_parts_are_told_apart_from_pages() {
+        let h = |pairs: &[(&'static str, &'static str)]| {
+            let mut m = hyper::HeaderMap::new();
+            for (k, v) in pairs { m.insert(*k, HeaderValue::from_static(v)); }
+            m
+        };
+        assert!(wants_asset(&h(&[("sec-fetch-dest", "image")])));
+        assert!(wants_asset(&h(&[("sec-fetch-dest", "script")])));
+        assert!(!wants_asset(&h(&[("sec-fetch-dest", "document"), ("accept", "image/webp")])));
+        assert!(wants_asset(&h(&[("accept", "image/avif,image/webp,*/*")])));
+        assert!(wants_asset(&h(&[("accept", "text/css,*/*;q=0.1")])));
+        assert!(!wants_asset(&h(&[("accept", "text/html,application/xhtml+xml,image/webp,*/*")])));
+        assert!(!wants_asset(&h(&[("accept", "*/*")])));
+        assert!(!wants_asset(&h(&[])));
+    }
 
     #[test]
     fn probes_are_catalog_pages_that_fail() {

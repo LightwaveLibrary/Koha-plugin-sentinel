@@ -261,6 +261,19 @@ try:
         req(f"/cgi-bin/koha/nothere-{i}.pl", ip=f"2001:db8:77::{i + 1}")
     check("IPv6 addresses in one /64 count together and block the /64", banned("2001:db8:77::/64"))
     admin("DELETE", "/api/v1/bans?target=2001:db8:77::/64")
+    # Apache shows Koha's errors/404.pl for every missing file, so one page
+    # with a missing icon arrives as a burst of error-page hits.
+    for dest in ["document", "image", "image", "image", "script"]:
+        req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.64", headers={"Sec-Fetch-Dest": dest})
+    for _ in range(3):
+        req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.64", accept="image/avif,image/webp,*/*")
+    check("a page whose icons are missing is not a scanner", not banned("203.0.113.64/32"))
+    for _ in range(4):
+        req("/cgi-bin/koha/errors/404.pl", ip="203.0.113.65", headers={"Sec-Fetch-Dest": "document"})
+    check("a burst of error pages counts as one missing page", not banned("203.0.113.65/32"))
+    req("/cgi-bin/koha/nothere-a.pl", ip="203.0.113.65"); req("/cgi-bin/koha/nothere-b.pl", ip="203.0.113.65")
+    check("and real missing pages still add up to a block", banned("203.0.113.65/32"))
+    admin("DELETE", "/api/v1/bans?target=203.0.113.65")
     cfg["policy"]["not_found_block"] = {"enabled": True, "after": 0, "window_secs": 600, "block_secs": 86400}
     json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
     check("a zero count is refused", s == 400 and "missing pages" in b, f"{s} {b[:160]}")
