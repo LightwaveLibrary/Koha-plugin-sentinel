@@ -206,7 +206,10 @@ impl Policy {
             if region_in(&self.block_regions) {
                 return Decision { verdict: Verdict::Deny, rule: self.r_region_block.clone(), weight: 0, hot: false };
             }
-            if cc.as_ref().is_some_and(|c| self.block_countries.contains(c)) {
+            // The more specific choice wins: a region set to "always check"
+            // is checked, not refused, even when its country is blocked.
+            let region_checked = region_in(&self.check_regions);
+            if !region_checked && cc.as_ref().is_some_and(|c| self.block_countries.contains(c)) {
                 return Decision { verdict: Verdict::Deny, rule: self.r_country_block.clone(), weight: 0, hot: false };
             }
             // Pages only: the catalog's own scripts call the API and cannot

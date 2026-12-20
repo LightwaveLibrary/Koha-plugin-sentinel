@@ -79,6 +79,9 @@
 
   function discard() { draft = structuredClone($state.snapshot(saved)); saveError = ""; }
 
+  // Start over: the recommended settings, saved straight away, and every
+  // block lifted. Waiting for a separate Save here once left a locked-out
+  // catalog locked out.
   async function resetToRecommended() {
     try {
       const data = await get("/settings/defaults");
@@ -86,7 +89,12 @@
       draft = structuredClone(withDefaults(data.settings));
       if (keepMode) draft.server.mode = keepMode;
       saveError = "";
-    } catch (e) { saveError = e.message; }
+    } catch (e) { saveError = e.message; return; }
+    await save();
+    if (saveError) return;
+    try { await post("/start-over"); savedNote = T("start_over_done"); }
+    catch { savedNote = T("start_over_saved_only"); }
+    setTimeout(() => (savedNote = ""), 8000);
   }
 
   // One click from the Live tab: trust the relay everyone arrives through.

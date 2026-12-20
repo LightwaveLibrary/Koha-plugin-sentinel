@@ -113,6 +113,17 @@ impl CountryWatch {
         true
     }
 
+    /// Lifts every automatic country block. Returns how many there were.
+    pub fn unblock_all(&self) -> usize {
+        let _w = self.write.lock().unwrap_or_else(|e| e.into_inner());
+        let n = self.blocked.load().len();
+        if n > 0 {
+            self.blocked.store(Arc::new(Vec::new()));
+            self.save();
+        }
+        n
+    }
+
     fn save(&self) {
         let list = self.blocked.load();
         if let Err(e) = std::fs::write(&self.file, serde_json::to_string(&**list).unwrap_or_default()) {

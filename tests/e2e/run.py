@@ -393,7 +393,33 @@ try:
     cfg["policy"].update(block_regions=["Ohio"])
     json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
     check("a region without its country is refused in words", s == 400 and "US:Texas" in b, b[:160])
-    cfg["policy"].update(block_regions=[], allow_regions=[], block_countries=[])
+    # The rusk lockout: the US blocked, Texas set to "always check".
+    cfg["policy"].update(block_regions=[], allow_regions=[], check_regions=["US:Texas"], block_countries=["US"])
+    json.dump(cfg, open(cfg_path, "w")); s, _, b = admin("POST", "/api/v1/reload")
+    check("a checked region inside a blocked country is accepted", s == 200, b[:160])
+    tx = {"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.180", "CF-Region": "Texas"}
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=tx)
+    check("a checked region beats its country's block: readers there get the check, not a refusal", s == 200 and "data-challenge" in b, f"{s}")
+    s, _, b = req("/api/v1/public/biblios/1", ip="173.245.48.10", headers=tx, accept="application/json")
+    check("and the catalog's API keeps working for them", s != 403, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.181", "CF-Region": "Ohio"})
+    check("the rest of the blocked country is still refused", s == 403, f"{s}")
+    # Most of today's traffic now comes from the US: blocking it outright is refused.
+    for n in range(60):
+        req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": f"203.0.122.{30 + n}", "CF-Region": "Ohio"})
+    live = json.loads(admin("GET", "/api/v1/config")[2])
+    live["policy"].update(block_countries=["US"], check_regions=[], allow_regions=[])
+    s, _, b = admin("PUT", "/api/v1/config", live)
+    check("blocking the country most readers come from is refused, with the reason", s == 400 and "Most of your readers come from US" in b, f"{s} {b[:200]}")
+    live["policy"].update(block_countries=["US"], check_regions=["US:Ohio"])
+    s, _, b = admin("PUT", "/api/v1/config", live)
+    check("but allowed once its readers' regions are checked", s == 200, f"{s} {b[:200]}")
+    live["policy"].update(block_countries=[], check_regions=[])
+    s, _, b = admin("PUT", "/api/v1/config", live)
+    s, _, b = admin("POST", "/api/v1/start-over")
+    check("start over lifts every block", s == 200 and "countries" in json.loads(b), b[:160])
+    cfg = json.loads(admin("GET", "/api/v1/config")[2])
+    cfg["policy"].update(block_regions=[], allow_regions=[], check_regions=[], block_countries=[])
     cfg["client_ip"]["country_db"] = False
     json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
 
