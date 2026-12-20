@@ -329,7 +329,7 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             if let Err(e) = validate(&body) {
                 return bad(e);
             }
-            if let Some(e) = country_lockout(&app, &body) {
+            if let Some(e) = country_lockout(&app, &body).or_else(|| relay_in_deny_list(&app, &body)) {
                 return bad(e);
             }
             let tmp = app.config_path.with_extension("tmp");
@@ -470,6 +470,19 @@ fn country_lockout(app: &App, body: &[u8]) -> Option<String> {
         return Some(format!(
             "Most of your readers come from {c}{share}. Blocking {c} would shut them out of the catalog. Block the regions you don't want instead, or first set the regions your readers are in to \"always check\" or \"always let through\"."
         ));
+    }
+    None
+}
+
+/// Refuses an "always blocked" entry that covers a relay in front of Koha:
+/// every visitor arrives through it, so it would block everyone.
+fn relay_in_deny_list(app: &App, body: &[u8]) -> Option<String> {
+    let cfg = Config::parse(std::str::from_utf8(body).ok()?).ok()?;
+    for item in &cfg.policy.deny_cidrs {
+        let Ok(net) = parse_ban_target(item.trim()) else { continue };
+        if app.relay_trusted(&net) || app.relays.forwarded_through(&net) {
+            return Some(format!("\"{}\" under Always blocked covers the relay in front of Koha. Every visitor arrives through it, so it would block everyone.", item.trim()));
+        }
     }
     None
 }

@@ -115,6 +115,19 @@
     draft = structuredClone(withDefaults(res.settings));
   }
 
+  // One click from the Live feed: add one address to "Always blocked", as a
+  // single-address entry (/32, or /128 for IPv6). Returns the entry.
+  async function alwaysBlock(ip) {
+    const data = await get("/settings");
+    const next = structuredClone(withDefaults(data.settings));
+    const entry = ip + (ip.includes(":") ? "/128" : "/32");
+    next.policy.deny_cidrs = [...new Set([...(next.policy.deny_cidrs ?? []), entry])];
+    const res = await put("/settings", next);
+    saved = withDefaults(res.settings);
+    draft = structuredClone(withDefaults(res.settings));
+    return entry;
+  }
+
   // One click from the Logs tab: block a country, or always check it.
   async function setCountry(cc, list) {
     const data = await get("/settings");
@@ -169,7 +182,7 @@
 
 <div role="tabpanel" aria-labelledby="ks-tab-{tab}">
   {#if tab === "live"}
-    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} />
+    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} />
   {:else if tab === "logs"}
     <Logs {setCountry} />
 

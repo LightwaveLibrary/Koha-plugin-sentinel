@@ -28,6 +28,15 @@ await clickButton("Not found"); await wait(300);
 check("Live has a Not found filter that shows only not-found pages", await page.$$eval(".feed tbody tr", (r) => r.length > 0 && r.every((x) => x.textContent.includes("Not found"))));
 await clickButton("Everything"); await wait(300);
 check("and Everything leaves them out", await page.$$eval(".feed tbody tr", (r) => r.every((x) => !x.textContent.includes("Not found"))));
+await clickButton("Allowed"); await wait(300);
+{
+  const ip = await page.evaluate(() => { const r = [...document.querySelectorAll(".feed tbody tr")].find((x) => x.querySelector("button.danger")); return r?.querySelector(".ks-mono:not(td)")?.textContent ?? r?.cells[1].querySelector(".ks-mono").textContent; });
+  check("allowed rows in the feed have an Always block button", !!ip, "no button");
+  if (ip) {
+    await page.evaluate((ip) => [...document.querySelectorAll(".feed tbody tr")].find((r) => r.cells[1].querySelector(".ks-mono").textContent === ip).querySelector("button.danger").click(), ip); await wait(1500);
+    check(`Always block adds ${ip}/32 to Always blocked`, (await page.evaluate(() => document.querySelector(".feed + .ks-note.good, .ks-note.good")?.textContent ?? "")).includes(ip + "/32"), await page.evaluate(() => document.querySelector(".ks-note.good")?.textContent ?? "none"));
+  }
+}
 await clickButton("Stopped"); await wait(300);
 check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
 // Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
