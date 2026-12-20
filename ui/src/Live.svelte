@@ -6,7 +6,11 @@
   import Chart from "./lib/Chart.svelte";
   import Help from "./lib/Help.svelte";
 
-  let { setup, goSetup, trustProxy } = $props();
+  let { setup, goSetup, trustProxy, alwaysBlock } = $props();
+  // Addresses added to "Always blocked" from the feed during this visit.
+  let alwaysBlocked = $state([]);
+  let blockNote = $state("");
+  const isPrivate = (ip) => /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd]|fe[89ab])/i.test(ip);
   let trustNote = $state("");
 
   let data = $state(null);        // latest dashboard answer
@@ -89,6 +93,7 @@
   const groups = $derived(data?.stats?.crawler_groups || []);
   const groupUas = $derived(new Set(groups.map((g) => g.user_agent)));
   const trust = (ip) => act("trust", async () => { await trustProxy(ip); trustNote = T("proxy_trusted", { ip }); });
+  const blockAlways = (ip) => act("always:" + ip, async () => { const entry = await alwaysBlock(ip); alwaysBlocked = [...alwaysBlocked, ip]; blockNote = T("always_blocked_note", { entry }); });
   const unblock = (net) => act("unban:" + net, () => del("/bans?target=" + encodeURIComponent(net)));
   const attack = (on) => act("attack", () => post("/attack", { on, secs: 0 }));
 
@@ -310,7 +315,7 @@
     {:else}
       <div class="feed">
         <table class="ks-table">
-          <thead><tr><th>{T("col_time")}</th><th>{T("col_address")}</th><th>{T("col_outcome")}</th><th>{T("col_why")}</th><th style="width:34%">{T("col_request")}</th><th style="width:22%">{T("col_browser")}</th></tr></thead>
+          <thead><tr><th>{T("col_time")}</th><th>{T("col_address")}</th><th>{T("col_outcome")}</th><th>{T("col_why")}</th><th style="width:34%">{T("col_request")}</th><th style="width:22%">{T("col_browser")}</th><th><span class="visually-hidden">{T("col_actions")}</span></th></tr></thead>
           <tbody>
             {#each shown as e (e.seq)}
               {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
@@ -321,17 +326,26 @@
                 <td>{why(e)}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
                 <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
+                <td class="nowrap">
+                  {#if (e.action === "allow" || e.action === "pass") && !isPrivate(e.ip)}
+                    {#if alwaysBlocked.includes(e.ip)}<span class="ks-sub">{T("always_blocked_done")}</span>
+                    {:else}<button type="button" class="ks-btn small danger" disabled={busy === "always:" + e.ip} title={T("always_block_title", { ip: e.ip })} onclick={() => blockAlways(e.ip)}>{T("always_block")}</button>{/if}
+                  {/if}
+                </td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
+      {#if blockNote}<p class="ks-note good" style="margin-top:8px">{blockNote}</p>{/if}
       <p class="ks-sub" style="margin-top:8px">{T("feed_note")}</p>
     {/if}
   </div>
 {/if}
 
 <style>
+  .nowrap { white-space: nowrap; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
   .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .tile.stopped { border-color: #9fd3bd; background: #f1faf6; }

@@ -215,6 +215,9 @@ try:
     check("visitors behind it show their real address", any(e["ip"] == "198.51.100.250" for e in json.loads(b)["events"]), b[-300:])
     s, _, b = admin("POST", "/api/v1/bans", {"target": "10.0.0.9"})
     check("a relay trusted by itself cannot be blocked", s == 400 and "trusted proxy" in b, f"{s} {b[:120]}")
+    live = json.loads(admin("GET", "/api/v1/config")[2]); live["policy"]["deny_cidrs"] = ["10.0.0.9/32"]
+    s, _, b = admin("PUT", "/api/v1/config", live)
+    check("Always blocked can't cover the relay", s == 400 and "covers the relay" in b, f"{s} {b[:160]}")
     s, _, b = admin("POST", "/api/v1/relays/recheck")
     r = json.loads(b) if s == 200 else {}
     check("checking for the relay again forgets and finds it anew", r.get("forgot") == ["10.0.0.9"] and r.get("found") == "10.0.0.9" and r.get("auto_trusted") == ["10.0.0.9"], b[:300])

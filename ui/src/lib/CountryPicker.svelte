@@ -4,7 +4,11 @@
   import { CODES, flag, countryName, useFlagFont } from "./countries.js";
   import { compact } from "./format.js";
 
-  let { block = $bindable([]), check = $bindable([]), traffic = [] } = $props();
+  let { block = $bindable([]), check = $bindable([]), traffic = [], home = [] } = $props();
+  // Where most readers come from (the gatekeeper's answer, or the busiest
+  // country seen today). It can be checked but never blocked here.
+  const homes = $derived(home.length ? home : traffic.slice(0, 1).map((t) => t.cc));
+  const isHome = (cc) => homes.includes(cc);
   useFlagFont();
 
   let query = $state("");
@@ -15,11 +19,11 @@
     block = block.filter((c) => c !== cc);
     check = check.filter((c) => c !== cc);
     if (s === "") check = [...check, cc];
-    else if (s === "check") block = [...block, cc];
+    else if (s === "check" && !isHome(cc)) block = [...block, cc];
   }
   // Work in reverse: set every country at once, then tap the ones to spare.
   function setAll(state) {
-    block = state === "block" ? [...CODES] : [];
+    block = state === "block" ? CODES.filter((c) => !isHome(c)) : [];
     check = state === "check" ? [...CODES] : [];
   }
   const seen = $derived(traffic.filter((t) => CODES.includes(t.cc)));
@@ -29,7 +33,7 @@
   const all = $derived(CODES.filter((cc) => !q || cc.toLowerCase() === q || countryName(cc).toLowerCase().includes(q)));
   const label = (cc) => {
     const s = stateOf(cc);
-    return `${countryName(cc)} (${cc}): ${s === "block" ? T("cc_state_block") : s === "check" ? T("cc_state_check") : T("cc_state_off")}`;
+    return `${countryName(cc)} (${cc}): ${s === "block" ? T("cc_state_block") : s === "check" ? T("cc_state_check") : T("cc_state_off")}` + (isHome(cc) ? `. ${T("cc_home_never_block")}` : "");
   };
 </script>
 
@@ -68,7 +72,7 @@
     <button type="button" class="ks-btn small" onclick={() => setAll("block")}>{T("cc_all_block")}</button>
     <button type="button" class="ks-btn small" disabled={!block.length && !check.length} onclick={() => setAll("")}>{T("cc_all_clear")}</button>
   </div>
-  <p class="ks-sub setall-note">{T("cc_set_all_note")}</p>
+  <p class="ks-sub setall-note">{homes.length ? T("cc_set_all_home", { list: homes.join(", ") }) : T("cc_set_all_note")}</p>
 
   <div class="allhead">
     <button type="button" class="ks-btn small" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>{showAll ? T("cc_hide_all") : T("cc_show_all")}</button>

@@ -28,6 +28,15 @@ await clickButton("Not found"); await wait(300);
 check("Live has a Not found filter that shows only not-found pages", await page.$$eval(".feed tbody tr", (r) => r.length > 0 && r.every((x) => x.textContent.includes("Not found"))));
 await clickButton("Everything"); await wait(300);
 check("and Everything leaves them out", await page.$$eval(".feed tbody tr", (r) => r.every((x) => !x.textContent.includes("Not found"))));
+await clickButton("Allowed"); await wait(300);
+{
+  const ip = await page.evaluate(() => { const r = [...document.querySelectorAll(".feed tbody tr")].find((x) => x.querySelector("button.danger")); return r?.querySelector(".ks-mono:not(td)")?.textContent ?? r?.cells[1].querySelector(".ks-mono").textContent; });
+  check("allowed rows in the feed have an Always block button", !!ip, "no button");
+  if (ip) {
+    await page.evaluate((ip) => [...document.querySelectorAll(".feed tbody tr")].find((r) => r.cells[1].querySelector(".ks-mono").textContent === ip).querySelector("button.danger").click(), ip); await wait(1500);
+    check(`Always block adds ${ip}/32 to Always blocked`, (await page.evaluate(() => document.querySelector(".feed + .ks-note.good, .ks-note.good")?.textContent ?? "")).includes(ip + "/32"), await page.evaluate(() => document.querySelector(".ks-note.good")?.textContent ?? "none"));
+  }
+}
 await clickButton("Stopped"); await wait(300);
 check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
 // Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
@@ -58,13 +67,13 @@ await page.$eval('.mode input[value="enforce"]', (e) => e.click()); await clickB
 check("back to Protecting", (await text(".top .ks-badge")) === "Protecting");
 check("Cloudflare is detected by itself", /Cloudflare found/.test(await text(".cfsrc")), await text(".cfsrc"));
 check("countries seen in traffic are shown as bubbles with flags", await page.$$eval(".picker h3 + .bubbles .bubble", (b) => b.length >= 3 && b.every((x) => x.querySelector(".flag").textContent.length > 0)));
-const tapFirst = () => page.$eval(".picker .bubbles .bubble", (b) => { b.click(); return b.querySelector(".code").textContent; });
+const tapFirst = () => page.$eval(".picker .bubbles .bubble:nth-child(2)", (b) => { b.click(); return b.querySelector(".code").textContent; });
 const firstCc = await tapFirst(); await wait(150);
-check("one tap marks a country always checked", await page.$eval(".picker .bubbles .bubble", (b) => b.classList.contains("check")));
+check("one tap marks a country always checked", await page.$eval(".picker .bubbles .bubble:nth-child(2)", (b) => b.classList.contains("check")));
 await tapFirst(); await wait(150);
-check("a second tap blocks it", await page.$eval(".picker .bubbles .bubble", (b) => b.classList.contains("block")));
+check("a second tap blocks it", await page.$eval(".picker .bubbles .bubble:nth-child(2)", (b) => b.classList.contains("block")));
 await tapFirst(); await wait(150);
-check("a third tap sets it back", await page.$eval(".picker .bubbles .bubble", (b) => !b.className.match(/check|block/)));
+check("a third tap sets it back", await page.$eval(".picker .bubbles .bubble:nth-child(2)", (b) => !b.className.match(/check|block/)));
 check(`and nothing is left to save (${firstCc})`, !(await text(".savebar .msg")).startsWith("You have changes"), await text(".savebar .msg"));
 await clickButton("Show all countries"); await wait(200);
 await page.type('.picker input[type="search"]', "france"); await wait(200);
@@ -85,11 +94,20 @@ await clickButton("Check again"); await wait(1200);
 check("the relay can be checked again from Settings", /relay|Sentinel keeps watching/.test(await page.evaluate(() => document.querySelector(".relayline + .ks-note")?.textContent ?? "")), await page.evaluate(() => document.querySelector(".relayline + .ks-note")?.textContent ?? "none"));
 await page.evaluate(() => [...document.querySelectorAll(".setall button")].find((b) => b.textContent.trim() === "Block").click()); await wait(300);
 check("every country can be blocked at once", (await page.$$eval(".picker .bubble.block", (b) => b.length)) > 200);
+check("except the country most readers come from", !(await page.$$eval(".picker .bubble.block .code", (c) => c.some((x) => x.textContent === "US"))) && /leaves out US/.test(await text(".setall-note")), await text(".setall-note"));
+for (let i = 0; i < 3; i++) await page.evaluate(() => [...document.querySelectorAll(".picker .bubble")].find((b) => !b.closest(".legend") && b.querySelector(".code")?.textContent === "US").click());
+await wait(300);
+check("and tapping it never reaches Block", !(await page.$$eval(".picker .bubble.block .code", (c) => c.some((x) => x.textContent === "US"))));
 await clickButton("Save changes"); await wait(1500);
-check("but blocking the country most readers come from is refused", /Not saved: Most of your readers come from US/.test(await text(".savebar .msg")), await text(".savebar .msg"));
-await page.evaluate(() => [...document.querySelectorAll(".picker .bubble.block")].find((b) => b.querySelector(".code")?.textContent === "US").click()); await wait(300);
-await clickButton("Save changes"); await wait(1500);
-check("tapping that country off lets the rest be saved", !/Not saved/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+check("so the rest saves", !/Not saved/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+{
+  const relays = await page.$('textarea[aria-label="Proxies and relays"]') ?? (await page.$$(".ks-card textarea"))[1];
+  const before = await relays.evaluate((t) => t.value);
+  await relays.evaluate((t) => { t.value += "\nmy relay"; t.dispatchEvent(new Event("input", { bubbles: true })); });
+  await clickButton("Save changes"); await wait(500);
+  check("a mistake is explained before anything is sent", /Not saved: "my relay" under .* is not an address or network/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  await relays.evaluate((t, v) => { t.value = v; t.dispatchEvent(new Event("input", { bubbles: true })); }, before);
+}
 await page.evaluate(() => [...document.querySelectorAll(".setall button")].find((b) => b.textContent.trim() === "Clear all").click()); await wait(300);
 await clickButton("Save changes"); await wait(1500);
 check("and Clear all empties both lists", (await page.$$eval(".picker .bubble.block, .picker .bubble.check", (b) => b.filter((x) => !x.closest(".legend")).length)) === 0);

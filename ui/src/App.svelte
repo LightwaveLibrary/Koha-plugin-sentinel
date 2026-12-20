@@ -7,6 +7,7 @@
   import Setup from "./Setup.svelte";
   import Logs from "./Logs.svelte";
   import { T } from "./lib/i18n.js";
+  import { problems } from "./lib/validate.js";
   import mascot from "./assets/mascot.svg";
 
   let { view = "live", api, version = "", instance = "" } = $props();
@@ -62,6 +63,13 @@
   }
 
   async function save() {
+    // Plain answers for the common mistakes, before anything is sent.
+    const found = problems($state.snapshot(draft), { home: setup?.status?.live?.country_main ?? [] });
+    if (found.length) {
+      saveError = found.map((x) => T(x.key, { ...x.vars, field: x.vars.field ? T(x.vars.field) : "" })).join(" ");
+      savedNote = "";
+      return;
+    }
     saving = true; saveError = ""; savedNote = "";
     try {
       const data = await put("/settings", $state.snapshot(draft));
@@ -105,6 +113,19 @@
     const res = await put("/settings", next);
     saved = withDefaults(res.settings);
     draft = structuredClone(withDefaults(res.settings));
+  }
+
+  // One click from the Live feed: add one address to "Always blocked", as a
+  // single-address entry (/32, or /128 for IPv6). Returns the entry.
+  async function alwaysBlock(ip) {
+    const data = await get("/settings");
+    const next = structuredClone(withDefaults(data.settings));
+    const entry = ip + (ip.includes(":") ? "/128" : "/32");
+    next.policy.deny_cidrs = [...new Set([...(next.policy.deny_cidrs ?? []), entry])];
+    const res = await put("/settings", next);
+    saved = withDefaults(res.settings);
+    draft = structuredClone(withDefaults(res.settings));
+    return entry;
   }
 
   // One click from the Logs tab: block a country, or always check it.
@@ -161,7 +182,7 @@
 
 <div role="tabpanel" aria-labelledby="ks-tab-{tab}">
   {#if tab === "live"}
-    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} />
+    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} />
   {:else if tab === "logs"}
     <Logs {setCountry} />
 
