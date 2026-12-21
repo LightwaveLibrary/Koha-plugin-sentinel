@@ -8,15 +8,20 @@ use Modern::Perl;
 use Mojo::Base 'Mojolicious::Controller';
 
 use Try::Tiny;
+use JSON::PP ();
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel;
 
 sub _plugin { Koha::Plugin::Com::LightwaveLibrary::Sentinel->new }
 
+# A refusal is sent with HTTP 200 and the real status inside. A proxy in
+# front of Koha (BunkerWeb, Cloudflare, many load balancers) can replace any
+# error response with its own page, and the reason would never reach the
+# Settings page; a 200 passes through untouched.
 sub _fail {
     my ( $c, $status, $message ) = @_;
     $message =~ s/\s+\z//;
-    return $c->render( status => $status, openapi => { error => $message } );
+    return $c->render( status => 200, openapi => { error => $message, sentinel_failed => $status } );
 }
 
 # Runs $code->($plugin, $gatekeeper); anything it dies with becomes a
@@ -200,6 +205,50 @@ sub app_fetch {
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps;
     return try {
         $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::fetch($id) );
+    } catch {
+        _fail( $c, 400, "$_" );
+    };
+}
+
+# Settings arrive in small pieces: compressed, base64, split into parts of
+# a couple of kilobytes, each sent as its own POST. A web firewall in front
+# of Koha (BunkerWeb, ModSecurity, Cloudflare) can refuse one large request
+# for its size, its number of fields or its method; small ordinary posts get
+# through. The last part puts them together and saves.
+our $MAX_PARTS = 400;
+
+sub settings_part {
+    my $c = shift->openapi->valid_input or return;
+    my $b = $c->req->json // {};
+    my ( $id, $index, $count, $data, $format ) = @{$b}{qw( upload index count data format )};
+    return _fail( $c, 400, 'That upload is not valid.' )
+        unless ( $id // '' ) =~ /\A[0-9a-f]{8,32}\z/
+        && ( $index // '' ) =~ /\A\d+\z/
+        && ( $count // '' ) =~ /\A\d+\z/
+        && $count >= 1 && $count <= $MAX_PARTS && $index < $count
+        && ( $data // '' ) =~ /\A[A-Za-z0-9+\/=]{0,4096}\z/;
+    return try {
+        my $plugin = _plugin();
+        my $up = eval { JSON::PP->new->decode( $plugin->retrieve_data('upload') // '' ) };
+        $up = { id => $id, count => $count, parts => {} } unless ref $up eq 'HASH' && ( $up->{id} // '' ) eq $id;
+        $up->{parts}{$index} = $data;
+        if ( keys %{ $up->{parts} } < $count ) {
+            $plugin->store_data( { upload => JSON::PP->new->encode($up) } );
+            return $c->render( status => 200, openapi => { received => scalar keys %{ $up->{parts} }, count => $count } );
+        }
+        $plugin->store_data( { upload => '' } );
+        require MIME::Base64;
+        my $bytes = MIME::Base64::decode_base64( join '', map { $up->{parts}{$_} // die "A part of the settings is missing. Try again.\n" } 0 .. $count - 1 );
+        if ( ( $format // '' ) eq 'gzip' ) {
+            require IO::Uncompress::Gunzip;
+            my $out;
+            IO::Uncompress::Gunzip::gunzip( \$bytes => \$out ) or die "The settings could not be unpacked. Try again.\n";
+            $bytes = $out;
+        }
+        my $settings = eval { JSON::PP->new->utf8->decode($bytes) };
+        die "The settings could not be read. Try again.\n" unless ref $settings eq 'HASH';
+        my $result = $plugin->save_settings($settings);
+        $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
     } catch {
         _fail( $c, 400, "$_" );
     };

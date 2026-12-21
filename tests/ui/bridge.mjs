@@ -7,6 +7,7 @@ import http from "node:http";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const [stateDir, port = "8088"] = process.argv.slice(2);
@@ -63,9 +64,14 @@ const page = (view, lang = "en") => `<!doctype html><html lang="${lang}"><head><
 <script type="application/json" id="ks-i18n">${JSON.stringify(catalogue(lang)).replace(/</g, "\\u003c")}</script>
 <script type="module" src="${API}/static/ui/sentinel.js"></script></body></html>`;
 
+let upload = null;   // settings arriving in parts
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
-  const send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
+  const send = (code, obj) => {
+    // Like the plugin: refusals go out as 200 with the status inside.
+    if (code >= 400 && url.pathname.startsWith(API)) { obj = { ...obj, sentinel_failed: code }; code = 200; }
+    res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj));
+  };
   let body = ""; for await (const c of req) body += c;
   let json = body ? JSON.parse(body) : {};
   if (url.pathname === "/" || url.pathname === "/tool" || url.pathname === "/configure") {
@@ -79,7 +85,7 @@ http.createServer(async (req, res) => {
   // Stand-in for a web firewall in front of Koha (ModSecurity, as in
   // BunkerWeb): a JSON body with too many values is refused with its own page.
   const fields = (x) => (x && typeof x === "object" ? Object.values(x).reduce((n, v) => n + fields(v), 0) : 1);
-  if (fields(json) > 400) {
+  if (fields(json) > 400 || body.length > 6000 || (req.method === "PUT" && process.env.KS_NO_PUT)) {
     res.writeHead(400, { "Content-Type": "text/html" });
     return res.end("<html><head><style>:root{--color-bg-primary:#07354a}</style></head><body><h1>400 | Bad Request</h1><p>Too many arguments</p></body></html>");
   }
@@ -99,10 +105,18 @@ http.createServer(async (req, res) => {
   if (p === "/attack") return relay(await admin("POST", "/api/v1/attack", json));
   if (p === "/settings" && req.method === "GET") return send(200, { settings });
   if (p === "/settings/defaults") return send(200, { settings: { ...JSON.parse(execFileSync(bin, ["default-config", "--instance", settings.instance]).toString()), server: settings.server } });
-  if (p === "/settings" && req.method === "PUT") {
-    if (typeof json.packed === "string" && Object.keys(json).length === 1) {
-      json = JSON.parse(Buffer.from(json.packed, "base64").toString("utf8"));
-    } else if (process.env.KS_PACKED_ONLY) return send(400, { error: "expected packed settings" });
+  if (p === "/settings/part" && req.method === "POST") {
+    if (!upload || upload.id !== json.upload) upload = { id: json.upload, parts: {} };
+    upload.parts[json.index] = json.data;
+    if (Object.keys(upload.parts).length < json.count) return send(200, { received: Object.keys(upload.parts).length, count: json.count });
+    let bytes = Buffer.from(Array.from({ length: json.count }, (_, i) => upload.parts[i]).join(""), "base64");
+    upload = null;
+    if (json.format === "gzip") bytes = gunzipSync(bytes);
+    json = JSON.parse(bytes.toString("utf8"));
+  } else if (p === "/settings" && req.method === "PUT") {
+    if (typeof json.packed === "string" && Object.keys(json).length === 1) json = JSON.parse(Buffer.from(json.packed, "base64").toString("utf8"));
+  }
+  if ((p === "/settings" && req.method === "PUT") || (p === "/settings/part" && json.policy)) {
     json.server = { ...settings.server, mode: json.server?.mode ?? settings.server.mode, upstream_timeout_secs: json.server?.upstream_timeout_secs };
     const r = await admin("PUT", "/api/v1/config", json);
     if (!r.ok) return send(400, { error: r.json?.error ?? "The gatekeeper is not running." });

@@ -230,26 +230,80 @@ sub validate_config {
     return $out || 'The gatekeeper rejected these settings.';
 }
 
+# True when version $a is older than version $b ("0.1.9" < "0.1.10").
+sub version_older {
+    my ( $a, $b ) = @_;
+    return 0 unless defined $a && defined $b;
+    my @a = ( $a =~ /(\d+)/g );
+    my @b = ( $b =~ /(\d+)/g );
+    while ( @a || @b ) {
+        my ( $x, $y ) = ( shift(@a) // 0, shift(@b) // 0 );
+        return $x < $y ? 1 : 0 if $x != $y;
+    }
+    return 0;
+}
+
+sub running_version {
+    my ($self) = @_;
+    my $res = $self->admin( 'GET', '/api/v1/status', undef, 3 );
+    return $res->{ok} && ref $res->{json} eq 'HASH' ? $res->{json}{version} : undef;
+}
+
+# When this plugin package carries a newer gatekeeper than the one
+# installed (an upgrade that stopped half way), install it now, so that
+# settings written for this plugin version are checked by the matching
+# gatekeeper. Returns the version installed, or undef when nothing changed.
+sub ensure_current_binary {
+    my ($self) = @_;
+    my $bundled = $self->bundled_version or return undef;
+    my $installed = $self->installed_version;
+    return undef if $installed && !version_older( $installed, $bundled );
+    return $self->install_binary;
+}
+
 # Validates, then hands the settings to the running service (which writes
 # them and switches over at once). If the service is not running yet, the
-# file is written directly so it is picked up at first start.
+# file is written directly so it is picked up at first start. If the
+# running service is older than the installed gatekeeper, it would refuse
+# settings it does not know yet: the file is written and the service is
+# asked to restart into the new version, which reads it.
 sub apply_config {
     my ( $self, $config ) = @_;
     $self->_force_server_section($config);
+    my $updated = eval { $self->ensure_current_binary };
+    warn "Koha Sentinel: $@" if $@;
     if ( my $problem = $self->validate_config($config) ) {
         die "$problem\n";
     }
     my $body = $JSON->encode($config);
     if ( $self->is_running ) {
+        my $running = $self->running_version;
+        my $installed = $self->installed_version;
+        return $self->_restart_with( $body, $installed ) if version_older( $running, $installed );
         my $res = $self->admin( 'PUT', '/api/v1/config', $body );
         return { live => 1 } if $res->{ok};
-        die( ( $res->{json}{error} // $res->{error} // 'The gatekeeper did not accept the settings.' ) . "\n" );
+        my $error = $res->{json}{error} // $res->{error} // 'The gatekeeper did not accept the settings.';
+        # Settings this version knows and the running one does not.
+        return $self->_restart_with( $body, $installed ) if $error =~ /unknown field/i && $installed && ( !defined $running || $running ne $installed );
+        die "$error\n";
     }
+    $self->_write_config($body);
+    return { live => 0 };
+}
+
+sub _write_config {
+    my ( $self, $body ) = @_;
     make_path( $self->{state_dir}, { mode => 0750 } );
     my $tmp = $self->config_path . ".tmp.$$";
     $self->_write_file( $tmp, $body );
     rename( $tmp, $self->config_path ) or die "Could not write " . $self->config_path . ": $!\n";
-    return { live => 0 };
+}
+
+sub _restart_with {
+    my ( $self, $body, $version ) = @_;
+    $self->_write_config($body);
+    $self->request_restart or die "The gatekeeper is older than this plugin and did not restart. Restart it from Setup & updates.\n";
+    return { live => 1, restarted => 1, version => $version };
 }
 
 sub has_config { -f $_[0]->config_path ? 1 : 0 }
