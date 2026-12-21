@@ -19,7 +19,7 @@ use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.25';
+our $VERSION  = '0.1.26';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -121,6 +121,11 @@ sub cronjob_nightly {
     my ($self) = @_;
     my $settings = $self->settings;
     return unless ref $settings eq 'HASH';
+    # Trusted services' address lists change now and then: fetch them again.
+    try {
+        require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps;
+        $self->save_settings($settings) if Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::refresh_settings($settings);
+    } catch { warn "Koha Sentinel: $_" };
     my @want = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper::tables_wanted($settings);
     return unless @want;
     try { $self->gatekeeper->update_geodata( tables => \@want ) } catch { warn "Koha Sentinel: $_" };
@@ -201,6 +206,8 @@ sub api_routes {
         '/setup/rollback'    => { post => $route->( 'rollback',     'configure' ) },
         '/setup/restart'     => { post => $route->( 'restart',      'configure' ) },
         '/country-db'        => { post => $route->( 'country_db',   'configure' ) },
+        '/apps/services'     => { get  => $route->( 'app_services', 'configure' ) },
+        '/apps/fetch'        => { post => $route->( 'app_fetch',    'configure', parameters => [$body] ) },
     };
 }
 

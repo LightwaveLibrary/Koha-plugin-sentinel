@@ -115,6 +115,31 @@ await page.evaluate(() => [...document.querySelectorAll(".setall button")].find(
 await clickButton("Save changes"); await wait(1500);
 check("and Clear all empties both lists", (await page.$$eval(".picker .bubble.block, .picker .bubble.check", (b) => b.filter((x) => !x.closest(".legend")).length)) === 0);
 
+{
+  const svc = (name) => page.evaluate((n) => { const r = [...document.querySelectorAll(".svc")].find((x) => x.querySelector(".name")?.textContent.trim() === n); return r ? { on: r.querySelector("input").checked, meta: r.querySelector(".meta").textContent.trim() } : null; }, name);
+  const flip = (name) => page.evaluate((n) => [...document.querySelectorAll(".svc")].find((x) => x.querySelector(".name")?.textContent.trim() === n).querySelector("input").click(), name);
+  check("Trusted applications lists the monitoring services", (await page.$$eval(".svc .name", (n) => n.map((x) => x.textContent.trim()))).join() === "UptimeRobot,Pingdom,StatusCake,Better Stack");
+  check("UptimeRobot comes with its addresses", /Comes with 103 addresses/.test((await svc("UptimeRobot")).meta), (await svc("UptimeRobot")).meta);
+  await flip("UptimeRobot"); await wait(200);
+  check("switching it on uses them", (await svc("UptimeRobot")).on && /103 addresses \(built-in list\)/.test((await svc("UptimeRobot")).meta), JSON.stringify(await svc("UptimeRobot")));
+  await flip("Pingdom"); await wait(600);
+  check("Pingdom downloads its list when switched on", (await svc("Pingdom")).on && /2 addresses, updated 2026-12-21/.test((await svc("Pingdom")).meta), JSON.stringify(await svc("Pingdom")));
+  await flip("StatusCake"); await wait(600);
+  check("a failed download says why and stays off", !(await svc("StatusCake")).on && /Could not download statuscake/.test(await page.evaluate(() => [...document.querySelectorAll(".ks-note.error")].map((e) => e.textContent).join())));
+  await clickButton("Add an application"); await wait(200);
+  await page.type('.own input[type="text"]', "Discovery layer");
+  await page.$eval(".own textarea", (t) => { t.value = "198.51.100.0/24"; t.dispatchEvent(new Event("input", { bubbles: true })); });
+  await clickButton("Save changes"); await wait(1500);
+  check("services and your own application save", !/Not saved/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  const st = await page.evaluate(async () => (await (await fetch(location.origin + "/api/v1/contrib/sentinel/settings")).json()).settings.policy.apps);
+  check("as named lists", st.map((a) => `${a.name}:${a.cidrs.length}`).join() === "UptimeRobot:103,Pingdom:2,Discovery layer:1", JSON.stringify(st.map((a) => [a.name, a.cidrs.length])));
+  await page.$eval(".own textarea", (t) => { t.value = "45.0.0.0/8"; t.dispatchEvent(new Event("input", { bubbles: true })); });
+  await clickButton("Save changes"); await wait(500);
+  check("a range that's too wide is explained before sending", /covers too many addresses/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  await clickButton("Discard changes"); await wait(300);
+  await shot("apps");
+}
+
 console.log("Advanced");
 await tab("Advanced");
 check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 17);

@@ -29,8 +29,8 @@ export const SECTIONS = {
     lists: ["block_countries", "check_countries", "block_regions", "check_regions", "allow_regions"],
   },
   networks: {
-    read: (s) => ({ policy: pick(s.policy, ["allow_cidrs", "deny_cidrs", "cloud_check"]) }),
-    lists: ["allow_cidrs", "deny_cidrs"],
+    read: (s) => ({ policy: pick(s.policy, ["allow_cidrs", "deny_cidrs", "cloud_check", "apps"]) }),
+    lists: ["allow_cidrs", "deny_cidrs", "apps"],
   },
 };
 
@@ -66,13 +66,22 @@ export function readExport(text, { version = "" } = {}) {
   for (const n of ["places", "networks"]) {
     for (const k of SECTIONS[n].lists) {
       const v = s[n]?.policy?.[k];
-      if (v !== undefined && (!Array.isArray(v) || v.some((x) => typeof x !== "string"))) throw new Error("not_export");
+      const item = k === "apps" ? (x) => x && typeof x === "object" && typeof x.name === "string" && Array.isArray(x.cidrs) : (x) => typeof x === "string";
+      if (v !== undefined && (!Array.isArray(v) || !v.every(item))) throw new Error("not_export");
     }
   }
   return { sections, from: String(data.instance ?? ""), exported: String(data.exported ?? ""), plugin_version: String(data.plugin_version ?? ""), data };
 }
 
-const union = (a = [], b = []) => [...new Set([...a, ...b])];
+const union = (a = [], b = []) => {
+  // Trusted applications merge by name: the imported one replaces a same-named one.
+  if ([...a, ...b].some((x) => x && typeof x === "object")) {
+    const key = (x) => String(x?.name ?? "").trim().toLowerCase();
+    const out = a.filter((x) => !b.some((y) => key(y) === key(x)));
+    return [...out, ...structuredClone(b)];
+  }
+  return [...new Set([...a, ...b])];
+};
 
 /**
  * Applies the chosen sections of a read export to the draft settings.

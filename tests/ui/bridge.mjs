@@ -107,6 +107,16 @@ http.createServer(async (req, res) => {
     execFileSync("python3", [path.join(root, "tests/ui/mktables.py"), path.join(root, "target/debug/koha-sentinel"), path.join(stateDir, "geo")]);
     return send(200, { ok: 1, month: "2026-12", bytes: 1 });
   }
+  if (p === "/apps/services") {
+    const out = execFileSync("perl", ["-I", root, "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Apps", "-MJSON::PP", "-e",
+      "print JSON::PP->new->encode({ services => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::services() })"]).toString();
+    return send(200, JSON.parse(out));
+  }
+  if (p === "/apps/fetch" && req.method === "POST") {
+    // No network in tests: Pingdom "downloads" two addresses, the rest fail.
+    if (json.id === "pingdom") return send(200, { id: "pingdom", name: "Pingdom", addresses: ["192.0.2.77", "2001:db8:5::1"], updated: "2026-12-21" });
+    return send(400, { error: `Could not download ${json.id}'s address list (HTTP 503).` });
+  }
   if (p === "/dev/fake") { Object.assign(fake, json); return send(200, fake); }
   send(404, { error: "not found" });
 }).listen(Number(port), "127.0.0.1", () => console.log("bridge on http://127.0.0.1:" + port));

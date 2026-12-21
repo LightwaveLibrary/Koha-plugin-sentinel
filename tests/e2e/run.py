@@ -218,6 +218,21 @@ try:
     live = json.loads(admin("GET", "/api/v1/config")[2]); live["policy"]["deny_cidrs"] = ["10.0.0.9/32"]
     s, _, b = admin("PUT", "/api/v1/config", live)
     check("Always blocked can't cover the relay", s == 400 and "covers the relay" in b, f"{s} {b[:160]}")
+    live = json.loads(admin("GET", "/api/v1/config")[2]); live["policy"]["apps"] = [{"name": "Monitor", "cidrs": ["10.0.0.0/24"]}]
+    s, _, b = admin("PUT", "/api/v1/config", live)
+    check("a trusted application can't cover the relay", s == 400 and "covers the relay" in b and "Monitor" in b, f"{s} {b[:160]}")
+    live["policy"]["apps"] = [{"name": "UptimeRobot", "cidrs": ["198.51.100.201/32"], "preset": "uptimerobot", "updated": "2026-12-21"}]
+    s, _, b = admin("PUT", "/api/v1/config", live)
+    check("a trusted application saves", s == 200, f"{s} {b[:160]}")
+    codes = [req("/cgi-bin/koha/opac-search.pl?q=x", ip="198.51.100.201", ua=None, accept=None)[0] for _ in range(40)]
+    check("it skips checks and limits", all(c == 200 for c in codes), str(codes))
+    for i in range(5):
+        req(f"/cgi-bin/koha/nothere-{i}.pl", ip="198.51.100.201", ua=None)
+    s, _, b = admin("GET", "/api/v1/events?since=0&limit=2000")
+    check("and the Live feed names it", any(e["ip"] == "198.51.100.201" and e["rule"] == "app: UptimeRobot" for e in json.loads(b)["events"]), b[-300:])
+    check("its missing pages block nothing", not any(x["net"].startswith("198.51.100.201") for x in json.loads(admin("GET", "/api/v1/bans")[2])["bans"]))
+    live["policy"]["apps"] = []
+    admin("PUT", "/api/v1/config", live)
     s, _, b = admin("POST", "/api/v1/relays/recheck")
     r = json.loads(b) if s == 200 else {}
     check("checking for the relay again forgets and finds it anew", r.get("forgot") == ["10.0.0.9"] and r.get("found") == "10.0.0.9" and r.get("auto_trusted") == ["10.0.0.9"], b[:300])

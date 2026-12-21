@@ -159,6 +159,10 @@ pub struct PolicyConfig {
     /// Static allow list (CIDR), e.g. staff networks. Checked before rules.
     #[serde(default)]
     pub allow_cidrs: Vec<String>,
+    /// Trusted applications, such as uptime monitors: let through like the
+    /// allow list, and named in the Live feed.
+    #[serde(default)]
+    pub apps: Vec<AppConfig>,
     /// Countries (two-letter codes, from Cloudflare's CF-IPCountry) refused outright.
     #[serde(default)]
     pub block_countries: Vec<String>,
@@ -186,6 +190,24 @@ pub struct PolicyConfig {
     pub trap: TrapConfig,
     #[serde(default)]
     pub cloud_check: CloudCheckConfig,
+}
+
+/// One trusted application and the addresses it calls from.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppConfig {
+    pub name: String,
+    #[serde(default = "d_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub cidrs: Vec<String>,
+    /// The built-in service this entry came from ("uptimerobot", ...), or
+    /// empty for one the administrator added.
+    #[serde(default)]
+    pub preset: String,
+    /// When its address list was last downloaded (ISO date), if ever.
+    #[serde(default)]
+    pub updated: String,
 }
 
 /// A hidden link added to catalog pages. People never see or follow it;

@@ -48,4 +48,14 @@ assert.throws(() => readExport(text, { version: "0.1.17" }), { message: "too_new
 assert.ok(readExport(text, { version: "0.1.18" }).sections.length);
 assert.ok(readExport(text, { version: "0.1.20" }).sections.length);
 assert.throws(() => readExport(JSON.stringify({ ...out, plugin_version: "0.2.0" }), { version: "0.1.18" }), { message: "too_new" });
+// Trusted applications travel with the networks and merge by name.
+{
+  const mk = (apps) => ({ policy: { allow_cidrs: [], deny_cidrs: [], apps } });
+  const file = exportSettings(mk([{ name: "UptimeRobot", preset: "uptimerobot", enabled: true, cidrs: ["3.12.251.153"] }, { name: "Mine", preset: "", enabled: true, cidrs: ["198.51.100.1"] }]), { sections: ["networks"] });
+  const r = readExport(JSON.stringify(file));
+  const merged = importInto(mk([{ name: "mine", preset: "", enabled: false, cidrs: ["192.0.2.9"] }, { name: "Local", preset: "", enabled: true, cidrs: ["192.0.2.1"] }]), r, { add: true });
+  assert.deepEqual(merged.policy.apps.map((a) => a.name), ["Local", "UptimeRobot", "Mine"], "same-named applications are replaced, others kept");
+  assert.deepEqual(importInto(mk([{ name: "Local", cidrs: [] }]), r, { add: false }).policy.apps.map((a) => a.name), ["UptimeRobot", "Mine"]);
+  assert.throws(() => readExport(JSON.stringify({ ...file, sections: { networks: { policy: { apps: ["1.2.3.4"] } } } })), { message: "not_export" });
+}
 console.log("transfer: all passed");

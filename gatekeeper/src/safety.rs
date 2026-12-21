@@ -116,8 +116,49 @@ fn check_countries(cfg: &Config) -> Result<(), String> {
     Ok(())
 }
 
+/// Most applications and addresses accepted, so a pasted mistake can't
+/// slow every request down.
+pub const MAX_APPS: usize = 50;
+pub const MAX_APP_ADDRESSES: usize = 5000;
+
+fn check_apps(cfg: &Config) -> Result<(), String> {
+    let apps = &cfg.policy.apps;
+    if apps.len() > MAX_APPS {
+        return Err(format!("There are {} trusted applications; the most allowed is {MAX_APPS}.", apps.len()));
+    }
+    let mut total = 0;
+    for (i, a) in apps.iter().enumerate() {
+        let name = a.name.trim();
+        if name.is_empty() || name.chars().count() > 60 {
+            return Err("Each trusted application needs a name of 1 to 60 characters.".into());
+        }
+        if apps[..i].iter().any(|b| b.name.trim().eq_ignore_ascii_case(name)) {
+            return Err(format!("Two trusted applications are called \"{name}\". Give each its own name."));
+        }
+        total += a.cidrs.len();
+        for c in &a.cidrs {
+            let net = parse_net(c).map_err(|_| format!("\"{}\" under {name} is not an address or range.", c.trim()))?;
+            let wide = match net {
+                ipnet::IpNet::V4(n) => n.prefix_len() < 16,
+                ipnet::IpNet::V6(n) => n.prefix_len() < 32,
+            };
+            if wide {
+                return Err(format!(
+                    "\"{}\" under {name} covers too many addresses. A trusted application can use ranges up to /16 (IPv4) or /32 (IPv6).",
+                    c.trim()
+                ));
+            }
+        }
+    }
+    if total > MAX_APP_ADDRESSES {
+        return Err(format!("The trusted applications list {total} addresses; the most allowed is {MAX_APP_ADDRESSES}."));
+    }
+    Ok(())
+}
+
 pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
     check_countries(cfg)?;
+    check_apps(cfg)?;
     let c = &cfg.challenge;
     if c.difficulty > MAX_DIFFICULTY {
         return Err(format!(
@@ -255,7 +296,9 @@ fn browser_name(ua: &str) -> &'static str {
 /// A public-looking address the administrator has not deliberately blocked.
 fn canary_ip(cfg: &Config) -> IpAddr {
     let denied = crate::clientip::CidrSet::parse(&cfg.policy.deny_cidrs).unwrap_or_default();
-    let allowed = crate::clientip::CidrSet::parse(&cfg.policy.allow_cidrs).unwrap_or_default();
+    let mut listed = cfg.policy.allow_cidrs.clone();
+    listed.extend(cfg.policy.apps.iter().flat_map(|a| a.cidrs.iter().cloned()));
+    let allowed = crate::clientip::CidrSet::parse(&listed).unwrap_or_default();
     ["192.0.2.1", "198.51.100.1", "203.0.113.1", "100.64.0.1", "8.8.4.4"]
         .iter()
         .map(|s| s.parse::<IpAddr>().unwrap())
@@ -311,6 +354,19 @@ mod tests {
             },
             "told to slow down by \"tiny\"",
         );
+    }
+
+    #[test]
+    fn trusted_applications_are_checked() {
+        let app = |name: &str, cidrs: Value| json!({"name": name, "cidrs": cidrs, "preset": ""});
+        let mut v = base();
+        v["policy"]["apps"] = json!([app("UptimeRobot", json!(["3.12.251.153", "2001:db8:1::/48"])), app("Discovery", json!(["198.51.100.0/24"]))]);
+        verdict(v).unwrap();
+        rejects(|v| v["policy"]["apps"] = json!([app("", json!(["192.0.2.1"]))]), "needs a name");
+        rejects(|v| v["policy"]["apps"] = json!([app("A", json!(["192.0.2.1"])), app("a", json!(["192.0.2.2"]))]), "Two trusted applications");
+        rejects(|v| v["policy"]["apps"] = json!([app("Wide", json!(["45.0.0.0/8"]))]), "covers too many addresses");
+        rejects(|v| v["policy"]["apps"] = json!([app("Wide6", json!(["2001::/16"]))]), "covers too many addresses");
+        rejects(|v| v["policy"]["apps"] = json!([app("Typo", json!(["300.1.1.1"]))]), "invalid IP");
     }
 
     #[test]

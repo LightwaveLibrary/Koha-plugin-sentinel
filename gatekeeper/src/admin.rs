@@ -484,6 +484,14 @@ fn relay_in_deny_list(app: &App, body: &[u8]) -> Option<String> {
             return Some(format!("\"{}\" under Always blocked covers the relay in front of Koha. Every visitor arrives through it, so it would block everyone.", item.trim()));
         }
     }
+    for a in cfg.policy.apps.iter().filter(|a| a.enabled) {
+        for item in &a.cidrs {
+            let Ok(net) = parse_ban_target(item.trim()) else { continue };
+            if app.relay_trusted(&net) || app.relays.forwarded_through(&net) {
+                return Some(format!("\"{}\" under {} covers the relay in front of Koha. Every visitor arrives through it, so it would let everyone skip protection.", item.trim(), a.name.trim()));
+            }
+        }
+    }
     None
 }
 

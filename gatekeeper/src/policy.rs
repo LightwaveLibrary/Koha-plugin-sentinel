@@ -101,6 +101,7 @@ pub struct Policy {
     limits: Vec<Limit>,
     allow: CidrSet,
     deny: CidrSet,
+    apps: Vec<(Arc<str>, CidrSet)>,
     challenge_threshold: i32,
     deny_threshold: i32,
     v4_prefix: u8,
@@ -153,6 +154,17 @@ impl Policy {
             limits,
             allow: CidrSet::parse(&cfg.policy.allow_cidrs)?,
             deny: CidrSet::parse(&cfg.policy.deny_cidrs)?,
+            apps: cfg
+                .policy
+                .apps
+                .iter()
+                .filter(|a| a.enabled)
+                .map(|a| {
+                    CidrSet::parse(&a.cidrs)
+                        .map(|set| (Arc::from(format!("app: {}", a.name.trim())), set))
+                        .map_err(|e| format!("application {:?}: {e}", a.name))
+                })
+                .collect::<Result<_, _>>()?,
             challenge_threshold: cfg.policy.challenge_threshold,
             deny_threshold: cfg.policy.deny_threshold,
             v4_prefix: cfg.client_ip.ipv4_subnet,
@@ -173,8 +185,14 @@ impl Policy {
         })
     }
 
+    /// On the allow list, or one of the trusted applications.
     pub fn allow_contains(&self, ip: IpAddr) -> bool {
-        self.allow.contains(&ip)
+        self.allow.contains(&ip) || self.app_for(ip).is_some()
+    }
+
+    /// The trusted application this address belongs to, as its rule name.
+    pub fn app_for(&self, ip: IpAddr) -> Option<&Arc<str>> {
+        self.apps.iter().find(|(_, set)| set.contains(&ip)).map(|(name, _)| name)
     }
 
     /// True when the visitor's region is on the "always let through" list.
@@ -198,6 +216,9 @@ impl Policy {
         }
         if self.allow.contains(&req.ip) {
             return Decision { verdict: Verdict::Allow, rule: self.r_allowlist.clone(), weight: 0, hot: false };
+        }
+        if let Some(app) = self.app_for(req.ip) {
+            return Decision { verdict: Verdict::Allow, rule: app.clone(), weight: 0, hot: false };
         }
         let region = req.region.map(|r| r.trim().to_lowercase());
         let region_in = |l: &[String]| region.as_ref().is_some_and(|r| l.contains(r));
@@ -430,6 +451,33 @@ mod tests {
             under_attack: false,
         };
         p.evaluate(&req, rl, &DnsVerifier::disabled(), 1_000_000).await
+    }
+
+    #[tokio::test]
+    async fn trusted_applications_are_let_through_by_name() {
+        let p = policy(
+            r#"
+            [policy]
+            deny_cidrs = ["192.0.2.66/32"]
+            [[policy.apps]]
+            name = "UptimeRobot"
+            cidrs = ["192.0.2.0/24"]
+            [[policy.apps]]
+            name = "Off"
+            enabled = false
+            cidrs = ["198.51.100.0/24"]
+            [[rules]]
+            name = "nobody"
+            action = "deny"
+            "#,
+        );
+        let rl = RateLimiter::default();
+        let d = eval(&p, &rl, "/cgi-bin/koha/opac-search.pl", "q=x", "", "192.0.2.10", false).await;
+        assert_eq!((d.verdict, d.rule.as_ref()), (Verdict::Allow, "app: UptimeRobot"));
+        assert!(p.allow_contains("192.0.2.10".parse().unwrap()));
+        // The deny list still wins, and a switched-off application counts for nothing.
+        assert_eq!(eval(&p, &rl, "/", "", "", "192.0.2.66", false).await.verdict, Verdict::Deny);
+        assert_eq!(eval(&p, &rl, "/", "", "", "198.51.100.1", false).await.rule.as_ref(), "nobody");
     }
 
     #[tokio::test]
