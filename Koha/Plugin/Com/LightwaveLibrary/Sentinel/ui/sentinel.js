@@ -2631,7 +2631,7 @@ async function ag(e, t, n) {
 	if (!i.ok) {
 		if (i.status === 404 && !a?.sentinel) throw Error(Q("err_routes", { instance: rg }));
 		if (i.status === 401 || i.status === 403) throw Error(a?.error || Q("err_session"));
-		let e = Array.isArray(a?.errors) ? a.errors.map((e) => [e.path, e.message].filter(Boolean).join(": ")).join("; ") : "", t = o.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+		let e = Array.isArray(a?.errors) ? a.errors.map((e) => [e.path, e.message].filter(Boolean).join(": ")).join("; ") : "", t = o.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
 		throw Error(a?.error || a?.message || e || (t ? Q("err_status_text", {
 			status: i.status,
 			text: t
@@ -2639,7 +2639,14 @@ async function ag(e, t, n) {
 	}
 	return a ?? {};
 }
-var og = (e) => ag("GET", e), sg = (e, t = {}) => ag("POST", e, t), cg = (e, t) => ag("PUT", e, t), lg = (e) => ag("DELETE", e), ug = new Intl.NumberFormat(eg), dg = new Intl.NumberFormat(eg, {
+var og = (e) => ag("GET", e), sg = (e, t = {}) => ag("POST", e, t), cg = (e) => ag("DELETE", e);
+function lg(e) {
+	let t = new TextEncoder().encode(JSON.stringify(e)), n = "";
+	for (let e = 0; e < t.length; e += 32768) n += String.fromCharCode(...t.subarray(e, e + 32768));
+	return ag("PUT", "/settings", { packed: btoa(n) });
+}
+// src/lib/format.js
+var ug = new Intl.NumberFormat(eg), dg = new Intl.NumberFormat(eg, {
 	notation: "compact",
 	maximumFractionDigits: 1
 }), fg = (e) => ug.format(e ?? 0), pg = (e) => (e ?? 0) < 1e4 ? ug.format(e ?? 0) : dg.format(e);
@@ -3024,7 +3031,7 @@ function g0(e, t) {
 		L(n, [...U(n), e], !0), L(r, Q("always_blocked_note", { entry: a }), !0), setTimeout(() => {
 			L(i, [...U(i), e], !0);
 		}, 4e3);
-	}), ce = (e) => k("unban:" + e, () => lg("/bans?target=" + encodeURIComponent(e))), j = (e) => k("attack", () => sg("/attack", {
+	}), ce = (e) => k("unban:" + e, () => cg("/bans?target=" + encodeURIComponent(e))), j = (e) => k("attack", () => sg("/attack", {
 		on: e,
 		secs: 0
 	}));
@@ -4168,7 +4175,7 @@ function a3(e, t) {
 	async function ce(e) {
 		L(A, e, !0), L(se, "");
 		try {
-			await lg("/country-blocks?cc=" + encodeURIComponent(e)), await t.refresh?.();
+			await cg("/country-blocks?cc=" + encodeURIComponent(e)), await t.refresh?.();
 		} catch (e) {
 			L(se, e.message, !0);
 		} finally {
@@ -7181,7 +7188,7 @@ p5 && (p5.replaceChildren(), function(e, t) {
 		else {
 			L(f, !0), L(d, ""), L(p, "");
 			try {
-				let e = await cg("/settings", rt(U(l)));
+				let e = await lg(rt(U(l)));
 				L(c, s(e.settings), !0), L(l, structuredClone(s(e.settings)), !0), L(p, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => L(p, ""), 6e3), _();
 			} catch (e) {
 				L(d, e.message, !0);
@@ -7213,20 +7220,20 @@ p5 && (p5.replaceChildren(), function(e, t) {
 	async function x(e) {
 		let t = await og("/settings"), n = structuredClone(s(t.settings));
 		n.client_ip.trusted_proxies = [.../* @__PURE__ */ new Set([...n.client_ip.trusted_proxies ?? [], e])];
-		let r = await cg("/settings", n);
+		let r = await lg(n);
 		L(c, s(r.settings), !0), L(l, structuredClone(s(r.settings)), !0);
 	}
 	async function S(e) {
 		let t = await og("/settings"), n = structuredClone(s(t.settings)), r = e + (e.includes(":") ? "/128" : "/32");
 		n.policy.deny_cidrs = [.../* @__PURE__ */ new Set([...n.policy.deny_cidrs ?? [], r])];
-		let i = await cg("/settings", n);
+		let i = await lg(n);
 		return L(c, s(i.settings), !0), L(l, structuredClone(s(i.settings)), !0), r;
 	}
 	async function C(e, t) {
 		let n = await og("/settings"), r = structuredClone(s(n.settings)), i = e.toUpperCase();
 		for (let e of ["block_countries", "check_countries"]) r.policy[e] = (r.policy[e] ?? []).filter((e) => e.toUpperCase() !== i);
 		r.policy[t] = [...r.policy[t], i];
-		let a = await cg("/settings", r);
+		let a = await lg(r);
 		L(c, s(a.settings), !0), L(l, structuredClone(s(a.settings)), !0);
 	}
 	hh(() => {
