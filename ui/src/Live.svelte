@@ -77,7 +77,7 @@
   const reached = $derived(data?.stats?.reached ?? []);
   const reachedSum = $derived(reached.reduce((a, r) => a + r.count, 0));
   const WHY = { pass: "reach_pass", default: "reach_default", "allow-list": "reach_allow_list", api: "reach_api", "verified-search-engines": "reach_verified", monitor: "reach_monitor" };
-  const whyLabel = (w) => (WHY[w] ? T(WHY[w]) : w);
+  const whyLabel = (w) => (WHY[w] ? T(WHY[w]) : String(w).startsWith("app: ") ? T("why_app", { name: String(w).slice(5) }) : w);
   const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
   const shown = $derived(events.filter(FILTERS.find((f) => f.id === filter).match).filter((e) => !(wasAllowed(e) && removedIps.includes(e.ip))).slice(0, 120));
   const monitor = $derived(data?.status?.mode === "monitor");
@@ -105,6 +105,7 @@
     if (e.action === "solved") return e.rule?.includes(": ") ? T("why_solved_noted", { signs: e.rule.split(": ")[1] }) : T("why_solved");
     if (e.action === "failed" && e.rule?.startsWith("automation")) return T("why_automation", { signs: e.rule.split(": ")[1] ?? "" });
     if (e.action === "failed") return { expired: T("why_expired"), replayed: T("why_replayed"), wrong_answer: T("why_wrong"), bad_signature: T("why_bad_sig"), malformed: T("why_malformed") }[e.rule] || e.rule;
+    if (e.rule?.startsWith("app: ")) return T("why_app", { name: e.rule.slice(5) });
     return e.rule;
   }
 </script>

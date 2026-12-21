@@ -177,6 +177,27 @@ sub put_settings {
     };
 }
 
+# The built-in trusted services (uptime monitors) and the addresses shipped
+# with them.
+sub app_services {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps;
+    return $c->render( status => 200, openapi => { services => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::services() } );
+}
+
+# Downloads one built-in service's current address list. Only the fixed
+# addresses in Apps.pm are fetched; the browser just names the service.
+sub app_fetch {
+    my $c = shift->openapi->valid_input or return;
+    my $id = ( $c->req->json // {} )->{id} // '';
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps;
+    return try {
+        $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::fetch($id) );
+    } catch {
+        _fail( $c, 400, "$_" );
+    };
+}
+
 # Downloads the lookup tables now (the Settings page's buttons). The
 # gatekeeper picks them up within 30 s.
 sub country_db {

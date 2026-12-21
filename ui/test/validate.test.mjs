@@ -18,4 +18,10 @@ assert.deepEqual(keys(w((d) => d.client_ip.trusted_proxies.push("my relay"))), [
 assert.deepEqual(keys(w((d) => (d.policy.strictness = 9))), ["v_strictness"]);
 assert.deepEqual(keys(w((d) => (d.rate_limits[0].requests = 2))), ["v_limit_slow"]);
 assert.deepEqual(keys(w((d) => (d.rate_limits[0].burst = 1))), ["v_limit_burst"]);
+const app = (name, cidrs) => ({ name, cidrs, preset: "", enabled: true });
+assert.deepEqual(keys(w((d) => (d.policy.apps = [app("UptimeRobot", ["3.12.251.153"]), app("Mine", ["198.51.100.0/24"])]))), []);
+assert.deepEqual(keys(w((d) => (d.policy.apps = [app(" ", ["192.0.2.1"])]))), ["v_app_name"]);
+assert.deepEqual(keys(w((d) => (d.policy.apps = [app("A", []), app("a", [])]))), ["v_app_dup"]);
+assert.deepEqual(keys(w((d) => (d.policy.apps = [app("A", ["300.1.1.1"])]))), ["v_address"]);
+assert.deepEqual(keys(w((d) => (d.policy.apps = [app("A", ["45.0.0.0/8"])]))), ["v_app_wide"]);
 console.log("validate: all passed");

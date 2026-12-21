@@ -47,6 +47,21 @@ export function problems(d, { home = [] } = {}) {
     if (bad) out.push({ key: "v_address", vars: { value: bad, field } });
   }
 
+  const names = [];
+  for (const a of p.apps ?? []) {
+    const name = String(a?.name ?? "").trim();
+    if (!name) { out.push({ key: "v_app_name", vars: {} }); continue; }
+    if (names.includes(name.toLowerCase())) out.push({ key: "v_app_dup", vars: { value: name } });
+    names.push(name.toLowerCase());
+    const bad = (a.cidrs ?? []).find((x) => String(x).trim() && !addressOk(String(x)));
+    if (bad) { out.push({ key: "v_address", vars: { value: bad, field: name } }); continue; }
+    const wide = (a.cidrs ?? []).find((x) => {
+      const [addr, bits] = String(x).trim().split("/");
+      return bits !== undefined && Number(bits) < (addr.includes(":") ? 32 : 16);
+    });
+    if (wide) out.push({ key: "v_app_wide", vars: { value: wide, field: name } });
+  }
+
   if (p.strictness !== undefined && !(p.strictness >= 1 && p.strictness <= 5)) out.push({ key: "v_strictness", vars: {} });
   for (const l of d?.rate_limits ?? []) {
     const perMin = l.per_secs > 0 ? (l.requests / l.per_secs) * 60 : 0;

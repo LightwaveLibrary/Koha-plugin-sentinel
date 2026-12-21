@@ -613,7 +613,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         && !rt.policy.region_allowed(ctx.region.as_deref())
     {
         let r = decision.rule.as_ref();
-        if !(r == "allow-list" || r == "deny-list" || r == "country-block" || r.starts_with("ban: ")) {
+        if !(r == "allow-list" || r.starts_with("app: ") || r == "deny-list" || r == "country-block" || r.starts_with("ban: ")) {
             if app.countries.is_blocked(cc) {
                 decision = Decision { verdict: Verdict::Deny, rule: "country-auto-block".into(), weight: 0, hot: false };
             } else {
@@ -651,7 +651,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
         let resp = if rt.cfg.policy.trap.enabled && status == Some(200) { add_trap(resp, &app.trap_path()).await } else { resp };
         let record = if is_not_found(status, &ctx.path) {
-            if decision.rule.as_ref() != "allow-list" {
+            if decision.rule.as_ref() != "allow-list" && !decision.rule.starts_with("app: ") {
                 note_miss(&app, &rt, &ctx, status, now);
             }
             app.events.count_not_found(ctx.ip, now).then_some("notfound")

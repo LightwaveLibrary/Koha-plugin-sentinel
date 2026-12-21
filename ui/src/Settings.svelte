@@ -4,6 +4,7 @@
   import Lines from "./lib/Lines.svelte";
   import CountryPicker from "./lib/CountryPicker.svelte";
   import RegionPicker from "./lib/RegionPicker.svelte";
+  import Apps from "./lib/Apps.svelte";
   import { compact } from "./lib/format.js";
   import { chosenProfile, matchesProfile, applyProfile } from "./lib/profiles.js";
   import { post, del } from "./lib/api.js";
@@ -253,6 +254,8 @@
     </Field>
   {/if}
 </div>
+
+<Apps bind:draft />
 
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("nf_title")}</h2><span class="ks-sub">{T("nf_sub")}</span></div>
