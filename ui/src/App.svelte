@@ -1,6 +1,6 @@
 <script>
   import { onMount } from "svelte";
-  import { get, put, post, setBase } from "./lib/api.js";
+  import { get, post, putSettings, setBase } from "./lib/api.js";
   import Live from "./Live.svelte";
   import Settings from "./Settings.svelte";
   import Advanced from "./Advanced.svelte";
@@ -72,7 +72,7 @@
     }
     saving = true; saveError = ""; savedNote = "";
     try {
-      const data = await put("/settings", $state.snapshot(draft));
+      const data = await putSettings($state.snapshot(draft));
       saved = withDefaults(data.settings);
       draft = structuredClone(withDefaults(data.settings));
       savedNote = data.live ? T("saved_live") : T("saved_later");
@@ -110,7 +110,7 @@
     const data = await get("/settings");
     const next = structuredClone(withDefaults(data.settings));
     next.client_ip.trusted_proxies = [...new Set([...(next.client_ip.trusted_proxies ?? []), ip])];
-    const res = await put("/settings", next);
+    const res = await putSettings(next);
     saved = withDefaults(res.settings);
     draft = structuredClone(withDefaults(res.settings));
   }
@@ -122,7 +122,7 @@
     const next = structuredClone(withDefaults(data.settings));
     const entry = ip + (ip.includes(":") ? "/128" : "/32");
     next.policy.deny_cidrs = [...new Set([...(next.policy.deny_cidrs ?? []), entry])];
-    const res = await put("/settings", next);
+    const res = await putSettings(next);
     saved = withDefaults(res.settings);
     draft = structuredClone(withDefaults(res.settings));
     return entry;
@@ -135,7 +135,7 @@
     const code = cc.toUpperCase();
     for (const k of ["block_countries", "check_countries"]) next.policy[k] = (next.policy[k] ?? []).filter((c) => c.toUpperCase() !== code);
     next.policy[list] = [...next.policy[list], code];
-    const res = await put("/settings", next);
+    const res = await putSettings(next);
     saved = withDefaults(res.settings);
     draft = structuredClone(withDefaults(res.settings));
   }

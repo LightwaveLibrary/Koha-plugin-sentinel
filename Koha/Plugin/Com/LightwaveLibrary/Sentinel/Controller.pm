@@ -166,6 +166,13 @@ sub get_defaults {
 sub put_settings {
     my $c = shift->openapi->valid_input or return;
     my $settings = $c->req->json;
+    # The page sends the settings packed in one base64 field, so a web
+    # firewall in front of Koha doesn't count each value as a field.
+    if ( ref $settings eq 'HASH' && defined $settings->{packed} && keys %$settings == 1 ) {
+        require MIME::Base64;
+        require JSON::PP;
+        $settings = eval { JSON::PP->new->utf8->decode( MIME::Base64::decode_base64( $settings->{packed} ) ) };
+    }
     return _fail( $c, 400, 'Settings must be sent as a JSON object.' ) unless ref $settings eq 'HASH';
     return try {
         my $plugin = _plugin();

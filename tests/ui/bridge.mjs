@@ -67,7 +67,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
   let body = ""; for await (const c of req) body += c;
-  const json = body ? JSON.parse(body) : {};
+  let json = body ? JSON.parse(body) : {};
   if (url.pathname === "/" || url.pathname === "/tool" || url.pathname === "/configure") {
     res.writeHead(200, { "Content-Type": "text/html" }); return res.end(page(url.searchParams.get("view") || (url.pathname === "/configure" ? "settings" : "live"), (url.searchParams.get("lang") || "en").replace(/[^A-Za-z-]/g, "")));
   }
@@ -76,6 +76,13 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": f.endsWith(".css") ? "text/css" : "text/javascript" }); return res.end(readFileSync(f));
   }
   if (!url.pathname.startsWith(API)) return send(404, { error: "not found" });
+  // Stand-in for a web firewall in front of Koha (ModSecurity, as in
+  // BunkerWeb): a JSON body with too many values is refused with its own page.
+  const fields = (x) => (x && typeof x === "object" ? Object.values(x).reduce((n, v) => n + fields(v), 0) : 1);
+  if (fields(json) > 400) {
+    res.writeHead(400, { "Content-Type": "text/html" });
+    return res.end("<html><head><style>:root{--color-bg-primary:#07354a}</style></head><body><h1>400 | Bad Request</h1><p>Too many arguments</p></body></html>");
+  }
   if (req.method !== "GET" && req.headers["csrf-token"] !== "dev-token") return send(403, { error: "Wrong CSRF token" });
   const p = url.pathname.slice(API.length);
   const relay = (r) => r.ok ? send(200, r.json) : send(r.status === 400 ? 400 : r.status ? 500 : 503, { error: r.json?.error ?? "The gatekeeper is not running." });
@@ -93,6 +100,9 @@ http.createServer(async (req, res) => {
   if (p === "/settings" && req.method === "GET") return send(200, { settings });
   if (p === "/settings/defaults") return send(200, { settings: { ...JSON.parse(execFileSync(bin, ["default-config", "--instance", settings.instance]).toString()), server: settings.server } });
   if (p === "/settings" && req.method === "PUT") {
+    if (typeof json.packed === "string" && Object.keys(json).length === 1) {
+      json = JSON.parse(Buffer.from(json.packed, "base64").toString("utf8"));
+    } else if (process.env.KS_PACKED_ONLY) return send(400, { error: "expected packed settings" });
     json.server = { ...settings.server, mode: json.server?.mode ?? settings.server.mode, upstream_timeout_secs: json.server?.upstream_timeout_secs };
     const r = await admin("PUT", "/api/v1/config", json);
     if (!r.ok) return send(400, { error: r.json?.error ?? "The gatekeeper is not running." });
