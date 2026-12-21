@@ -19,7 +19,7 @@ use Try::Tiny;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 
-our $VERSION  = '0.1.27';
+our $VERSION  = '0.1.28';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -92,8 +92,8 @@ sub deploy_gatekeeper {
             $self->store_data( { settings => encode_json($new) } );
         }
     }
-    $gk->apply_config( $self->settings );
-    my $restarted = $gk->is_running ? $gk->request_restart : 0;
+    my $applied = $gk->apply_config( $self->settings );
+    my $restarted = $applied->{restarted} ? 1 : $gk->is_running ? $gk->request_restart : 0;
     return { version => $version, restarted => $restarted };
 }
 
@@ -200,6 +200,7 @@ sub api_routes {
             get => $route->( 'get_settings', 'configure' ),
             put => $route->( 'put_settings', 'configure', parameters => [$body] ),
         },
+        '/settings/part'     => { post => $route->( 'settings_part', 'configure', parameters => [$body] ) },
         '/settings/defaults' => { get  => $route->( 'get_defaults', 'configure' ) },
         '/setup'             => { get  => $route->( 'get_setup',    'configure' ) },
         '/setup/deploy'      => { post => $route->( 'deploy',       'configure' ) },

@@ -41,6 +41,7 @@ is( $gk->installed_version, $version, "installed $version" );
 ok( -l $gk->current_bin, 'bin/current is a symlink' );
 is( readlink( $gk->current_bin ), "koha-sentinel-$version", 'pointing at the versioned binary' );
 is( $gk->install_binary, $version, 'installing again is harmless' );
+is( $gk->ensure_current_binary, undef, 'nothing to update when the installed gatekeeper matches the bundled one' );
 
 my $config = $gk->default_config;
 is( $config->{instance},       'demo',                        'default config is for this instance' );
@@ -101,7 +102,19 @@ is( $gk->admin( 'POST', '/api/v1/bans', '{"target":"nonsense"}' )->{status}, 400
     rename "$tmp/state/admin.token.bak", "$tmp/state/admin.token";
 }
 
-ok( $gk->request_restart, 'restart requested' );
+ok( $class->can('version_older')->( '0.1.9', '0.1.10' ), '0.1.9 is older than 0.1.10' );
+ok( !$class->can('version_older')->( '0.1.27', '0.1.27' ), 'same version is not older' );
+ok( !$class->can('version_older')->( undef, '0.1.27' ), 'unknown version is not older' );
+{
+    # The running service is older than the installed gatekeeper (updated
+    # without a restart): settings go to the file and it restarts into the new one.
+    no warnings 'redefine';
+    local *Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper::running_version = sub { '0.0.1' };
+    $config->{challenge}{difficulty} = 17;
+    is_deeply( $gk->apply_config($config), { live => 1, restarted => 1, version => $version }, 'an older running gatekeeper is restarted into the installed one' );
+    my $saved = JSON::PP::decode_json( $gk->_read_file( $gk->config_path ) );
+    is( $saved->{challenge}{difficulty}, 17, 'with the new settings in its file' );
+}
 waitpid( $pid, 0 );
 is( $? >> 8, 75, 'service exits with the restart code for systemd' );
 ok( !$gk->is_running, 'stopped' );

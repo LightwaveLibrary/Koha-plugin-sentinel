@@ -22,6 +22,9 @@ export async function call(method, path, body) {
   }
   let data = null, raw = "";
   try { raw = await res.text(); data = JSON.parse(raw); } catch { /* not JSON */ }
+  // The plugin reports its refusals with HTTP 200 and the status inside, so
+  // a proxy that swaps error pages for its own can't hide the reason.
+  if (res.ok && data?.sentinel_failed) throw new Error(data.error || T("err_status", { status: data.sentinel_failed }));
   if (!res.ok) {
     // Koha only adds a plugin's API when Plack starts, so a freshly installed
     // or enabled plugin answers 404 until Plack is restarted once.
@@ -42,15 +45,33 @@ export const put = (p, b) => call("PUT", p, b);
 export const del = (p) => call("DELETE", p);
 
 /**
- * Saves settings packed into one base64 field. A web firewall in front of
+ * Saves settings: compressed, base64 and sent in small parts. A web firewall in front of
  * Koha (ModSecurity, as in BunkerWeb) counts every value in a JSON body as a
  * separate field and refuses a request with too many, which a long address
- * or country list easily reaches. Packed, the request has a single field
- * and nothing a content filter could mistake for an attack.
+ * or country list easily reaches; other firewalls refuse large or PUT
+ * requests. Each part is a small ordinary POST with a few fields and
+ * nothing a content filter could mistake for an attack.
  */
-export function putSettings(settings) {
-  const bytes = new TextEncoder().encode(JSON.stringify(settings));
+export const PART_SIZE = 2000;
+
+export async function putSettings(settings) {
+  let bytes = new TextEncoder().encode(JSON.stringify(settings));
+  let format = "json";
+  if (typeof CompressionStream === "function") {
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      format = "gzip";
+    } catch { /* send it uncompressed */ }
+  }
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return call("PUT", "/settings", { packed: btoa(bin) });
+  const packed = btoa(bin);
+  const count = Math.max(1, Math.ceil(packed.length / PART_SIZE));
+  const upload = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+  let last;
+  for (let index = 0; index < count; index++) {
+    last = await call("POST", "/settings/part", { upload, index, count, format, data: packed.slice(index * PART_SIZE, (index + 1) * PART_SIZE) });
+  }
+  return last;
 }
