@@ -22,7 +22,7 @@ use Try::Tiny;
 # previous version's helper modules in memory. Read those again too, or this
 # version's code would call the old ones.
 BEGIN {
-    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs );
+    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai );
     local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ASubroutine \S+ redefined/ };
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 }
@@ -32,7 +32,7 @@ BEGIN {
 # is worked out from where this file is.
 my $BUNDLE_DIR = File::Spec->rel2abs(__FILE__) =~ s/\.pm\z//r;
 
-our $VERSION  = '0.1.33';
+our $VERSION  = '0.1.34';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -96,6 +96,34 @@ sub save_settings {
     my $result = $self->gatekeeper->apply_config($settings);    # dies with the reason if invalid
     $self->store_data( { settings => encode_json($settings) } );
     return $result;
+}
+
+# The OpenAI key for "Ai Log Analysis". It is kept apart from the settings, so
+# it is never sent to a browser, written to the gatekeeper's file or included
+# in a settings export. Koha's own encryption is used when koha-conf.xml has an
+# encryption_key; without one the key is stored as it is, like Koha's own
+# mail server passwords.
+sub store_ai_key {
+    my ( $self, $key ) = @_;
+    my $stored = '';
+    if ( length $key ) {
+        my $hex = eval { require Koha::Encryption; Koha::Encryption->new->encrypt_hex($key) };
+        $stored = $hex ? "enc:$hex" : "plain:$key";
+    }
+    $self->store_data( { ai_key => $stored } );
+    return;
+}
+
+sub has_ai_key { return length( $_[0]->retrieve_data('ai_key') // '' ) ? 1 : 0 }
+
+sub ai_key {
+    my ($self) = @_;
+    my ( $how, $value ) = split /:/, $self->retrieve_data('ai_key') // '', 2;
+    die "Add an OpenAI API key under Settings first.\n" unless length( $value // '' );
+    return $value if $how eq 'plain';
+    my $key = eval { require Koha::Encryption; Koha::Encryption->new->decrypt_hex($value) };
+    die "The saved OpenAI key can't be read, probably because this Koha's encryption_key changed. Enter it again under Settings.\n" unless length( $key // '' );
+    return $key;
 }
 
 # Installs (or updates to) the gatekeeper bundled with this plugin version
@@ -251,6 +279,12 @@ sub api_routes {
         '/country-db'        => { post => $route->( 'country_db',   'configure' ) },
         '/apps/services'     => { get  => $route->( 'app_services', 'configure' ) },
         '/koha-check'        => { get  => $route->( 'koha_check',   'configure' ) },
+        '/ai'                => { get  => $route->( 'ai_status',    'tool' ) },
+        '/ai/key'            => { post => $route->( 'ai_key',       'configure', parameters => [$body] ) },
+        '/ai/report'         => {
+            post => $route->( 'ai_start',  'tool', parameters => [$body] ),
+            get  => $route->( 'ai_report', 'tool', parameters => [ $query->('id') ] ),
+        },
         '/apps/fetch'        => { post => $route->( 'app_fetch',    'configure', parameters => [$body] ) },
     };
 }

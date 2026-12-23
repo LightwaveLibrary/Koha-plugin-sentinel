@@ -5,7 +5,7 @@
 //   node tests/ui/bridge.mjs <state dir> <port>
 import http from "node:http";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, execFile } from "node:child_process";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -64,6 +64,32 @@ const page = (view, lang = "en") => `<!doctype html><html lang="${lang}"><head><
 <script type="application/json" id="ks-i18n">${JSON.stringify(catalogue(lang)).replace(/</g, "\\u003c")}</script>
 <script type="module" src="${API}/static/ui/sentinel.js"></script></body></html>`;
 
+// Runs the plugin's own Ai.pm, with this server standing in for OpenAI.
+let aiKey = "", aiAsked = null, aiPolls = 0;
+const ai = (call, args) => new Promise((resolve) => {
+  const child = execFile("perl", ["-I", root, "-MJSON::PP", "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Ai", "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper", "-e", `
+    local $/; my $a = decode_json(<STDIN>);
+    $Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai::API = delete $a->{api};
+    $a->{gatekeeper} = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper->new( instance => "dev", state_dir => delete $a->{state_dir} );
+    my $r = eval { Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai->can("${call}")->(%$a) };
+    print encode_json( $r // { error => "$@" } );`], (err, out) => resolve(err ? { error: String(err) } : JSON.parse(out)));
+  child.stdin.end(JSON.stringify({ api: `http://127.0.0.1:${port}/openai`, state_dir: stateDir, key: aiKey, settings, ...args }));
+});
+const AI_ANSWER = {
+  verdict: "act", headline: "A crawler is copying the catalog from many addresses",
+  summary: "Most of the traffic is automated. Sentinel is stopping most of it, and a few changes would keep more of it away from Koha.",
+  findings: [
+    { kind: "suspicious", severity: "high", title: "Two addresses ask for searches without pause", detail: "ADDR-1 and ADDR-2 are behind many of the stopped requests and never passed the browser check. They are probably run by the same crawler.", addresses: ["ADDR-1", "ADDR-2"] },
+    { kind: "emerging", severity: "medium", title: "Some visitors page thousands of results deep", detail: "Readers rarely go past the first few pages. This pattern is typical of a program copying the catalog and could slow searches if it goes on.", addresses: [] },
+    { kind: "performance", severity: "low", title: "Search is the slowest page", detail: "Searches take the most time in Koha. The crawler's searches probably add to that.", addresses: [] },
+  ],
+  recommendations: [
+    { setting: "strictness", value: "4", reason: "Lowers the search limit while the crawler is active. Readers will meet the browser check a little more often." },
+    { setting: "limit:search", value: "10", reason: "Readers rarely search more than ten times a minute." },
+    { setting: "check_country", value: "SG", reason: "Much of the stopped traffic comes from there and few readers do." },
+  ],
+};
+
 let upload = null;   // settings arriving in parts
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -80,6 +106,12 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith(API + "/static/ui/")) {
     const f = path.join(uiDir, path.basename(url.pathname));
     res.writeHead(200, { "Content-Type": f.endsWith(".css") ? "text/css" : "text/javascript" }); return res.end(readFileSync(f));
+  }
+  if (url.pathname.startsWith("/openai/")) {
+    if (req.headers.authorization !== "Bearer sk-dev-0123456789abcdef") return send(401, { error: { message: "Incorrect API key provided" } });
+    if (req.method === "POST") { aiAsked = json; aiPolls = 0; return send(200, { id: "resp_dev0123456789", status: "queued" }); }
+    if (url.pathname.includes("/models/")) return send(200, { id: "dev" });
+    return send(200, ++aiPolls < 2 ? { status: "in_progress" } : { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(AI_ANSWER) }] }] });
   }
   if (!url.pathname.startsWith(API)) return send(404, { error: "not found" });
   // Stand-in for a web firewall in front of Koha (ModSecurity, as in
@@ -131,6 +163,16 @@ http.createServer(async (req, res) => {
     execFileSync("python3", [path.join(root, "tests/ui/mktables.py"), path.join(root, "target/debug/koha-sentinel"), path.join(stateDir, "geo")]);
     return send(200, { ok: 1, month: "2026-12", bytes: 1 });
   }
+  if (p === "/ai") return send(200, { key_set: aiKey ? 1 : 0 });
+  if (p === "/ai/key") {
+    if (json.key && json.key !== "sk-dev-0123456789abcdef") return send(400, { error: "OpenAI did not accept this key, so it was not saved." });
+    aiKey = json.key; return send(200, { key_set: aiKey ? 1 : 0 });
+  }
+  if (p === "/ai/report") {
+    const r = req.method === "POST" ? await ai("start", { secs: json.secs, lang: json.lang }) : await ai("report", { id: url.searchParams.get("id"), home: ["US"] });
+    return r.error ? send(500, r) : send(200, r);
+  }
+  if (p === "/dev/ai-asked") return send(200, aiAsked ?? {});
   if (p === "/apps/services") {
     const out = execFileSync("perl", ["-I", root, "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Apps", "-MJSON::PP", "-e",
       "print JSON::PP->new->encode({ services => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::services() })"]).toString();

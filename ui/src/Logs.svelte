@@ -5,9 +5,21 @@
   import { T } from "./lib/i18n.js";
   import { num, ACTIONS, uaSummary } from "./lib/format.js";
   import Help from "./lib/Help.svelte";
+  import AiReport from "./lib/AiReport.svelte";
+  import { analyse } from "./lib/ai.js";
 
   // start: { ip, action } when opened from a row of the Live feed.
-  let { setCountry, start = null, back } = $props();
+  // ai: { report, busy, error }, kept by the page while tabs change.
+  let { setCountry, start = null, back, ai = $bindable(), review = null } = $props();
+
+  let aiKey = $state(false);
+  get("/ai").then((r) => (aiKey = !!r.key_set)).catch(() => {});
+  async function analyseLog() {
+    ai.busy = true; ai.error = ""; ai.report = null;
+    try { ai.report = await analyse(RANGES.find((r) => r.id === range).secs); }
+    catch (e) { ai.error = e.message; } finally { ai.busy = false; }
+  }
+  function showAddress(ip) { f = { ip, action: "", rule: "", country: "", region: "", city: "", page: "", text: "" }; search(); }
 
   const RANGES = [
     { id: "1h", secs: 3600, label: T("range_1h") },
@@ -113,6 +125,11 @@
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("logs_title")} <Help text={T("logs_help")} /></h2>
     {#if data}<span class="ks-sub">{T("logs_usage", { days: num(data.usage.days), max: num(data.history_days ?? 5), size: mb(data.usage.bytes) })}</span>{/if}
+    <span class="aibar">
+      {#if !aiKey}<span class="ks-sub">{T("ai_need_key")}</span>{/if}
+      <button type="button" class="ks-btn primary aibtn" disabled={!aiKey || ai.busy} onclick={analyseLog}>{ai.busy ? T("ai_busy") : "Ai Log Analysis"}</button>
+      <Help text={T("ai_btn_help")} />
+    </span>
   </div>
   <form class="filters" onsubmit={(e) => { e.preventDefault(); search(); }}>
     <label><span>{T("f_range")}</span>
@@ -152,6 +169,10 @@
     {#if f.city}<button type="button" class="ks-btn small" onclick={() => pickPlace("city", f.city)}>{after(f.city, f.city.split(":").length > 2 ? 2 : 1)} ✕</button>{/if}
   </p>{/if}
 </div>
+
+{#if ai.busy}<div class="ks-note" style="margin:14px 0" role="status">{T("ai_wait")}</div>{/if}
+{#if ai.error}<div class="ks-note error" style="margin:14px 0" role="alert">{ai.error}</div>{/if}
+{#if ai.report}{#key ai.report}<AiReport report={ai.report} {showAddress} {review} close={() => (ai.report = null)} />{/key}{/if}
 
 {#if error}<div class="ks-note error" style="margin:14px 0">{error}</div>{/if}
 {#if note}<div class="ks-note good" style="margin:14px 0">{note}</div>{/if}
@@ -266,6 +287,8 @@
   .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; align-items: end; }
   .filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ks-muted); min-width: 0; }
   .filters .ks-input, .filters .ks-select { width: 100%; }
+  .aibar { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .aibtn:disabled { background: var(--ks-line-strong) !important; border-color: var(--ks-line-strong) !important; color: var(--ks-ink) !important; }
   .buttons { display: flex; gap: 8px; }
   .chip-line { margin-top: 10px; font-size: 13px; }
   .legend { font-size: 12px; color: var(--ks-muted); display: flex; gap: 6px; align-items: center; }

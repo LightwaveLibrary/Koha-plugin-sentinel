@@ -7,6 +7,7 @@
   import Setup from "./Setup.svelte";
   import Logs from "./Logs.svelte";
   import { T } from "./lib/i18n.js";
+  import { applySuggestions } from "./lib/ai.js";
   import { problems } from "./lib/validate.js";
   import mascot from "./assets/mascot.svg";
 
@@ -26,6 +27,11 @@
   let logStart = $state(null);
   function openLogs(ip, action) { logStart = { ip, action }; tab = "logs"; window.scrollTo(0, 0); }
   $effect(() => { if (tab !== "logs") logStart = null; });
+
+  // The last AI report, kept while the page is open so a look at Settings
+  // doesn't lose it. It is stored nowhere else.
+  let ai = $state({ report: null, busy: false, error: "" });
+  function reviewSuggestions(list) { applySuggestions(draft, list); saveError = ""; savedNote = ""; tab = "settings"; window.scrollTo(0, 0); }
 
   // Fill in lists a gatekeeper older than this page does not send yet, so
   // every field has something to bind to (Svelte refuses to bind undefined).
@@ -196,7 +202,7 @@
   {#if tab === "live"}
     <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} {openLogs} />
   {:else if tab === "logs"}
-    <Logs {setCountry} start={logStart} back={() => (tab = "live")} />
+    <Logs {setCountry} bind:ai review={draft ? reviewSuggestions : null} start={logStart} back={() => (tab = "live")} />
 
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />

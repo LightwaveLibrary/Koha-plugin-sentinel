@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.33-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.34-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -60,6 +60,7 @@ stopped and what gets through.
 | 📊 **Live tab** | *Stopped before Koha*, *What reached Koha* and why, top offenders, blocked addresses, rules at work, and a real-time feed with each visitor's country, region and city. |
 | 🕸️ **Spread-out crawler groups** | Bots that rent residential proxies (one hit per address) are grouped by browser fingerprint and shown as one attack. |
 | 🔎 **Logs tab** | Search by time, address or network, outcome, page, country, region, city and text. Timeline, top lists to click into, block from the results, CSV export. |
+| 🤖 **Ai Log Analysis** | Optional, with your own OpenAI API key. One button on the Logs tab gives a plain-language report on suspicious activity, growing threats and slow pages, and suggests settings to review. |
 | 💾 **Shared lookup tables** | Country, network and city tables download by themselves each month. Every instance on a server shares one copy, memory-mapped, so it costs disk and memory only once. |
 | 🗂️ **Small on disk** | History is kept for **5 days** under a **100 MB** cap by default, trimmed automatically. Both can be changed. |
 | 🔁 **Real visitor addresses** | Finds a VPN relay or load balancer in front of Koha by itself and uses the real addresses it passes on. Never trusts a public address this way. |
@@ -163,6 +164,32 @@ per day under `/var/lib/koha/<instance>/sentinel/history/`. Days older than
 the limit (5 by default, 1 to 30) are deleted automatically. If the total
 passes the size cap (100 MB by default, 5 to 5000), the oldest days go first.
 If a single day reaches it, writing pauses until the next day.
+
+### Ai Log Analysis
+
+<p align="center">
+  <img src="docs/screenshots/ai-report.png" alt="An AI report: what stands out, and recommended settings" width="820">
+</p>
+
+Enter an OpenAI API key under **Settings → AI log analysis**, and the **Ai Log
+Analysis** button on the Logs tab starts working. It covers the time range
+chosen there and compares it with the period before, when the log goes back
+that far. Suggested settings are filled in on the Settings tab for you to
+check. Nothing changes until you save.
+
+* **What is sent:** counts from the log, page addresses without search words
+  or record numbers, browser names, countries, response times and the Sentinel
+  settings. Visitors' IP addresses are replaced by labels on your server, and
+  search words, cities and the library's name are not sent. `summary()` in
+  [`Ai.pm`](Koha/Plugin/Com/LightwaveLibrary/Sentinel/Ai.pm) decides this.
+* **When:** only when someone presses the button. OpenAI can keep what it
+  receives for up to 30 days.
+* **The key** is stored in Koha's database, encrypted when `koha-conf.xml` has
+  an `encryption_key`. It is never sent back to the browser and is not part of
+  settings exports.
+
+The server needs to reach `api.openai.com` over HTTPS, and OpenAI charges your
+account for each report.
 
 ## 🧯 Safety nets
 
