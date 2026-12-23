@@ -528,6 +528,10 @@ fn forwarded_chain(h: &http::HeaderMap) -> String {
 pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>) -> Response<Body> {
     let started = Instant::now();
     let rt = app.rt.load_full();
+    let mut req = req.map(|b| {
+        use http_body_util::BodyExt;
+        b.map_err(|e| Box::new(e) as crate::proxy::BoxError).boxed()
+    });
     let path = req.uri().path();
 
     if rt.cfg.server.mode == Mode::Off && !path.starts_with(INTERNAL_PREFIX) {
@@ -603,6 +607,22 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     let has_pass = pass_id.as_deref().is_some_and(|id| app.challenger.pass_has_budget(id, rt.cfg.challenge.pass_budget));
     let under_attack = app.adaptive.active(now, rt.cfg.adaptive.enabled);
 
+    // Koha takes a login on any page, so look for one in what was submitted.
+    let mut login = false;
+    if rt.policy.watches_logins() && !ctx.page.starts_with("/api/") {
+        login = crate::login::in_fields(&ctx.query);
+        if !login && ctx.method == Method::POST {
+            let (parts, body) = req.into_parts();
+            match crate::login::look(body).await {
+                Ok((attempt, body)) => {
+                    login = attempt;
+                    req = Request::from_parts(parts, body);
+                }
+                Err(_) => return plain(StatusCode::BAD_REQUEST, "The form did not arrive in full.\n"),
+            }
+        }
+    }
+
     let mut decision = match app.bans.find(&ctx.ip, now) {
         Some(reason) => Decision { verdict: Verdict::Deny, rule: format!("ban: {reason}").into(), weight: 0, hot: false },
         None => {
@@ -617,6 +637,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
                 region: ctx.region.as_deref(),
                 has_pass,
                 under_attack,
+                login,
             };
             rt.policy.evaluate(&view, &app.limiter, &app.dns, now_ms()).await
         }
@@ -630,6 +651,21 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         && app.geo.asn(&ctx.ip).is_some_and(|a| rt.cloud_asns.contains(&a))
     {
         decision = Decision { verdict: Verdict::Challenge, rule: "cloud-network".into(), weight: 0, hot: false };
+    }
+    // Items and records through the public API, when the library protects it.
+    // Only what the built-in rules let through: the allow list, trusted
+    // applications and the library's own allow rules still win.
+    if rt.cfg.policy.public_api.enabled && decision.verdict == Verdict::Allow && matches!(decision.rule.as_ref(), "api" | "default") {
+        use crate::publicapi::Need;
+        let (verdict, rule) = match crate::publicapi::need(&ctx.method, &ctx.page, &ctx.query, req.headers()) {
+            Need::Nothing => (Verdict::Allow, decision.rule.clone()),
+            Need::Pass if has_pass => (Verdict::Pass, "public-api".into()),
+            Need::Pass => (Verdict::Challenge, "public-api".into()),
+            Need::TooLarge => (Verdict::Deny, "public-api-size".into()),
+        };
+        // Counts toward the pass's page budget, like a record page.
+        let hot = verdict == Verdict::Pass;
+        decision = Decision { verdict, rule, weight: decision.weight, hot };
     }
     if let Some(r) = ctx.region.as_deref() {
         app.regions.note(r, now);
@@ -721,7 +757,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     resp
 }
 
-async fn forward(app: &App, rt: &Runtime, req: Request<Incoming>, ctx: Option<&Ctx>) -> (Response<Body>, Option<u16>) {
+async fn forward(app: &App, rt: &Runtime, req: Request<Body>, ctx: Option<&Ctx>) -> (Response<Body>, Option<u16>) {
     match rt.upstream.forward(req, rt.cfg.server.max_body_bytes).await {
         Ok(resp) => {
             let status = resp.status().as_u16();
@@ -757,7 +793,7 @@ const MAX_FORM_BYTES: usize = 256 * 1024;
 /// once the check is passed. None when that isn't possible (a file upload, a
 /// very long form) or not safe: the check page would turn a form posted from
 /// another site into one posted from the catalog, with the reader's login.
-async fn read_form(req: &http::request::Parts, mut body: Incoming, max_body: usize) -> Option<Vec<(String, String)>> {
+async fn read_form(req: &http::request::Parts, mut body: Body, max_body: usize) -> Option<Vec<(String, String)>> {
     use http_body_util::BodyExt;
     let h = |n: &str| req.headers.get(n).and_then(|v| v.to_str().ok());
     let same_origin = match h("sec-fetch-site") {
@@ -812,7 +848,8 @@ fn wants_html(req: &http::request::Parts) -> bool {
 #[allow(clippy::too_many_arguments)]
 fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &http::request::Parts, form: Option<Option<Vec<(String, String)>>>, bind: &str, under_attack: bool, now: u64) -> Response<Body> {
     let lang = i18n::pick(&req.headers);
-    if form.is_none() && !wants_html(req) {
+    // Programs call the API, so it always gets an answer they can read.
+    if form.is_none() && (!wants_html(req) || ctx.page.starts_with("/api/")) {
         let body = serde_json::json!({ "error": "challenge_required", "message": lang.t("api_message") }).to_string();
         let mut r = Response::new(full(body));
         *r.status_mut() = StatusCode::FORBIDDEN;
@@ -867,7 +904,7 @@ fn safe_redirect(r: &str) -> &str {
     if ok { r } else { "/" }
 }
 
-fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incoming>) -> Response<Body> {
+fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Body>) -> Response<Body> {
     let asset = |ctype: &'static str, body: &'static [u8]| {
         let mut r = Response::new(full(body));
         r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(ctype));

@@ -64,8 +64,11 @@ export function problems(d, { home = [] } = {}) {
 
   if (p.strictness !== undefined && !(p.strictness >= 1 && p.strictness <= 5)) out.push({ key: "v_strictness", vars: {} });
   for (const l of d?.rate_limits ?? []) {
+    // Logging in is rare, so a limit that only counts logins may be slower.
+    const users = (d.rules ?? []).filter((r) => r.limit === l.name);
+    const loginsOnly = users.length > 0 && users.every((r) => r.login_attempt && !r.negate);
     const perMin = l.per_secs > 0 ? (l.requests / l.per_secs) * 60 : 0;
-    if (!(perMin >= 6)) out.push({ key: "v_limit_slow", vars: { value: l.name } });
+    if (!(perMin >= (loginsOnly ? 0.1 : 6))) out.push({ key: "v_limit_slow", vars: { value: l.name } });
     else if (!(l.burst >= 3)) out.push({ key: "v_limit_burst", vars: { value: l.name } });
   }
   return out;

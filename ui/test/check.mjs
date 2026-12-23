@@ -71,7 +71,9 @@ check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]',
 
 console.log("Settings");
 await tab("Settings");
-check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch):not(.apiswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("public API protection starts off", await page.$eval(".apiswitch input", (i) => !i.checked));
+check("the login limit shows 10 per five minutes", await page.$$eval(".field", (fs) => fs.some((f) => /^\s*Login attempts/.test(f.textContent) && f.querySelector("input[type=number]")?.value === "10")));
 check("nothing to save at first", (await text(".savebar .msg")) === "All changes are saved.");
 await page.$eval('.mode input[value="monitor"]', (e) => e.click()); await wait(200);
 check("changing mode marks the page unsaved", (await text(".savebar .msg")).startsWith("You have changes"));
@@ -177,8 +179,8 @@ check("and Clear all empties both lists", (await page.$$eval(".picker .bubble.bl
 
 console.log("Advanced");
 await tab("Advanced");
-check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 18);
-await page.$eval(".rule:nth-child(2) .name", (e) => e.click()); await wait(200);
+check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 19);
+await page.$eval(".rule:nth-child(3) .name", (e) => e.click()); await wait(200);
 const input = await page.$('.rule.open input[placeholder="Any"]');
 await input.click({ clickCount: 3 }); await input.type("(");
 await clickButton("Save changes"); await wait(1500);

@@ -29,7 +29,7 @@ export const SECTIONS = {
     lists: ["block_countries", "check_countries", "block_regions", "check_regions", "allow_regions"],
   },
   networks: {
-    read: (s) => ({ policy: pick(s.policy, ["allow_cidrs", "deny_cidrs", "cloud_check", "apps"]) }),
+    read: (s) => ({ policy: pick(s.policy, ["allow_cidrs", "deny_cidrs", "cloud_check", "public_api", "apps"]) }),
     lists: ["allow_cidrs", "deny_cidrs", "apps"],
   },
 };

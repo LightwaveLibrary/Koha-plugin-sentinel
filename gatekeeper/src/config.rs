@@ -190,6 +190,8 @@ pub struct PolicyConfig {
     pub trap: TrapConfig,
     #[serde(default)]
     pub cloud_check: CloudCheckConfig,
+    #[serde(default)]
+    pub public_api: PublicApiConfig,
 }
 
 /// One trusted application and the addresses it calls from.
@@ -240,6 +242,16 @@ pub struct CloudCheckConfig {
 }
 impl Default for CloudCheckConfig {
     fn default() -> Self { toml::from_str("").unwrap() }
+}
+
+/// Reading items and records through Koha's public API needs a passed browser
+/// check. Off unless the library turns it on: apps, widgets and discovery
+/// services that use this API without signing in must be trusted first.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicApiConfig {
+    #[serde(default)]
+    pub enabled: bool,
 }
 
 /// Blocks a country once its requests in the last 24 hours pass a limit.
@@ -397,6 +409,9 @@ pub struct RuleConfig {
     pub user_agent_regex: Option<String>,
     #[serde(default)]
     pub user_agent_missing: bool,
+    /// Matches when a user name and a password are being submitted.
+    #[serde(default)]
+    pub login_attempt: bool,
     #[serde(default)]
     pub methods: Vec<String>,
     #[serde(default)]
@@ -565,11 +580,13 @@ pub mod anyhow_lite {
 
 /// The catalog-page patterns earlier versions shipped, with what the current
 /// one adds to each. A pattern the library edited matches none of them.
-const OLD_CATALOG_RES: [(&str, &str); 2] = [
+const OLD_CATALOG_RES: [(&str, &str); 3] = [
     // 0.1.15 and earlier
-    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$", "covers unAPI, the MARC view, and cart and list downloads"),
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$", "covers unAPI, the MARC view, cart and list downloads, and serial issue, cover image, course and browse pages"),
     // 0.1.16 to 0.1.32
-    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers the cart page, and cart and list downloads"),
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers the cart page, cart and list downloads, and serial issue, cover image, course and browse pages"),
+    // 0.1.33
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-basket|opac-downloadcart|opac-downloadshelf|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers serial issue, cover image, course and browse pages"),
 ];
 
 /// Brings saved settings up to date with this version's built-in rules
@@ -602,6 +619,11 @@ pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
                 changed.push(format!("added {name}"));
             }
         }
+        if !has(rules, "login-rate") && let Some(r) = builtin("login-rate") {
+            let at = pos(rules, "overall-rate").map_or(0, |i| i + 1);
+            rules.insert(at, r);
+            changed.push("added login-rate: many login attempts from one address need the browser check".into());
+        }
         if !has(rules, "oai-rate") && let Some(r) = builtin("oai-rate") {
             let at = pos(rules, "search-rate").unwrap_or(rules.len());
             rules.insert(at, r);
@@ -614,12 +636,15 @@ pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
             changed.push("added oai: harvesters are not sent to the browser check".into());
         }
     }
-    if let Some(limits) = v.get_mut("rate_limits").and_then(Value::as_array_mut)
-        && !limits.iter().any(|l| l["name"] == "oai")
-        && let Some(l) = defaults["rate_limits"].as_array().and_then(|l| l.iter().find(|x| x["name"] == "oai")).cloned()
-    {
-        limits.push(l);
-        changed.push("added the oai speed limit".into());
+    if let Some(limits) = v.get_mut("rate_limits").and_then(Value::as_array_mut) {
+        for name in ["oai", "login"] {
+            if !limits.iter().any(|l| l["name"] == name)
+                && let Some(l) = defaults["rate_limits"].as_array().and_then(|l| l.iter().find(|x| x["name"] == name)).cloned()
+            {
+                limits.push(l);
+                changed.push(format!("added the {name} speed limit"));
+            }
+        }
     }
     changed
 }
