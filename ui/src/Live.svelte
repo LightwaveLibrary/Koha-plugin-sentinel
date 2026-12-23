@@ -6,7 +6,7 @@
   import Chart from "./lib/Chart.svelte";
   import Help from "./lib/Help.svelte";
 
-  let { setup, goSetup, trustProxy, alwaysBlock } = $props();
+  let { setup, goSetup, trustProxy, alwaysBlock, openLogs } = $props();
   // Addresses added to "Always blocked" from the feed during this visit.
   let alwaysBlocked = $state([]);
   let blockNote = $state("");
@@ -147,6 +147,7 @@
       <span class="k">{monitor ? T("tile_stopped_m") : T("tile_stopped")} <Help text={T("stopped_help")} /></span>
       <span class="v">{compact(recent.stopped)}</span>
       <span class="s">{T("since_start", { count: compact(stoppedTotal) })}</span>
+      {#if monitor}<span class="s">{T("stopped_m_note")}</span>{/if}
     </div>
     <div class="tile">
       <span class="k">{T("tile_reached")}</span>
@@ -331,7 +332,8 @@
                 <td>{why(e)}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
                 <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
-                <td class="nowrap">
+                <td class="nowrap acts">
+                  <button type="button" class="ks-btn small" title={T("view_log_title", { ip: e.ip })} onclick={() => openLogs(e.ip, e.action === "notfound" ? "notfound" : "")}>{T("view_log")}</button>
                   {#if wasAllowed(e) && !isPrivate(e.ip)}
                     {#if alwaysBlocked.includes(e.ip)}<span class="ks-sub">{T("always_blocked_done")}</span>
                     {:else}<button type="button" class="ks-btn small danger" disabled={busy === "always:" + e.ip} title={T("always_block_title", { ip: e.ip })} onclick={() => blockAlways(e.ip)}>{T("always_block")}</button>{/if}
@@ -351,6 +353,8 @@
 <style>
   tr.leaving { opacity: 0.45; transition: opacity 3.5s ease-in; }
   .nowrap { white-space: nowrap; }
+  .acts .ks-btn { display: block; width: 100%; }
+  .acts .ks-btn + .ks-btn { margin-top: 4px; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
   .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }

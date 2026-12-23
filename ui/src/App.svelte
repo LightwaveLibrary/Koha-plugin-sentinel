@@ -22,6 +22,11 @@
   ];
   let tab = $state(TABS.some((t) => t.id === view) ? view : "live");
 
+  // "View log detail" in the Live feed opens the Logs tab on one address.
+  let logStart = $state(null);
+  function openLogs(ip, action) { logStart = { ip, action }; tab = "logs"; window.scrollTo(0, 0); }
+  $effect(() => { if (tab !== "logs") logStart = null; });
+
   // Fill in lists a gatekeeper older than this page does not send yet, so
   // every field has something to bind to (Svelte refuses to bind undefined).
   function withDefaults(s) {
@@ -58,8 +63,14 @@
     }
   }
 
+  // While the gatekeeper switches to a new version by itself, look again
+  // until it is back (or, after a while, leave the buttons to a person).
+  let setupTries = 0;
   async function loadSetup() {
-    try { setup = await get("/setup"); } catch { /* the Setup tab shows its own error */ }
+    try { setup = await get("/setup"); } catch { return; /* the Setup tab shows its own error */ }
+    if (!setup.updating) { setupTries = 0; return; }
+    if (++setupTries > 8) { setup.updating = 0; setupTries = 0; return; }
+    setTimeout(loadSetup, 2000);
   }
 
   async function save() {
@@ -182,9 +193,9 @@
 
 <div role="tabpanel" aria-labelledby="ks-tab-{tab}">
   {#if tab === "live"}
-    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} />
+    <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} {openLogs} />
   {:else if tab === "logs"}
-    <Logs {setCountry} />
+    <Logs {setCountry} start={logStart} back={() => (tab = "live")} />
 
   {:else if tab === "setup"}
     <Setup bind:setup {version} reload={loadSetup} />

@@ -125,6 +125,9 @@
       </label>
     {/each}
   </div>
+  {#if live && live.mode !== "enforce" && draft.server.mode !== "off"}
+    <p class="ks-note warn" style="margin:12px 0 0"><strong>{T("protect_first")}</strong> {T("protect_first_text")}</p>
+  {/if}
 </div>
 
 <div class="ks-card">

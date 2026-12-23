@@ -111,17 +111,19 @@
       </tbody>
     </table>
     <div class="ks-inline" style="margin-top:14px">
-      {#if needsUpdate}
+      {#if needsUpdate && !setup.updating}
         <button type="button" class="ks-btn primary" disabled={busy !== ""} onclick={deploy}>{busy === "deploy" ? T("updating") : T("update_to", { version: s.bundled_version })}</button>
       {/if}
-      {#if s.running}
+      {#if s.running && !setup.updating}
         <button type="button" class="ks-btn" disabled={busy !== ""} onclick={restart}>{busy === "restart" ? T("restarting") : T("restart")}</button>
       {/if}
       {#if s.previous_version}
         <button type="button" class="ks-btn" disabled={busy !== ""} onclick={rollback}>{busy === "rollback" ? T("going_back") : T("go_back_to", { version: s.previous_version })}</button>
       {/if}
     </div>
-    {#if runningOld}
+    {#if setup.updating}
+      <p class="ks-note good" role="status" style="margin-top:12px">{T("gk_updating", { version: s.installed_version })}</p>
+    {:else if runningOld}
       <p class="ks-note warn" style="margin-top:12px">{T("running_old", { installed: s.installed_version, running: s.running_version })} {T("choose_restart")}</p>
     {/if}
     <p class="ks-sub" style="margin-top:12px">{T("updates_note")}</p>

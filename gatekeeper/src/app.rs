@@ -133,6 +133,17 @@ impl Bans {
         removed
     }
 
+    /// Drops the bans placed automatically for missing pages.
+    fn drop_missing_page_bans(&self) {
+        let auto = |b: &Ban| b.expires != 0 && b.reason.contains(MISSING_PAGES_REASON);
+        let before = self.exact.len() + self.nets.read().unwrap().len();
+        self.exact.retain(|_, b| !auto(b));
+        self.nets.write().unwrap().retain(|b| !auto(b));
+        if before != self.exact.len() + self.nets.read().unwrap().len() {
+            self.save();
+        }
+    }
+
     /// Drops every ban (emergency switch).
     pub fn clear(&self) -> usize {
         let n = self.exact.len() + self.nets.read().unwrap().len();
@@ -360,7 +371,15 @@ impl App {
         let shared_geo = rt.cfg.client_ip.shared_geo_dir.clone();
         Ok(Arc::new(App {
             dns: DnsVerifier::new(rt.cfg.policy.dns_cache_secs),
-            bans: Bans::load(dir.join("bans.json")),
+            bans: {
+                let bans = Bans::load(dir.join("bans.json"));
+                // Before 0.1.29 Watch only placed these too, and they would
+                // start to bite on the switch to Protect.
+                if rt.cfg.server.mode == Mode::Monitor {
+                    bans.drop_missing_page_bans();
+                }
+                bans
+            },
             rt: ArcSwap::from_pointee(rt),
             config_path,
             limiter: RateLimiter::default(),
@@ -456,7 +475,10 @@ struct Ctx {
     region: Option<String>,
     city: Option<String>,
     method: Method,
+    /// As sent, for the logs.
     path: String,
+    /// The page it reaches in Koha: what every rule looks at.
+    page: String,
     query: String,
     user_agent: String,
     forwarded: String,
@@ -554,6 +576,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         city,
         method: req.method().clone(),
         path: path.to_string(),
+        page: util::page_path(path),
         query: req.uri().query().unwrap_or("").to_string(),
         user_agent: req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string(),
         forwarded: forwarded_chain(req.headers()),
@@ -566,7 +589,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     }
 
     let now = now_secs();
-    if rt.cfg.policy.trap.enabled && ctx.path == app.trap_path() {
+    if rt.cfg.policy.trap.enabled && ctx.page == app.trap_path() {
         return sprung_trap(&app, &rt, &ctx, now, relay_pending);
     }
     let bind = app.bind_key(&rt, ctx.ip);
@@ -575,6 +598,8 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     let pass_id = util::cookie(req.headers(), &rt.cfg.challenge.cookie_name)
         .and_then(|c| app.challenger.verify_pass(c, &bind, &ctx.user_agent, now))
         .map(str::to_string);
+    // Watch only (or a relay not trusted yet): record, never act.
+    let monitor = rt.cfg.server.mode == Mode::Monitor || relay_pending;
     let has_pass = pass_id.as_deref().is_some_and(|id| app.challenger.pass_has_budget(id, rt.cfg.challenge.pass_budget));
     let under_attack = app.adaptive.active(now, rt.cfg.adaptive.enabled);
 
@@ -583,7 +608,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         None => {
             let view = RequestView {
                 method: &ctx.method,
-                path: &ctx.path,
+                path: &ctx.page,
                 query: &ctx.query,
                 headers: req.headers(),
                 user_agent: &ctx.user_agent,
@@ -601,7 +626,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         && !has_pass
         && decision.verdict == Verdict::Allow
         && decision.rule.as_ref() == "default"
-        && !ctx.path.starts_with("/api/")
+        && !ctx.page.starts_with("/api/")
         && app.geo.asn(&ctx.ip).is_some_and(|a| rt.cloud_asns.contains(&a))
     {
         decision = Decision { verdict: Verdict::Challenge, rule: "cloud-network".into(), weight: 0, hot: false };
@@ -618,7 +643,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
                 decision = Decision { verdict: Verdict::Deny, rule: "country-auto-block".into(), weight: 0, hot: false };
             } else {
                 let n = app.countries.note(cc, now);
-                consider_country(&app, &rt, cc, n, now);
+                if !monitor {
+                    consider_country(&app, &rt, cc, n, now);
+                }
             }
         }
     }
@@ -629,10 +656,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         app.adaptive.tick_hot(now, rt.cfg.adaptive.hot_rps_threshold, rt.cfg.adaptive.hold_secs);
     }
 
-    let monitor = rt.cfg.server.mode == Mode::Monitor || relay_pending;
     let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
 
-    if !blocked && ctx.asset && ctx.path.starts_with(MISSING_FILE_PAGE) {
+    if !blocked && ctx.asset && ctx.page.starts_with(MISSING_FILE_PAGE) {
         // Apache sent a missing image, script or style to Koha's "not found"
         // page. A browser can't show that page in place of an image, and each
         // one costs Koha a full page render (a cover carousel with missing
@@ -650,13 +676,16 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         // page is kept apart from the readers who reached the catalog.
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
         let resp = if rt.cfg.policy.trap.enabled && status == Some(200) { add_trap(resp, &app.trap_path()).await } else { resp };
-        let record = if is_not_found(status, &ctx.path) {
-            if decision.rule.as_ref() != "allow-list" && !decision.rule.starts_with("app: ") {
+        let record = if is_not_found(status, &ctx.page) {
+            // A reader who passed the check is a person following old links,
+            // often from an address shared by a whole library: never counted.
+            // The speed limits and the pass's page budget still hold.
+            if !monitor && pass_id.is_none() && decision.rule.as_ref() != "allow-list" && !decision.rule.starts_with("app: ") {
                 note_miss(&app, &rt, &ctx, status, now);
             }
             app.events.count_not_found(ctx.ip, now).then_some("notfound")
         } else {
-            app.events.note_reached(&decision.rule, decision.verdict == Verdict::Pass, &ctx.path);
+            app.events.note_reached(&decision.rule, decision.verdict == Verdict::Pass, &ctx.page);
             app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now).then_some(decision.verdict.as_str())
         };
         app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
@@ -669,20 +698,24 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now);
     app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
     if monitor {
-        app.events.note_reached("monitor", false, &ctx.path);
+        app.events.note_reached("monitor", false, &ctx.page);
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
         app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, true, status));
         return resp;
     }
 
+    let (req, body) = req.into_parts();
     let resp = match decision.verdict {
-        Verdict::Challenge => challenge_response(&app, &rt, &ctx, &req, &bind, under_attack, now),
+        Verdict::Challenge => {
+            let form = if is_form_post(&req) { Some(read_form(&req, body, rt.cfg.server.max_body_bytes).await) } else { None };
+            challenge_response(&app, &rt, &ctx, &req, form, &bind, under_attack, now)
+        }
         Verdict::Throttle => {
-            let mut r = text_page(StatusCode::TOO_MANY_REQUESTS, &rt, i18n::pick(req.headers()), "throttle_title", "throttle_text");
+            let mut r = text_page(StatusCode::TOO_MANY_REQUESTS, &rt, i18n::pick(&req.headers), "throttle_title", "throttle_text");
             r.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
             r
         }
-        _ => text_page(StatusCode::FORBIDDEN, &rt, i18n::pick(req.headers()), "deny_title", "deny_text"),
+        _ => text_page(StatusCode::FORBIDDEN, &rt, i18n::pick(&req.headers), "deny_title", "deny_text"),
     };
     app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, false, Some(resp.status().as_u16())));
     resp
@@ -707,22 +740,79 @@ async fn forward(app: &App, rt: &Runtime, req: Request<Incoming>, ctx: Option<&C
     }
 }
 
-fn wants_html(req: &Request<Incoming>) -> bool {
-    if req.method() != Method::GET {
+/// A person submitted a form on a page, as opposed to a script calling the
+/// catalog: the answer is shown in the browser window.
+fn is_form_post(req: &http::request::Parts) -> bool {
+    let h = |n: &str| req.headers.get(n).and_then(|v| v.to_str().ok());
+    req.method == Method::POST
+        && h("x-requested-with").is_none()
+        && h("sec-fetch-mode").is_none_or(|m| m == "navigate")
+        && h("accept").is_some_and(|a| a.contains("text/html"))
+}
+
+/// Largest form carried across the browser check.
+const MAX_FORM_BYTES: usize = 256 * 1024;
+
+/// The submitted fields, so the check page can send the form on by itself
+/// once the check is passed. None when that isn't possible (a file upload, a
+/// very long form) or not safe: the check page would turn a form posted from
+/// another site into one posted from the catalog, with the reader's login.
+async fn read_form(req: &http::request::Parts, mut body: Incoming, max_body: usize) -> Option<Vec<(String, String)>> {
+    use http_body_util::BodyExt;
+    let h = |n: &str| req.headers.get(n).and_then(|v| v.to_str().ok());
+    let same_origin = match h("sec-fetch-site") {
+        Some(s) => s == "same-origin",
+        None => h("origin").and_then(|o| o.split_once("://")).is_some_and(|(_, host)| h("host") == Some(host)),
+    };
+    let plain_form = h("content-type").is_some_and(|c| c.trim().to_ascii_lowercase().starts_with("application/x-www-form-urlencoded"));
+    let carry = same_origin && plain_form;
+    // Read to the end even when the form is not kept: answering while the
+    // browser is still sending breaks the connection.
+    let (mut bytes, mut total) = (Vec::new(), 0usize);
+    while let Some(frame) = body.frame().await {
+        let Ok(data) = frame.ok()?.into_data() else { continue };
+        total += data.len();
+        if total > max_body {
+            return None;
+        }
+        if carry && total <= MAX_FORM_BYTES {
+            bytes.extend_from_slice(&data);
+        }
+    }
+    if !carry || total > MAX_FORM_BYTES {
+        return None;
+    }
+    let text = std::str::from_utf8(&bytes).ok()?;
+    Some(
+        text.split('&')
+            .filter(|kv| !kv.is_empty())
+            .map(|kv| {
+                let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
+                (util::url_decode(k), util::url_decode(v))
+            })
+            .collect(),
+    )
+}
+
+fn wants_html(req: &http::request::Parts) -> bool {
+    if req.method != Method::GET {
         return false;
     }
-    if req.headers().get("x-requested-with").is_some() {
+    if req.headers.get("x-requested-with").is_some() {
         return false;
     }
-    match req.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok()) {
+    match req.headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()) {
         None => true,
         Some(a) => a.contains("text/html") || a.trim() == "*/*",
     }
 }
 
-fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming>, bind: &str, under_attack: bool, now: u64) -> Response<Body> {
-    let lang = i18n::pick(req.headers());
-    if !wants_html(req) {
+/// `form`: None for an ordinary page; Some(fields) for a submitted form,
+/// where the fields are None when the reader has to send it again by hand.
+#[allow(clippy::too_many_arguments)]
+fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &http::request::Parts, form: Option<Option<Vec<(String, String)>>>, bind: &str, under_attack: bool, now: u64) -> Response<Body> {
+    let lang = i18n::pick(&req.headers);
+    if form.is_none() && !wants_html(req) {
         let body = serde_json::json!({ "error": "challenge_required", "message": lang.t("api_message") }).to_string();
         let mut r = Response::new(full(body));
         *r.status_mut() = StatusCode::FORBIDDEN;
@@ -734,6 +824,17 @@ fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming
     let bits = if under_attack { c.attack_difficulty.max(c.difficulty) } else { c.difficulty };
     let challenge = app.challenger.issue(bind, &ctx.user_agent, bits, now);
     let redirect = if ctx.query.is_empty() { ctx.path.clone() } else { format!("{}?{}", ctx.path, ctx.query) };
+    let form = match form {
+        None => String::new(),
+        Some(Some(fields)) if safe_redirect(&redirect) == redirect => {
+            let inputs: String = fields
+                .iter()
+                .map(|(k, v)| format!(r#"<input type="hidden" name="{}" value="{}">"#, util::html_escape(k), util::html_escape(v)))
+                .collect();
+            format!(r#"<form id="ks-form" method="post" action="{}" accept-charset="utf-8" hidden>{inputs}</form>"#, util::html_escape(&redirect))
+        }
+        Some(_) => r#"<div id="ks-form-again" hidden></div>"#.to_string(),
+    };
     let logo = if c.logo_url.is_empty() {
         String::new()
     } else {
@@ -746,7 +847,9 @@ fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &Request<Incoming
         .replace("{{BITS}}", &bits.to_string())
         .replace("{{REDIRECT}}", &util::html_escape(&redirect))
         .replace("{{VERSION}}", VERSION)
-        .replace("{{UA}}", &util::html_escape(&ctx.user_agent));
+        .replace("{{UA}}", &util::html_escape(&ctx.user_agent))
+        // Last, so nothing a reader typed is taken for a placeholder.
+        .replace("{{FORM}}", &form);
     let mut r = Response::new(full(html));
     r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
     r.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
@@ -820,7 +923,7 @@ fn internal(app: &App, rt: &Runtime, ctx: &Ctx, rest: &str, req: &Request<Incomi
                     }
                     app.events.count(KIND_SOLVED, ctx.ip, "challenge", now);
                     let mut ev = ctx.event("solved", &signals::describe(signals.unwrap_or(0), "challenge"), 0, false, Some(303));
-                    ev.path = util::truncate(target.split('?').next().unwrap_or("/"), 200).to_string();
+                    ev.path = util::truncate(target.split(['?', '#']).next().unwrap_or("/"), 200).to_string();
                     ev.query = String::new();
                     app.events.push(ev);
                 }
@@ -884,6 +987,8 @@ fn no_store(r: &mut Response<Body>) {
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
 }
 
+const MISSING_PAGES_REASON: &str = " missing pages in ";
+
 /// Counts a missing page against the visitor and blocks the address once it
 /// reaches the limit within the window. Images, scripts, styles and the
 /// catalog's API are left out: a missing cover or icon is not a scanner.
@@ -891,7 +996,7 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
     let c = &rt.cfg.policy.not_found_block;
     // Private addresses are relays or the library's own machines: never
     // blocked automatically.
-    if !c.enabled || c.after == 0 || crate::clientip::is_internal(&ctx.ip) || !counts_as_probe(&ctx.path, status) {
+    if !c.enabled || c.after == 0 || crate::clientip::is_internal(&ctx.ip) || !counts_as_probe(&ctx.page, status) {
         return;
     }
     // IPv6 visitors rotate through their /64, so count and block the whole /64.
@@ -904,7 +1009,7 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
     // so a page with a missing icon or image arrives here as several error
     // page hits that hide the file's real name. Count only page loads, and
     // one burst as one miss.
-    if is_error_page(&ctx.path) {
+    if is_error_page(&ctx.page) {
         if ctx.asset {
             return;
         }
@@ -931,7 +1036,7 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
     app.bans.add(Ban {
         net,
         expires: now + c.block_secs,
-        reason: format!("{n} missing pages in {} min", c.window_secs.div_ceil(60)),
+        reason: format!("{n}{MISSING_PAGES_REASON}{} min", c.window_secs.div_ceil(60)),
         created: now,
     });
     tracing::info!(target = %net, "blocked after {n} missing pages");

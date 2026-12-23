@@ -12,20 +12,33 @@ use utf8;
 use base qw(Koha::Plugins::Base);
 
 use C4::Context;
+use File::Spec;
 use JSON qw( decode_json encode_json );
 use JSON::PP ();    # real true/false: Koha's OpenAPI validator rejects 1 and 0
 use MIME::Base64 qw( encode_base64 );
 use Try::Tiny;
 
-use Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
+# On an upload Koha reads this file again in a process that still has the
+# previous version's helper modules in memory. Read those again too, or this
+# version's code would call the old ones.
+BEGIN {
+    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps );
+    local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ASubroutine \S+ redefined/ };
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
+}
 
-our $VERSION  = '0.1.28';
+# This plugin's own folder. Koha runs install() and upgrade() while it is
+# still creating the plugin object, before bundle_path is set, so the folder
+# is worked out from where this file is.
+my $BUNDLE_DIR = File::Spec->rel2abs(__FILE__) =~ s/\.pm\z//r;
+
+our $VERSION  = '0.1.30';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
     description     => 'Protects the OPAC from crawlers with rate limits and a one-time browser check, and shows blocked and allowed traffic live.',
     date_authored   => '2026-12-18',
-    date_updated    => '2026-12-18',
+    date_updated    => '2026-12-23',
     minimum_version => '24.11.00.000',
     maximum_version => undef,
     version         => $VERSION,
@@ -58,7 +71,7 @@ sub gatekeeper {
         or die "Koha Sentinel could not work out which Koha instance this is.\n";
     return Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper->new(
         instance   => $instance,
-        bundle_dir => $self->bundle_path,
+        bundle_dir => $self->bundle_path || $BUNDLE_DIR,
     );
 }
 
@@ -68,8 +81,14 @@ sub settings {
     my ($self) = @_;
     my $raw = $self->retrieve_data('settings');
     my $settings = $raw ? eval { decode_json($raw) } : undef;
-    return $settings if ref $settings eq 'HASH';
-    return $self->gatekeeper->default_config;
+    my $gk = $self->gatekeeper;
+    $settings = $gk->default_config unless ref $settings eq 'HASH';
+    # The emergency switch is used from the command line and only changes the
+    # gatekeeper's own file. Follow it, so the Settings page shows Off and can
+    # switch protection on again, and so nothing that saves by itself (an
+    # update, the nightly job) switches it on unasked.
+    $settings->{server}{mode} = 'off' if $gk->switched_off;
+    return $settings;
 }
 
 sub save_settings {
@@ -93,8 +112,30 @@ sub deploy_gatekeeper {
         }
     }
     my $applied = $gk->apply_config( $self->settings );
+    $self->store_data( { rolled_back => '' } );
     my $restarted = $applied->{restarted} ? 1 : $gk->is_running ? $gk->request_restart : 0;
     return { version => $version, restarted => $restarted };
+}
+
+# Finishes an update that stopped half way: installs the gatekeeper this
+# plugin carries when an older one is installed, and restarts a service that
+# still runs another version than the installed one. Leaves a gatekeeper the
+# administrator rolled back alone. True while a switch is under way.
+sub keep_gatekeeper_current {
+    my ($self) = @_;
+    return try {
+        my $gk        = $self->gatekeeper;
+        my $installed = $gk->installed_version or return 0;
+        my $bundled   = $gk->bundled_version // '';
+        if ( $bundled && $gk->can('version_older')->( $installed, $bundled ) && ( $self->retrieve_data('rolled_back') // '' ) ne $bundled ) {
+            return $self->deploy_gatekeeper->{restarted} ? 1 : 0;
+        }
+        my $running = $gk->running_version;
+        return defined $running && $running ne $installed ? $gk->request_restart : 0;
+    } catch {
+        warn "Koha Sentinel: $_";
+        0;
+    };
 }
 
 # ------------------------------------------------------------ Koha hooks --
@@ -119,6 +160,7 @@ sub upgrade {
 # instances, the first one to run fetches them for all.
 sub cronjob_nightly {
     my ($self) = @_;
+    $self->keep_gatekeeper_current;
     my $settings = $self->settings;
     return unless ref $settings eq 'HASH';
     # Trusted services' address lists change now and then: fetch them again.

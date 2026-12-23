@@ -24,6 +24,8 @@ my $JSON = JSON::PP->new->utf8->canonical;
 # Lite databases (CC BY 4.0, https://db-ip.com) by this project's "geodata"
 # workflow and published as fixed release assets.
 our $GEODATA_URL    = 'https://github.com/LightwaveLibrary/Koha-plugin-sentinel/releases/download/geodata';
+# github.com hands release downloads on to its file servers.
+my $GEODATA_HOSTS = 'The server needs to reach github.com and *.githubusercontent.com over HTTPS.';
 our $SHARED_GEO_DIR = '/var/lib/koha-sentinel/geo';
 
 sub new {
@@ -306,6 +308,14 @@ sub _restart_with {
     return { live => 1, restarted => 1, version => $version };
 }
 
+# True when the gatekeeper's own settings file says off, as it does after
+# the emergency switch.
+sub switched_off {
+    my ($self) = @_;
+    my $config = eval { $JSON->decode( $self->_read_file( $self->config_path ) // '' ) };
+    return ref $config eq 'HASH' && ref $config->{server} eq 'HASH' && ( $config->{server}{mode} // '' ) eq 'off' ? 1 : 0;
+}
+
 sub has_config { -f $_[0]->config_path ? 1 : 0 }
 
 # Runs the gatekeeper's settings upgrade on saved settings. Returns the new
@@ -386,10 +396,12 @@ sub update_geodata {
         my $why = $res->{success} ? 'an unreadable list of files' : $res->{status} == 599 ? ( $res->{content} =~ s/\s+\z//r ) : "HTTP $res->{status}";
         close $lock;
         if ( grep { $_ eq 'country' } @tables ) {
-            my $r = $self->update_country_db( force => 1, %{ $args{country_url} ? { url => $args{country_url} } : {} }, now => $args{now} );
-            return { %$r, fallback => 1, shared => 0 };
+            my $r = eval { $self->update_country_db( force => 1, %{ $args{country_url} ? { url => $args{country_url} } : {} }, now => $args{now} ) };
+            return { %$r, fallback => 1, shared => 0 } if $r;
+            ( my $also = $@ ) =~ s/\s+\z//;
+            die "Could not download the lookup tables from github.com ($why). $GEODATA_HOSTS The fallback did not work either: $also\n";
         }
-        die "Could not download the lookup tables ($why). The server needs to reach github.com over HTTPS.\n";
+        die "Could not download the lookup tables from github.com ($why). $GEODATA_HOSTS\n";
     }
     my $old = -f $manifest_path ? eval { $JSON->decode( $self->_read_file($manifest_path) // '' ) } : undef;
     my @updated;

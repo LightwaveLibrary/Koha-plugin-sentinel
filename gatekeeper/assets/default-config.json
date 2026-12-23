@@ -234,6 +234,12 @@
       ]
     },
     {
+      "name": "oai",
+      "description": "OAI-PMH harvesters are never sent to the browser check, whatever they call themselves (they cannot pass it). Their speed limit still applies.",
+      "action": "allow",
+      "path_regex": "^/cgi-bin/koha/oai\\.pl$"
+    },
+    {
       "name": "catalog-check",
       "description": "Searches and record pages need a one-time browser check. Readers pass it once and are remembered.",
       "action": "challenge",

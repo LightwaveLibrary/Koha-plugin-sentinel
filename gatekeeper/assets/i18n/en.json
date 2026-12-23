@@ -18,5 +18,8 @@
  "deny_title": "Access denied",
  "deny_text": "This request was blocked by the library's automated-traffic protection. If you think this is a mistake, please contact library staff.",
  "api_message": "Open the catalog in a browser first.",
- "fail_automation": "This browser looks automated: it reports remote control, a headless mode, or a browser name that does not match it, so the check cannot let it in. If you are a person, turn off any add-on that changes your browser’s name, or try another browser."
+ "fail_automation": "This browser looks automated: it reports remote control, a headless mode, or a browser name that does not match it, so the check cannot let it in. If you are a person, turn off any add-on that changes your browser’s name, or try another browser.",
+ "form_title": "Please send your form again",
+ "form_text": "The check is done, but your form could not be sent along with it. Go back and press the button on the form once more.",
+ "form_back": "Back to the form"
 }

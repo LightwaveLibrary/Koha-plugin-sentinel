@@ -18,5 +18,8 @@
  "deny_title": "Chaidh an t-inntrigeadh a dhiùltadh",
  "deny_text": "Chaidh an t-iarrtas seo a bhacadh le dìon trafaig fèin-obrachail an leabharlainn. Ma shaoileas tu gur e mearachd a th’ ann, cuir fios gu luchd-obrach an leabharlainn.",
  "api_message": "Fosgail a’ chatalag ann am brabhsair an toiseach.",
- "fail_automation": "Tha coltas fèin-obrachail air a’ bhrabhsair seo: tha e ag innse mu smachd air astar, modh gun cheann, no ainm brabhsair nach eil a’ freagairt ris, mar sin chan urrainn dhan dearbhadh a leigeil a-steach. Mas e duine a th’ annad, cuir dheth tuilleadan sam bith a dh’atharraicheas ainm a’ bhrabhsair, no feuch brabhsair eile."
+ "fail_automation": "Tha coltas fèin-obrachail air a’ bhrabhsair seo: tha e ag innse mu smachd air astar, modh gun cheann, no ainm brabhsair nach eil a’ freagairt ris, mar sin chan urrainn dhan dearbhadh a leigeil a-steach. Mas e duine a th’ annad, cuir dheth tuilleadan sam bith a dh’atharraicheas ainm a’ bhrabhsair, no feuch brabhsair eile.",
+ "form_title": "Cuir am foirm agad a-rithist",
+ "form_text": "Tha an sgrùdadh deiseil, ach cha b’ urrainnear am foirm agad a chur còmhla ris. Till air ais agus brùth am putan air an fhoirm aon turas eile.",
+ "form_back": "Air ais dhan fhoirm"
 }

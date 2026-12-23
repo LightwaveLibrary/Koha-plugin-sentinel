@@ -18,5 +18,8 @@
  "deny_title": "Acceso denegado",
  "deny_text": "La protección contra tráfico automatizado de la biblioteca ha bloqueado esta solicitud. Si cree que es un error, póngase en contacto con el personal de la biblioteca.",
  "api_message": "Abra primero el catálogo en un navegador.",
- "fail_automation": "Este navegador parece automatizado: indica control remoto, un modo sin interfaz o un nombre de navegador que no coincide, así que la comprobación no puede dejarlo pasar. Si es usted una persona, desactive cualquier extensión que cambie el nombre del navegador o pruebe con otro navegador."
+ "fail_automation": "Este navegador parece automatizado: indica control remoto, un modo sin interfaz o un nombre de navegador que no coincide, así que la comprobación no puede dejarlo pasar. Si es usted una persona, desactive cualquier extensión que cambie el nombre del navegador o pruebe con otro navegador.",
+ "form_title": "Envíe el formulario de nuevo",
+ "form_text": "La comprobación ha terminado, pero su formulario no se pudo enviar con ella. Vuelva atrás y pulse otra vez el botón del formulario.",
+ "form_back": "Volver al formulario"
 }

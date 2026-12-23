@@ -6,7 +6,8 @@
   import { num, ACTIONS, uaSummary } from "./lib/format.js";
   import Help from "./lib/Help.svelte";
 
-  let { setCountry } = $props();
+  // start: { ip, action } when opened from a row of the Live feed.
+  let { setCountry, start = null, back } = $props();
 
   const RANGES = [
     { id: "1h", secs: 3600, label: T("range_1h") },
@@ -31,7 +32,8 @@
 
   let range = $state("24h");
   // "All" leaves out not-found pages: they have their own tab.
-  let f = $state({ ip: "", action: "!notfound", rule: "", country: "", region: "", city: "", page: "", text: "" });
+  // svelte-ignore state_referenced_locally (only the starting filter)
+  let f = $state({ ip: start?.ip ?? "", action: start?.action || "!notfound", rule: "", country: "", region: "", city: "", page: "", text: "" });
   let data = $state(null);
   let events = $state([]);
   let error = $state("");
@@ -107,6 +109,7 @@
   search();
 </script>
 
+{#if start}<p style="margin:0 0 10px"><button type="button" class="ks-btn small" onclick={back}>← {T("tab_live")}</button></p>{/if}
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("logs_title")} <Help text={T("logs_help")} /></h2>
     {#if data}<span class="ks-sub">{T("logs_usage", { days: num(data.usage.days), max: num(data.history_days ?? 5), size: mb(data.usage.bytes) })}</span>{/if}
