@@ -64,6 +64,8 @@ pub struct RequestView<'a> {
     pub region: Option<&'a str>,
     pub has_pass: bool,
     pub under_attack: bool,
+    /// The request submits a user name and a password.
+    pub login: bool,
 }
 
 struct Limit {
@@ -88,6 +90,7 @@ struct Rule {
     query_param_min: Option<(String, usize)>,
     ua_regex: Option<Regex>,
     ua_missing: bool,
+    login_attempt: bool,
     methods: Vec<Method>,
     cidrs: Option<CidrSet>,
     headers_missing: Vec<HeaderName>,
@@ -198,6 +201,11 @@ impl Policy {
     /// True when the visitor's region is on the "always let through" list.
     pub fn region_allowed(&self, region: Option<&str>) -> bool {
         region.is_some_and(|r| self.allow_regions.contains(&r.trim().to_lowercase()))
+    }
+
+    /// True when some rule needs to know whether a request is a login.
+    pub fn watches_logins(&self) -> bool {
+        self.rules.iter().any(|r| r.login_attempt)
     }
 
     pub fn rule_names(&self) -> Vec<Arc<str>> {
@@ -355,6 +363,7 @@ fn compile_rule(r: &RuleConfig, limit_ids: &HashMap<String, u16>) -> Result<Rule
         query_param_min: r.query_param_min.as_ref().map(|p| (p.name.clone(), p.min)),
         ua_regex: re(&r.user_agent_regex)?,
         ua_missing: r.user_agent_missing,
+        login_attempt: r.login_attempt,
         methods,
         cidrs: if r.cidrs.is_empty() { None } else { Some(CidrSet::parse(&r.cidrs).map_err(ctx)?) },
         headers_missing: headers(&r.headers_missing)?,
@@ -396,6 +405,9 @@ impl Rule {
             if count < *min {
                 return false;
             }
+        }
+        if self.login_attempt && !req.login {
+            return false;
         }
         if self.ua_missing && !req.user_agent.is_empty() {
             return false;
@@ -448,7 +460,7 @@ mod tests {
             ip: ip.parse().unwrap(),
             country: None, region: None,
             has_pass,
-            under_attack: false,
+            under_attack: false, login: false,
         };
         p.evaluate(&req, rl, &DnsVerifier::disabled(), 1_000_000).await
     }
@@ -633,7 +645,7 @@ mod default_config_tests {
                 ip: "198.51.100.40".parse().unwrap(),
                 country: None, region: None,
                 has_pass: true,
-                under_attack: false,
+                under_attack: false, login: false,
             };
             verdicts.push(p.evaluate(&req, &rl, &DnsVerifier::disabled(), crate::util::now_ms()).await.verdict);
         }

@@ -41,6 +41,7 @@ fn rule_has_matcher(r: &RuleConfig) -> bool {
         || r.query_param_min.is_some()
         || r.user_agent_regex.is_some()
         || r.user_agent_missing
+        || r.login_attempt
         || !r.methods.is_empty()
         || !r.cidrs.is_empty()
         || !r.headers_missing.is_empty()
@@ -220,7 +221,10 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
     for l in &cfg.rate_limits {
         let per_minute = l.requests as f64 * 60.0 / l.per_secs.max(1) as f64;
         let burst = if l.burst == 0 { l.requests } else { l.burst };
-        if per_minute < 6.0 {
+        // Logging in is rare, so a limit that only counts logins may be slower.
+        let users: Vec<_> = cfg.rules.iter().filter(|r| r.limit.as_deref() == Some(l.name.as_str())).collect();
+        let logins_only = !users.is_empty() && users.iter().all(|r| r.login_attempt && !r.negate);
+        if per_minute < 6.0 && !logins_only {
             return Err(format!("Speed limit \"{}\" allows fewer than 6 requests per minute, which is too slow for a person browsing.", l.name));
         }
         if burst < 3 {
@@ -250,7 +254,7 @@ pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
                 let limiter = RateLimiter::new(1024);
                 let dns = DnsVerifier::disabled();
                 for (path, query) in VISIT {
-                    let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: ua, ip, country: None, region: None, has_pass, under_attack };
+                    let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: ua, ip, country: None, region: None, has_pass, under_attack, login: false };
                     let Some(d) = run_now(policy.evaluate(&req, &limiter, &dns, 1_000_000)) else { continue };
                     let problem = match d.verdict {
                         Verdict::Deny => "blocked",
@@ -373,6 +377,14 @@ mod tests {
     fn trusting_the_internet_is_refused() {
         rejects(|v| v["client_ip"]["trusted_proxies"] = json!(["0.0.0.0/0"]), "trusts the whole internet");
         rejects(|v| v["client_ip"]["trusted_proxies"] = json!(["45.0.0.0/8"]), "large public network");
+    }
+
+    #[test]
+    fn only_a_login_limit_may_be_slow() {
+        verdict(base()).unwrap(); // the built-in one allows 2 a minute
+        let mut v = base();
+        v["rules"].as_array_mut().unwrap().push(json!({"name": "pages", "action": "limit", "limit": "login"}));
+        assert!(verdict(v).is_err(), "it would also slow ordinary pages");
     }
 
     #[test]

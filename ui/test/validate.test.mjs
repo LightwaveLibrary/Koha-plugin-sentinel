@@ -18,6 +18,9 @@ assert.deepEqual(keys(w((d) => d.client_ip.trusted_proxies.push("my relay"))), [
 assert.deepEqual(keys(w((d) => (d.policy.strictness = 9))), ["v_strictness"]);
 assert.deepEqual(keys(w((d) => (d.rate_limits[0].requests = 2))), ["v_limit_slow"]);
 assert.deepEqual(keys(w((d) => (d.rate_limits[0].burst = 1))), ["v_limit_burst"]);
+const logins = (more) => (d) => { d.rate_limits.push({ name: "login", requests: 10, per_secs: 300, burst: 10 }); d.rules = [...(d.rules ?? []), { name: "login-rate", limit: "login", login_attempt: true }, ...more]; };
+assert.deepEqual(keys(w(logins([]))), [], "a limit on logins may be slow");
+assert.deepEqual(keys(w(logins([{ name: "pages", limit: "login" }]))), ["v_limit_slow"], "but not when it also counts pages");
 const app = (name, cidrs) => ({ name, cidrs, preset: "", enabled: true });
 assert.deepEqual(keys(w((d) => (d.policy.apps = [app("UptimeRobot", ["3.12.251.153"]), app("Mine", ["198.51.100.0/24"])]))), []);
 assert.deepEqual(keys(w((d) => (d.policy.apps = [app(" ", ["192.0.2.1"])]))), ["v_app_name"]);

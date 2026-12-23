@@ -4,7 +4,6 @@ use crate::config::RouteConfig;
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Request, Response, Uri, header};
 use http_body_util::{BodyExt, combinators::BoxBody};
-use hyper::body::Incoming;
 use hyper_util::client::legacy::{Client, connect::HttpConnector};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use std::future::Future;
@@ -149,7 +148,7 @@ impl Upstream {
         }
     }
 
-    pub async fn forward(&self, req: Request<Incoming>, max_body: usize) -> Result<Response<Body>, ProxyError> {
+    pub async fn forward(&self, req: Request<Body>, max_body: usize) -> Result<Response<Body>, ProxyError> {
         let (mut parts, body) = req.into_parts();
         let path = self.map_path(parts.uri.path()).ok_or(ProxyError::NoRoute)?;
         let authority = match &self.inner {

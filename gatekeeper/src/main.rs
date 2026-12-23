@@ -11,6 +11,7 @@ mod config;
 mod countrywatch;
 mod dnsverify;
 mod i18n;
+mod login;
 mod events;
 mod geo;
 mod history;

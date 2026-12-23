@@ -49,6 +49,7 @@ stopped and what gets through.
 | 🎚️ **Strictness dial** | One dial from **1 Lenient** to **5 Strict** sets the scores, the check, how long a pass lasts, the speed limits and the missing-page limit together. **3 Balanced** is the default. |
 | 🚦 **Rate limits** | Per address and per network, with a softer path for readers who already passed the check. IPv6 is counted per /64, so a bot can't dodge a limit by hopping addresses. OAI harvesters get their own limit. |
 | ☁️ **Cloud networks** | Visitors from AWS, Google Cloud, Azure, DigitalOcean, Hetzner, OVH and other hosting networks get the browser check. Real readers browse from home, school and phone networks. You can exempt a partner's network. |
+| 🔑 **Login attempts** | After 10 login attempts in 5 minutes, an address needs the browser check to go on. Visitors who passed it get five times as many, since a whole library may share one address. |
 | 🔌 **Public API protection** | Optional and off by default. Reading items and records through Koha's public API then needs a passed browser check, and requests for more than 100 results are refused. Apps and services that use the API without signing in must be added under **Trusted applications** first. |
 | 🧾 **Header checks** | A "browser" that leaves out headers every real browser sends scores as suspicious and meets the check sooner. |
 | 🚧 **Missing-page scanners** | An address that hits 3 missing pages in 10 minutes is blocked for 24 hours. Readers who passed the browser check are never counted. |

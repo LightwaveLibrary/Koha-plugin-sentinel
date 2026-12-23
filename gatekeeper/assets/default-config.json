@@ -93,6 +93,15 @@
       "key": "ip",
       "on_exceed": "block",
       "verified_multiplier": 1
+    },
+    {
+      "name": "login",
+      "requests": 10,
+      "per_secs": 300,
+      "burst": 10,
+      "key": "ip",
+      "on_exceed": "challenge",
+      "verified_multiplier": 5
     }
   ],
   "rules": [
@@ -101,6 +110,13 @@
       "description": "Caps how fast any single address may hit the catalog.",
       "action": "limit",
       "limit": "everything"
+    },
+    {
+      "name": "login-rate",
+      "description": "Slows password guessing. Many login attempts from one address need the browser check.",
+      "action": "limit",
+      "limit": "login",
+      "login_attempt": true
     },
     {
       "name": "ai-crawlers",

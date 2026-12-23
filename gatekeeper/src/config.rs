@@ -409,6 +409,9 @@ pub struct RuleConfig {
     pub user_agent_regex: Option<String>,
     #[serde(default)]
     pub user_agent_missing: bool,
+    /// Matches when a user name and a password are being submitted.
+    #[serde(default)]
+    pub login_attempt: bool,
     #[serde(default)]
     pub methods: Vec<String>,
     #[serde(default)]
@@ -616,6 +619,11 @@ pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
                 changed.push(format!("added {name}"));
             }
         }
+        if !has(rules, "login-rate") && let Some(r) = builtin("login-rate") {
+            let at = pos(rules, "overall-rate").map_or(0, |i| i + 1);
+            rules.insert(at, r);
+            changed.push("added login-rate: many login attempts from one address need the browser check".into());
+        }
         if !has(rules, "oai-rate") && let Some(r) = builtin("oai-rate") {
             let at = pos(rules, "search-rate").unwrap_or(rules.len());
             rules.insert(at, r);
@@ -628,12 +636,15 @@ pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
             changed.push("added oai: harvesters are not sent to the browser check".into());
         }
     }
-    if let Some(limits) = v.get_mut("rate_limits").and_then(Value::as_array_mut)
-        && !limits.iter().any(|l| l["name"] == "oai")
-        && let Some(l) = defaults["rate_limits"].as_array().and_then(|l| l.iter().find(|x| x["name"] == "oai")).cloned()
-    {
-        limits.push(l);
-        changed.push("added the oai speed limit".into());
+    if let Some(limits) = v.get_mut("rate_limits").and_then(Value::as_array_mut) {
+        for name in ["oai", "login"] {
+            if !limits.iter().any(|l| l["name"] == name)
+                && let Some(l) = defaults["rate_limits"].as_array().and_then(|l| l.iter().find(|x| x["name"] == name)).cloned()
+            {
+                limits.push(l);
+                changed.push(format!("added the {name} speed limit"));
+            }
+        }
     }
     changed
 }
