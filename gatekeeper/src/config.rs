@@ -563,9 +563,14 @@ pub mod anyhow_lite {
     }
 }
 
-/// The catalog-page pattern of 0.1.15 and earlier, before unAPI and the MARC
-/// view were covered.
-const OLD_CATALOG_RE: &str = "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$";
+/// The catalog-page patterns earlier versions shipped, with what the current
+/// one adds to each. A pattern the library edited matches none of them.
+const OLD_CATALOG_RES: [(&str, &str); 2] = [
+    // 0.1.15 and earlier
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$", "covers unAPI, the MARC view, and cart and list downloads"),
+    // 0.1.16 to 0.1.32
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers the cart page, and cart and list downloads"),
+];
 
 /// Brings saved settings up to date with this version's built-in rules
 /// without touching anything the library changed. Returns what was changed.
@@ -581,9 +586,11 @@ pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
         let new_re = builtin("catalog-check").map(|r| r["path_regex"].clone()).unwrap_or(Value::Null);
         for r in rules.iter_mut() {
             let name = r["name"].as_str().unwrap_or("").to_string();
-            if (name == "catalog-check" || name == "catalog-rate") && r["path_regex"] == OLD_CATALOG_RE {
+            if (name == "catalog-check" || name == "catalog-rate")
+                && let Some((_, adds)) = OLD_CATALOG_RES.iter().find(|(old, _)| r["path_regex"] == *old)
+            {
                 r["path_regex"] = new_re.clone();
-                changed.push(format!("{name}: covers unAPI and the MARC view"));
+                changed.push(format!("{name}: {adds}"));
             }
         }
         let has = |rules: &Vec<Value>, n: &str| rules.iter().any(|r| r["name"] == n);

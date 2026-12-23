@@ -519,16 +519,43 @@ try:
     cfg["client_ip"]["country_db"] = False
     json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
 
+    print("Cart and list pages")
+    BIBS = "/".join(str(i) for i in range(1, 101)) + "/"
+    BULK = [f"opac-basket.pl?bib_list={BIBS}&verbose=1", f"opac-downloadcart.pl?bib_list={BIBS}&format=iso2709", "opac-downloadshelf.pl?shelfnumber=1&format=iso2709"]
+    for n, bulk in enumerate(BULK):
+        name, ip = bulk.split("?")[0], f"198.51.102.{n + 1}"
+        s, h, b = req("/cgi-bin/koha/" + bulk, ip=ip)
+        check(f"{name} gets the check", s == 200 and "data-challenge" in b, f"{s} {b[:80]}")
+        (s, h, _), *_ = solve_challenge(b, ip)
+        check(f"{name}: solving it leads back to the same address", s == 303 and h.get("Location") == "/cgi-bin/koha/" + bulk, str(h))
+        s, h, b = req("/cgi-bin/koha/" + bulk, cookie=cookie)
+        check(f"{name}: a reader with a pass sees no check", s == 200 and json.loads(b)["path"] == "/opac/" + bulk, f"{s} {b[:80]}")
+        got = [req("/cgi-bin/koha/" + bulk, ip=f"198.51.102.{n + 50}")[2] for _ in range(60)]
+        check(f"{name}: 60 requests without a pass, none reach Koha", not any('"path"' in b for b in got))
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("and the catalog speed limit counts them", any(e["path"] == "/cgi-bin/koha/opac-basket.pl" and e["rule"] == "catalog" for e in ev), str({e["rule"] for e in ev if "basket" in e["path"]}))
+    admin("POST", "/api/v1/attack", {"on": False})
+
     old = json.loads(json.dumps(cfg))
     old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai")]
     old["rate_limits"] = [l for l in old["rate_limits"] if l["name"] != "oai"]
     for r in old["rules"]:
         if r["name"] in ("catalog-check", "catalog-rate"):
-            r["path_regex"] = r["path_regex"].replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
+            r["path_regex"] = r["path_regex"].replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "").replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
     p = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
     up = json.loads(p.stdout)
     names = [r["name"] for r in up["rules"]]
     check("saved settings from 0.1.15 are brought up to date", names == [r["name"] for r in cfg["rules"]] and up["rules"] == cfg["rules"] and "oai" in [l["name"] for l in up["rate_limits"]], p.stderr)
+    for r in old["rules"]:
+        if r["name"] in ("catalog-check", "catalog-rate"):
+            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "")
+    p32 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
+    check("so are those from 0.1.32", json.loads(p32.stdout)["rules"] == cfg["rules"] and "covers the cart page" in p32.stderr, p32.stderr)
+    for r in old["rules"]:
+        if r["name"] == "catalog-check":
+            r["path_regex"] = "^/cgi-bin/koha/opac-search\\.pl$"
+    pc = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
+    check("a page list the library edited is left alone", next(r for r in json.loads(pc.stdout)["rules"] if r["name"] == "catalog-check")["path_regex"] == "^/cgi-bin/koha/opac-search\\.pl$", pc.stderr)
     p2 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=p.stdout, capture_output=True, text=True)
     check("and upgrading twice changes nothing", json.loads(p2.stdout) == up and "already up to date" in p2.stderr, p2.stderr)
     spread_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SpreadCrawler/1.0"
