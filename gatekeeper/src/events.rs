@@ -459,7 +459,7 @@ pub fn page_kind(path: &str) -> &'static str {
         "api"
     } else if path == "/search" || page == "opac-search.pl" {
         "search"
-    } else if page.contains("detail") || page.starts_with("opac-authorities") || page == "opac-export.pl" {
+    } else if page.contains("detail") || page.starts_with("opac-authorities") || matches!(page, "opac-export.pl" | "opac-basket.pl" | "opac-downloadcart.pl" | "opac-downloadshelf.pl") {
         "record"
     } else if matches!(page, "opac-user.pl" | "opac-login.pl" | "opac-logout.pl" | "opac-memberentry.pl" | "opac-passwd.pl" | "opac-reserve.pl" | "opac-account.pl" | "opac-readingrecord.pl")
         || page.starts_with("opac-password")
@@ -561,5 +561,6 @@ mod tests {
         assert!(r.contains(&("api".to_string(), "api", 1)));
         assert_eq!(page_kind("/cgi-bin/koha/opac-search.pl"), "search");
         assert_eq!(page_kind("/cgi-bin/koha/opac-user.pl"), "account");
+        assert_eq!(page_kind("/cgi-bin/koha/opac-basket.pl"), "record");
     }
 }
