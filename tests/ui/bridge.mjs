@@ -136,6 +136,14 @@ http.createServer(async (req, res) => {
       "print JSON::PP->new->encode({ services => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::services() })"]).toString();
     return send(200, JSON.parse(out));
   }
+  if (p === "/koha-check") return send(200, { items: [
+    { id: "relay", level: "todo", prefs: ["ILS-DI:AuthorizedIPs"], addresses: [], other: [], relays: ["198.51.100.9"] },
+    { id: "ilsdi", level: "todo", prefs: ["ILS-DI", "ILS-DI:AuthorizedIPs"], addresses: ["192.0.2.60", "192.0.2.61"], other: [] },
+    { id: "selfcheck", level: "info", prefs: ["WebBasedSelfCheck", "SelfCheckInModule", "SelfCheckAllowByIPRanges"], addresses: ["192.0.2.128/28"], other: ["10.0.0.5-10.0.0.9"] },
+    { id: "oai", level: "info", prefs: ["OAI-PMH"], addresses: [], other: [] },
+    { id: "reports", level: "info", prefs: [], addresses: [], other: [], count: 3 },
+    { id: "rest", level: "info", prefs: ["RESTBasicAuth", "RESTOAuth2ClientCredentials"], addresses: [], other: [] },
+    { id: "rss", level: "info", prefs: [], addresses: [], other: [] } ] });
   if (p === "/apps/fetch" && req.method === "POST") {
     // No network in tests: Pingdom "downloads" two addresses, the rest fail.
     if (json.id === "pingdom") return send(200, { id: "pingdom", name: "Pingdom", addresses: ["192.0.2.77", "2001:db8:5::1"], updated: "2026-12-21" });

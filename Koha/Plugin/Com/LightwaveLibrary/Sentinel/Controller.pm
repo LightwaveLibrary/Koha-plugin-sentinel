@@ -9,6 +9,7 @@ use Mojo::Base 'Mojolicious::Controller';
 
 use Try::Tiny;
 use JSON::PP ();
+use C4::Context;
 
 use Koha::Plugin::Com::LightwaveLibrary::Sentinel;
 
@@ -195,6 +196,25 @@ sub app_services {
     my $c = shift->openapi->valid_input or return;
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps;
     return $c->render( status => 200, openapi => { services => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::services() } );
+}
+
+# Koha's own settings that need attention with Sentinel in front.
+sub koha_check {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $live   = $gk->is_running ? $gk->admin( 'GET', '/api/v1/status' )->{json} // {} : {};
+        my @relays = ( @{ $plugin->settings->{client_ip}{trusted_proxies} // [] }, @{ $live->{auto_trusted} // [] } );
+        push @relays, '172.64.0.0/13' if $live->{country}{cloudflare_seen};    # Cloudflare's own
+        my ($public) = eval { C4::Context->dbh->selectrow_array('SELECT COUNT(*) FROM saved_sql WHERE public = 1') };
+        my $items = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs::check(
+            relays               => \@relays,
+            koha_trusted_proxies => C4::Context->config('koha_trusted_proxies') // '',
+            public_reports       => int( $public // 0 ),
+        );
+        return $c->render( status => 200, openapi => { items => $items } );
+    } );
 }
 
 # Downloads one built-in service's current address list. Only the fixed

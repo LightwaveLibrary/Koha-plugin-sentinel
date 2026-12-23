@@ -5,6 +5,7 @@
   import CountryPicker from "./lib/CountryPicker.svelte";
   import RegionPicker from "./lib/RegionPicker.svelte";
   import Apps from "./lib/Apps.svelte";
+  import KohaCheck from "./lib/KohaCheck.svelte";
   import { compact } from "./lib/format.js";
   import { chosenProfile, matchesProfile, applyProfile } from "./lib/profiles.js";
   import { post, del } from "./lib/api.js";
@@ -257,6 +258,8 @@
     </Field>
   {/if}
 </div>
+
+<KohaCheck bind:draft />
 
 <Apps bind:draft />
 
