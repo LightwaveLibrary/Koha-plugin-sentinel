@@ -33,12 +33,12 @@ export function named(report, labels) {
 
 const RULES = {
   "catalog-check": "sw_catalog_check", "ai-crawlers": "sw_ai", "verified-search-engines": "sw_search_engines", "scripted-clients": "sw_scripted",
-  "no-user-agent": "sw_no_ua", "browser-headers": "sw_browser_headers", "facet-explosion": "sw_facets", "deep-paging": "sw_deep_paging",
+  "no-user-agent": "sw_no_ua", "browser-headers": "sw_browser_headers", "facet-explosion": "sw_facets", "deep-paging": "sw_deep_paging", "login-rate": "sw_logins",
 };
 const NAMES = {
   mode: "protection", strictness: "profile_title", pass_budget: "f_pass_budget", reject_automation: "reject_automation",
   "limit:search": "ai_limit_search", "limit:catalog": "ai_limit_catalog", "limit:everything": "ai_limit_everything",
-  not_found_block: "nf_auto", not_found_after: "ai_not_found_after", trap: "trap_auto", cloud_check: "cloud_auto", country_auto_block: "cab_auto",
+  not_found_block: "nf_auto", not_found_after: "ai_not_found_after", trap: "trap_auto", cloud_check: "cloud_auto", public_api: "pa_auto", country_auto_block: "cab_auto",
   country_daily_limit: "ai_country_limit", under_attack_auto: "attack_auto", spike_level: "f_spike", check_country: "ai_check_country", block_country: "ai_block_country",
 };
 
@@ -73,6 +73,7 @@ export function applySuggestions(d, list) {
     else if (id === "not_found_after") d.policy.not_found_block.after = n;
     else if (id === "trap") d.policy.trap.enabled = on;
     else if (id === "cloud_check") d.policy.cloud_check.enabled = on;
+    else if (id === "public_api") d.policy.public_api.enabled = on;
     else if (id === "country_auto_block") d.policy.country_auto_block.enabled = on;
     else if (id === "country_daily_limit") d.policy.country_auto_block.requests = n;
     else if (id === "under_attack_auto") d.adaptive.enabled = on;

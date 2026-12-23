@@ -61,6 +61,7 @@
     { name: "scripted-clients", label: T("sw_scripted") },
     { name: "no-user-agent", label: T("sw_no_ua") },
     { name: "browser-headers", label: T("sw_browser_headers") },
+    { name: "login-rate", label: T("sw_logins") },
     { name: "facet-explosion", label: T("sw_facets") },
     { name: "deep-paging", label: T("sw_deep_paging") },
   ];
@@ -76,6 +77,9 @@
     const ratio = l.burst && l.requests ? l.burst / l.requests : 0.5;
     l.requests = n; l.per_secs = 60; l.burst = Math.max(1, Math.round(n * ratio));
   }
+  // Logins are rare, so their limit is shown per five minutes.
+  const perFive = (l) => Math.round((l.requests / l.per_secs) * 300);
+  function setPerFive(l, v) { l.requests = l.burst = Math.max(3, Math.round(Number(v) || 1)); l.per_secs = 300; }
   const profile = $derived(chosenProfile(draft));
   const adjusted = $derived(!matchesProfile(draft, profile));
 
@@ -208,6 +212,11 @@
       <div class="ks-inline"><input class="ks-input num" type="number" min="1" value={perMinute(limit("catalog"))} onchange={(e) => setPerMinute(limit("catalog"), e.currentTarget.value)} /><span>{T("unit_per_minute")}</span></div>
     </Field>
   {/if}
+  {#if limit("login") && rule("login-rate")}
+    <Field label={T("f_logins")} help={T("f_logins_help")}>
+      <div class="ks-inline"><input class="ks-input num" type="number" min="3" value={perFive(limit("login"))} disabled={!rule("login-rate").enabled} onchange={(e) => setPerFive(limit("login"), e.currentTarget.value)} /><span>{T("unit_per_five")}</span></div>
+    </Field>
+  {/if}
   {#if limit("everything")}
     <Field label={T("f_everything")} help={T("f_everything_help")}>
       <div class="ks-inline"><input class="ks-input num" type="number" min="1" value={perMinute(limit("everything"))} onchange={(e) => setPerMinute(limit("everything"), e.currentTarget.value)} /><span>{T("unit_per_minute")}</span></div>
@@ -263,6 +272,26 @@
 <KohaCheck bind:draft />
 
 <Apps bind:draft />
+
+<div class="ks-card">
+  <div class="ks-card-head"><h2>{T("pa_title")}</h2></div>
+  <div class="switchrow apiswitch">
+    <label class="ks-switch">
+      <input type="checkbox" bind:checked={draft.policy.public_api.enabled} />
+      <span class="track"></span>
+      <span>{T("pa_auto")}</span>
+    </label>
+    <Help text={T("pa_auto_help")} />
+  </div>
+  <div class="ks-note warn">
+    <b>{T("pa_warn_title")}</b>
+    <ul>
+      <li>{T("pa_warn_apps")}</li>
+      <li>{T("pa_warn_trust")}</li>
+      <li>{T("pa_warn_watch")}</li>
+    </ul>
+  </div>
+</div>
 
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("nf_title")}</h2><span class="ks-sub">{T("nf_sub")}</span></div>

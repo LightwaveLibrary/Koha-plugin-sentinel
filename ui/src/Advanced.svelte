@@ -46,6 +46,7 @@
     if (r.query_regex) parts.push(T("sum_query"));
     if (r.query_param_min) parts.push(T("sum_param", { name: r.query_param_min.name, min: r.query_param_min.min }));
     if (r.user_agent_regex) parts.push(T("sum_ua"));
+    if (r.login_attempt) parts.push(T("sum_login"));
     if (r.user_agent_missing) parts.push(T("sum_no_ua"));
     if (r.cidrs?.length) parts.push(T("sum_networks", { count: r.cidrs.length }));
     if (r.countries?.length) parts.push(T("sum_country", { list: r.countries.join(", ") }));

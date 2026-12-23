@@ -176,13 +176,18 @@ impl Events {
 
     /// Counts a decision; returns true when the caller should also `push` a
     /// full event (always for anything but a plain allow, sampled otherwise).
+    /// An address's first request is always kept, so a visitor that only looks
+    /// at the home page and leaves still shows up in the logs.
     pub fn count(&self, kind: usize, ip: IpAddr, rule: &str, now_secs: u64) -> bool {
         self.totals[kind].fetch_add(1, Relaxed);
         self.bump_series(kind, now_secs);
         if kind != Verdict::Allow.index() {
             *self.rules.entry(rule.to_string()).or_insert(0) += 1;
         }
-        if self.ips.len() < 50_000 || self.ips.contains_key(&ip) {
+        let known = self.ips.contains_key(&ip);
+        let mut first_visit = false;
+        if known || self.ips.len() < 50_000 {
+            first_visit = !known;
             let mut s = self.ips.entry(ip).or_default();
             match kind {
                 0 => s.allowed += 1,
@@ -196,7 +201,8 @@ impl Events {
         }
         if kind == Verdict::Allow.index() || kind == Verdict::Pass.index() {
             let n = self.allow_sample.load(Relaxed);
-            self.sample_counter.fetch_add(1, Relaxed) % n == 0
+            let sampled = self.sample_counter.fetch_add(1, Relaxed) % n == 0;
+            sampled || first_visit
         } else {
             true
         }
@@ -459,7 +465,9 @@ pub fn page_kind(path: &str) -> &'static str {
         "api"
     } else if path == "/search" || page == "opac-search.pl" {
         "search"
-    } else if page.contains("detail") || page.starts_with("opac-authorities") || matches!(page, "opac-export.pl" | "opac-basket.pl" | "opac-downloadcart.pl" | "opac-downloadshelf.pl") {
+    } else if page.contains("detail") || page.starts_with("opac-authorities") || matches!(page, "opac-export.pl" | "opac-basket.pl" | "opac-downloadcart.pl" | "opac-downloadshelf.pl" | "opac-serial-issues.pl" | "opac-imageviewer.pl" | "opac-browser.pl" | "opac-tags_subject.pl" | "opac-overdrive-search.pl")
+        || page.starts_with("opac-course-")
+    {
         "record"
     } else if matches!(page, "opac-user.pl" | "opac-login.pl" | "opac-logout.pl" | "opac-memberentry.pl" | "opac-passwd.pl" | "opac-reserve.pl" | "opac-account.pl" | "opac-readingrecord.pl")
         || page.starts_with("opac-password")
@@ -519,6 +527,17 @@ mod tests {
     }
 
     #[test]
+    fn every_address_is_recorded_at_least_once() {
+        let e = Events::new(100, 20);
+        for i in 1..=12u8 {
+            let ip: IpAddr = format!("203.0.113.{i}").parse().unwrap();
+            assert!(e.count(Verdict::Allow.index(), ip, "default", 1000), "first visit of {ip}");
+        }
+        let seen: IpAddr = "203.0.113.1".parse().unwrap();
+        assert!(!e.count(Verdict::Allow.index(), seen, "default", 1001), "later visits are sampled");
+    }
+
+    #[test]
     fn spread_out_crawler_is_grouped() {
         let e = Events::new(100, 1);
         let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131";
@@ -562,5 +581,6 @@ mod tests {
         assert_eq!(page_kind("/cgi-bin/koha/opac-search.pl"), "search");
         assert_eq!(page_kind("/cgi-bin/koha/opac-user.pl"), "account");
         assert_eq!(page_kind("/cgi-bin/koha/opac-basket.pl"), "record");
+        assert_eq!(page_kind("/cgi-bin/koha/opac-course-details.pl"), "record");
     }
 }

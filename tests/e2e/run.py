@@ -193,7 +193,7 @@ try:
     print("Admin API")
     check("no token is refused", admin("GET", "/api/v1/status", token="nope")[0] == 401)
     s, _, b = admin("GET", "/api/v1/status"); st = json.loads(b)
-    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 18, b[:200])
+    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 19, b[:200])
     s, _, b = admin("GET", "/api/v1/stats"); stats = json.loads(b); t = stats["totals"]
     check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 5 and t["throttle"] >= 10 and t["failed_challenges"] == 6, json.dumps(t))
     check("top offenders are ranked", stats["top_ips"][0]["ip"] in ("198.51.100.30", "198.51.100.40"), json.dumps(stats["top_ips"][:2]))
@@ -536,21 +536,96 @@ try:
     check("and the catalog speed limit counts them", any(e["path"] == "/cgi-bin/koha/opac-basket.pl" and e["rule"] == "catalog" for e in ev), str({e["rule"] for e in ev if "basket" in e["path"]}))
     admin("POST", "/api/v1/attack", {"on": False})
 
+    print("Other pages that show records")
+    for n, page in enumerate(["opac-serial-issues.pl?biblionumber=1", "opac-imageviewer.pl?biblionumber=1", "opac-course-reserves.pl", "opac-course-details.pl?course_id=1", "opac-browser.pl", "opac-tags_subject.pl", "opac-overdrive-search.pl?q=dune"]):
+        name = page.split("?")[0]
+        s, h, b = req("/cgi-bin/koha/" + page, ip=f"198.51.103.{n + 1}")
+        check(f"{name} gets the check", s == 200 and "data-challenge" in b, f"{s} {b[:80]}")
+        s, h, b = req("/cgi-bin/koha/" + page, cookie=cookie)
+        check(f"{name}: a reader with a pass sees no check", s == 200 and json.loads(b)["path"] == "/opac/" + page, f"{s} {b[:80]}")
+
+    print("Login attempts")
+    # These requests come faster than the automatic protection allows, and it asks everyone for the check.
+    cfg["adaptive"]["enabled"] = False
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    admin("POST", "/api/v1/attack", {"on": False})
+    FORM = {"Content-Type": "application/x-www-form-urlencoded"}
+    def login(ip, page="opac-user.pl", body="op=cud-login&login_userid=ann&login_password=guess", **kw):
+        s, h, b = req("/cgi-bin/koha/" + page, ip=ip, method="POST", body=body, headers={**FORM, **kw.pop("headers", {})}, **kw)
+        return s, b, '"path"' in b
+    got = [login("198.51.106.1") for _ in range(40)]
+    check("ten attempts reach Koha, unchanged", all(r for *_, r in got[:10]) and json.loads(got[0][1])["body"] == "op=cud-login&login_userid=ann&login_password=guess", str([r for *_, r in got]))
+    check("then the check is asked", not any(r for *_, r in got[11:]) and "data-challenge" in got[-1][1], got[-1][1][:80])
+    mixed = [login("198.51.106.2", page=f"opac-{p}.pl")[2] for p in ("user", "main", "search", "reserve") * 5]
+    check("attempts on other pages count together", not any(mixed[11:]), str(mixed))
+    check("so does an older Koha's form", not any([login("198.51.106.3", body="userid=a&password=b")[2] for _ in range(20)][11:]))
+    check("other forms are not counted", all(login("198.51.106.4", page="opac-memberentry.pl", body="borrower_userid=a&borrower_password=b")[2] for _ in range(30)))
+    s, b, r = login("198.51.106.1", ua="curl/8.5", accept="*/*")
+    check("a script is refused in JSON", s == 403 and not r and "challenge_required" in b, f"{s} {b[:80]}")
+    (s, h, _), *_ = solve_challenge(got[-1][1], "198.51.106.1")
+    lib = h["Set-Cookie"].split(";")[0]
+    more = [login("198.51.106.1", cookie=lib) for _ in range(60)]
+    check("a reader at the same address goes on after the check", sum(r for *_, r in more) in range(50, 53) and more[-1][0] == 429, str(sum(r for *_, r in more)))
+    check("an address on the allow list is not limited", all(login("192.0.2.9")[2] for _ in range(20)))
+    big = "note=" + "x" * 200000
+    s, b, r = login("198.51.106.5", page="opac-suggestions.pl", body=big, cookie=None)
+    s2, h2, b2 = req("/cgi-bin/koha/opac-user.pl", ip="198.51.106.5", method="POST", body=big, headers=FORM)
+    check("a long form still arrives whole", s2 == 200 and json.loads(b2)["body"] == big, f"{s2} {len(b2)}")
+    cfg["adaptive"]["enabled"] = True
+    json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+
+    print("Public API protection")
+    ITEMS, REC = "/api/v1/app.pl/api/v1/public/items", "/api/v1/app.pl/api/v1/public/biblios/1"
+    def api(path, ip="198.51.104.1", **kw):
+        s, h, b = req(path, ip=ip, accept=kw.pop("accept", "application/json"), **kw)
+        return s, h, b, '"path"' in b
+    check("off by default: the API answers as before", api(ITEMS + "?_per_page=-1")[3] and api(REC)[3])
+    def set_api(on, mode="enforce"):
+        cfg["policy"]["public_api"] = {"enabled": on}; cfg["server"]["mode"] = mode
+        json.dump(cfg, open(cfg_path, "w"))
+        return admin("POST", "/api/v1/reload")[0]
+    check("it can be switched on", set_api(True) == 200)
+    for p in (ITEMS, REC, REC + "/items", ITEMS.replace("items", "%69tems")):
+        s, h, b, reached = api(p, ua="curl/8.5", accept="*/*")
+        check(f"{p[14:]} without a pass is refused in JSON", s == 403 and not reached and "json" in h.get("Content-Type", ""), f"{s} {b[:80]}")
+    check("a reader with a pass can read them", api(ITEMS, ip="203.0.113.10", cookie=cookie)[3] and api(REC, ip="203.0.113.10", cookie=cookie)[3])
+    s, h, b, reached = api(ITEMS + "?_per_page=-1", ip="203.0.113.10", cookie=cookie)
+    check("but not everything at once", s == 403 and not reached, f"{s} {b[:80]}")
+    check("the self-checkout barcode lookup needs no pass", api(ITEMS + "?_match=exact&external_id=39999000001")[3])
+    check("other public calls are left alone", api(ITEMS.replace("items", "libraries"))[3] and api(ITEMS.replace("items", "patrons/3/checkouts"))[3])
+    check("a program that signs in is left to Koha", api(ITEMS, headers={"Authorization": "Basic eDp5"})[3])
+    check("an address on the allow list is let through", api(ITEMS + "?_per_page=-1", ip="192.0.2.9")[3])
+    cfg["policy"]["apps"] = [{"name": "Discovery", "cidrs": ["198.51.105.0/24"]}]; set_api(True)
+    check("so is a trusted application", api(ITEMS, ip="198.51.105.7")[3])
+    set_api(True, "monitor")
+    check("Watch only lets it through", api(ITEMS, ip="198.51.104.2")[3])
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("and logs it as public-api", any(e["rule"] == "public-api" and e["monitor"] and e["ip"] == "198.51.104.2" for e in ev))
+    cfg["policy"].pop("apps"); set_api(False)
+    check("switched off again, it answers as before", api(ITEMS)[3])
+    cfg["policy"].pop("public_api")
+
+    NEW33 = "opac-serial-issues|opac-imageviewer|opac-course-reserves|opac-course-details|opac-browser|opac-tags_subject|opac-overdrive-search|"
     old = json.loads(json.dumps(cfg))
-    old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai")]
-    old["rate_limits"] = [l for l in old["rate_limits"] if l["name"] != "oai"]
+    old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai", "login-rate")]
+    old["rate_limits"] = [l for l in old["rate_limits"] if l["name"] not in ("oai", "login")]
     for r in old["rules"]:
         if r["name"] in ("catalog-check", "catalog-rate"):
-            r["path_regex"] = r["path_regex"].replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "").replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
+            r["path_regex"] = r["path_regex"].replace(NEW33, "").replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "").replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
     p = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
     up = json.loads(p.stdout)
     names = [r["name"] for r in up["rules"]]
     check("saved settings from 0.1.15 are brought up to date", names == [r["name"] for r in cfg["rules"]] and up["rules"] == cfg["rules"] and "oai" in [l["name"] for l in up["rate_limits"]], p.stderr)
     for r in old["rules"]:
         if r["name"] in ("catalog-check", "catalog-rate"):
-            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "")
+            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace(NEW33, "").replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "")
     p32 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
     check("so are those from 0.1.32", json.loads(p32.stdout)["rules"] == cfg["rules"] and "covers the cart page" in p32.stderr, p32.stderr)
+    for r in old["rules"]:
+        if r["name"] in ("catalog-check", "catalog-rate"):
+            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace(NEW33, "")
+    p33 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
+    check("and those from 0.1.33", json.loads(p33.stdout)["rules"] == cfg["rules"] and "serial issue" in p33.stderr, p33.stderr)
     for r in old["rules"]:
         if r["name"] == "catalog-check":
             r["path_regex"] = "^/cgi-bin/koha/opac-search\\.pl$"
