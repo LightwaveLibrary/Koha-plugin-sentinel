@@ -594,6 +594,7 @@
     start_over_text              = 'Cuiridh e na riaghailtean, na crìochan is na roghainnean a mholar air ais air an duilleag seo is an taba Roghainnean, a’ cumail a’ mhodh dìon, agus sàbhailidh e iad sa bhad. Togaidh e cuideachd gach seòladh bacte agus gach dùthaich a chaidh a bhacadh leis fhèin.',
     deployed                     = 'Tha dorsair {version} air a stàladh.',
     deployed_running             = 'Tha dorsair {version} air a stàladh agus a\' ruith.',
+    gk_updating                  = 'Ag atharrachadh an dorsair gu tionndadh {version}. Bheir seo beagan dhiogan.',
     rolled_back                  = 'Chaidh tilleadh gu dorsair {version}.',
     restarted                    = 'Chaidh an dorsair ath-thòiseachadh.',
     copy_failed                  = 'Cha b\' urrainn dhuinn lethbhreac a dhèanamh gu fèin-obrachail. Tagh an teacsa agus dèan lethbhreac dheth le làimh.',

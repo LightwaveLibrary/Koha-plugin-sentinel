@@ -63,8 +63,14 @@
     }
   }
 
+  // While the gatekeeper switches to a new version by itself, look again
+  // until it is back (or, after a while, leave the buttons to a person).
+  let setupTries = 0;
   async function loadSetup() {
-    try { setup = await get("/setup"); } catch { /* the Setup tab shows its own error */ }
+    try { setup = await get("/setup"); } catch { return; /* the Setup tab shows its own error */ }
+    if (!setup.updating) { setupTries = 0; return; }
+    if (++setupTries > 8) { setup.updating = 0; setupTries = 0; return; }
+    setTimeout(loadSetup, 2000);
   }
 
   async function save() {

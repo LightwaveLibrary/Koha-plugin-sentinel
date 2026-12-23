@@ -594,6 +594,7 @@
     start_over_text              = 'Remet les règles, limites et options recommandées sur cette page et l’onglet Réglages, en gardant le mode de protection, et les enregistre aussitôt. Lève aussi toutes les adresses bloquées et tous les pays bloqués automatiquement.',
     deployed                     = 'Le gardien {version} est installé.',
     deployed_running             = 'Le gardien {version} est installé et en marche.',
+    gk_updating                  = 'Passage du gardien à la version {version}. Cela prend quelques secondes.',
     rolled_back                  = 'Retour au gardien {version}.',
     restarted                    = 'Le gardien a été redémarré.',
     copy_failed                  = 'Copie automatique impossible. Sélectionnez le texte et copiez-le à la main.',

@@ -6255,8 +6255,8 @@ rf([
 	"change"
 ]);
 // src/Setup.svelte
-var mb = /* @__PURE__ */ W("<div class=\"ks-empty\"> </div>"), hb = /* @__PURE__ */ W("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), gb = /* @__PURE__ */ W("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), _b = /* @__PURE__ */ W("<p class=\"bad svelte-1wxc8fs\"> </p>"), e8 = /* @__PURE__ */ W("<p> <code class=\"ks-code\"> </code></p>"), t8 = /* @__PURE__ */ W("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), n8 = /* @__PURE__ */ W("<span class=\"ks-badge ok\"> </span>"), r8 = /* @__PURE__ */ W("<span class=\"ks-badge stop\"> </span>"), i8 = /* @__PURE__ */ W("<p class=\"target svelte-1wxc8fs\"> <!></p> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), a8 = /* @__PURE__ */ W("<button type=\"button\" class=\"ks-btn primary\"> </button>"), o8 = /* @__PURE__ */ W("<button type=\"button\" class=\"ks-btn\"> </button>"), s8 = /* @__PURE__ */ W("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), c8 = /* @__PURE__ */ W("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), l8 = /* @__PURE__ */ W("<p class=\"ks-sub\"> </p>"), u8 = /* @__PURE__ */ W("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
-function d8(e, t) {
+var mb = /* @__PURE__ */ W("<div class=\"ks-empty\"> </div>"), hb = /* @__PURE__ */ W("<div class=\"ks-note error\" style=\"margin-bottom:14px\"> </div>"), gb = /* @__PURE__ */ W("<div class=\"ks-note good\" style=\"margin-bottom:14px\"> </div>"), _b = /* @__PURE__ */ W("<p class=\"bad svelte-1wxc8fs\"> </p>"), e8 = /* @__PURE__ */ W("<p> <code class=\"ks-code\"> </code></p>"), t8 = /* @__PURE__ */ W("<p> </p> <button type=\"button\" class=\"ks-btn primary\"> </button>", 1), n8 = /* @__PURE__ */ W("<span class=\"ks-badge ok\"> </span>"), r8 = /* @__PURE__ */ W("<span class=\"ks-badge stop\"> </span>"), i8 = /* @__PURE__ */ W("<p class=\"target svelte-1wxc8fs\"> <!></p> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div> <p class=\"ks-sub\"> </p>", 1), a8 = /* @__PURE__ */ W("<button type=\"button\" class=\"ks-btn primary\"> </button>"), o8 = /* @__PURE__ */ W("<button type=\"button\" class=\"ks-btn\"> </button>"), s8 = /* @__PURE__ */ W("<p class=\"ks-note good\" role=\"status\" style=\"margin-top:12px\"> </p>"), c8 = /* @__PURE__ */ W("<p class=\"ks-note warn\" style=\"margin-top:12px\"> </p>"), l8 = /* @__PURE__ */ W("<p> </p> <div class=\"cmd svelte-1wxc8fs\"><button type=\"button\" class=\"ks-btn small svelte-1wxc8fs\"> </button> <pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div>", 1), u8 = /* @__PURE__ */ W("<p class=\"ks-sub\"> </p>"), d8 = /* @__PURE__ */ W("<!> <!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <p class=\"ks-sub\" style=\"margin-bottom:6px\"> </p> <ol class=\"steps svelte-1wxc8fs\"><li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> <!></h3> <ul class=\"checks svelte-1wxc8fs\"><li> </li> <li> </li> <li> </li></ul> <!></div></li> <li><div class=\"mark svelte-1wxc8fs\" aria-hidden=\"true\"> </div> <div class=\"body svelte-1wxc8fs\"><h3 class=\"svelte-1wxc8fs\"> </h3> <p> </p></div></li></ol></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2></div> <table class=\"ks-table\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table> <div class=\"ks-inline\" style=\"margin-top:14px\"><!> <!> <!></div> <!> <p class=\"ks-sub\" style=\"margin-top:12px\"> </p></div> <div class=\"ks-card emergency svelte-1wxc8fs\"><div class=\"ks-card-head\"><h2> <!></h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <p> </p> <div class=\"cmd svelte-1wxc8fs\"><pre tabindex=\"0\" class=\"svelte-1wxc8fs\"> </pre></div></div> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn\"> </button></div> <!></div>", 1);
+function f8(e, t) {
 	mt(t, !0);
 	let n = mh(t, "version", 3, ""), r = /* @__PURE__ */ F(""), i = /* @__PURE__ */ F(""), a = /* @__PURE__ */ F(""), o = /* @__PURE__ */ F(""), s = /* @__PURE__ */ F(!1), c = /* @__PURE__ */ P(() => t.setup?.status), l = /* @__PURE__ */ P(() => H(c) && H(c).bundled_version && H(c).installed_version && H(c).bundled_version !== H(c).installed_version), u = /* @__PURE__ */ P(() => H(c) && H(c).running && H(c).running_version && H(c).installed_version && H(c).running_version !== H(c).installed_version);
 	async function d(e, n, o) {
@@ -6285,7 +6285,7 @@ function d8(e, t) {
 		var t = mb(), n = z(t, !0);
 		V((e) => K(n, e), [() => Q("checking_server")]), G(e, t);
 	}, b = (e) => {
-		var d = u8(), _ = R(d), v = (e) => {
+		var d = d8(), _ = R(d), v = (e) => {
 			var t = hb(), n = z(t, !0);
 			V(() => K(n, H(i))), G(e, t);
 		};
@@ -6396,7 +6396,7 @@ function d8(e, t) {
 			}, [() => H(r) === "deploy" ? Q("updating") : Q("update_to", { version: H(c).bundled_version })]), U("click", t, f), G(e, t);
 		};
 		q(sr, (e) => {
-			H(l) && e(cr);
+			H(l) && !t.setup.updating && e(cr);
 		});
 		var lr = B(sr, 2), ur = (e) => {
 			var t = o8(), n = z(t, !0);
@@ -6405,7 +6405,7 @@ function d8(e, t) {
 			}, [() => H(r) === "restart" ? Q("restarting") : Q("restart")]), U("click", t, m), G(e, t);
 		};
 		q(lr, (e) => {
-			H(c).running && e(ur);
+			H(c).running && !t.setup.updating && e(ur);
 		});
 		var dr = B(lr, 2), fr = (e) => {
 			var t = o8(), n = z(t, !0);
@@ -6417,47 +6417,50 @@ function d8(e, t) {
 			H(c).previous_version && e(fr);
 		}), N(or);
 		var pr = B(or, 2), mr = (e) => {
-			var t = s8(), n = z(t);
+			var t = s8(), n = z(t, !0);
+			V((e) => K(n, e), [() => Q("gk_updating", { version: H(c).installed_version })]), G(e, t);
+		}, hr = (e) => {
+			var t = c8(), n = z(t);
 			V((e, t) => K(n, `${e ?? ""} ${t ?? ""}`), [() => Q("running_old", {
 				installed: H(c).installed_version,
 				running: H(c).running_version
 			}), () => Q("choose_restart")]), G(e, t);
 		};
 		q(pr, (e) => {
-			H(u) && e(mr);
+			t.setup.updating ? e(mr) : H(u) && e(hr, 1);
 		});
-		var hr = z(B(pr, 2), !0);
+		var gr = z(B(pr, 2), !0);
 		N(nn);
-		var gr = B(nn, 2), _r = L(gr), ei = L(_r), ti = L(ei), ni = B(ti);
+		var _r = B(nn, 2), ei = L(_r), ti = L(ei), ni = L(ti), ri = B(ni);
 		{
 			let e = /* @__PURE__ */ P(() => Q("locked_out_help"));
-			n1(ni, { get text() {
+			n1(ri, { get text() {
 				return H(e);
 			} });
 		}
+		N(ti);
+		var ii = B(ti, 2), ai = z(ii, !0);
 		N(ei);
-		var ri = B(ei, 2), ii = z(ri, !0);
-		N(_r);
-		var ai = B(_r, 2), oi = z(ai, !0), si = B(ai, 2), ci = z(L(si), !0);
-		N(si), N(gr);
-		var li = B(gr, 2), ui = L(li), di = L(ui), fi = z(di, !0), F = B(di, 2), pi = z(F, !0);
-		N(ui);
-		var mi = B(ui, 2), hi = (e) => {
-			var n = c8(), r = R(n), i = z(r, !0), a = B(r, 2), s = L(a), c = z(s, !0), l = z(B(s, 2), !0);
+		var oi = B(ei, 2), si = z(oi, !0), ci = B(oi, 2), li = z(L(ci), !0);
+		N(ci), N(_r);
+		var ui = B(_r, 2), di = L(ui), fi = L(di), F = z(fi, !0), pi = B(fi, 2), mi = z(pi, !0);
+		N(di);
+		var hi = B(di, 2), gi = (e) => {
+			var n = l8(), r = R(n), i = z(r, !0), a = B(r, 2), s = L(a), c = z(s, !0), l = z(B(s, 2), !0);
 			N(a), V((e, n) => {
 				K(i, e), K(c, n), K(l, t.setup.removal_commands);
 			}, [() => Q("removal_text"), () => H(o) === "remove" ? Q("copied") : Q("copy")]), U("click", s, () => g("remove", t.setup.removal_commands)), G(e, n);
-		}, gi = (e) => {
-			var t = l8(), n = z(t, !0);
+		}, _i = (e) => {
+			var t = u8(), n = z(t, !0);
 			V((e) => K(n, e), [() => Q("removal_note")]), G(e, t);
 		};
-		q(mi, (e) => {
-			H(s) ? e(hi) : e(gi, -1);
-		}), N(li), V((e, i, a, o, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, D, ee, k, ie, ae) => {
+		q(hi, (e) => {
+			H(s) ? e(gi) : e(_i, -1);
+		}), N(ui), V((e, i, a, o, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, D, ee, k, ie, ae) => {
 			K(w, e), T.disabled = H(r) !== "", K(E, i), K(O, a), ne = Y(te, 1, "svelte-1wxc8fs", null, ne, { done: H(c).installed_version }), K(re, H(c).installed_version ? "\u2713" : "1"), K(oe, `${o ?? ""} `), de = Y(ue, 1, "svelte-1wxc8fs", null, de, { done: H(c).running && H(c).apache_enabled !== 0 }), K(pe, H(c).running && H(c).apache_enabled !== 0 ? "\u2713" : "2"), K(ge, `${l ?? ""} `), nt = Y(tt, 1, "svelte-1wxc8fs", null, nt, { ok: H(c).plack_socket }), K(rt, u), at = Y(it, 1, "svelte-1wxc8fs", null, at, { ok: H(c).running }), K(ot, d), ct = Y(st, 1, "svelte-1wxc8fs", null, ct, {
 				ok: H(c).apache_enabled === 1,
 				unknown: H(c).apache_enabled == null
-			}), K(lt, f), pt = Y(ft, 1, "svelte-1wxc8fs", null, pt, { done: H(c).live?.mode === "enforce" }), K(ht, H(c).live?.mode === "enforce" ? "\u2713" : "3"), K(en, p), K(tn, m), K(an, h), K(un, g), K(dn, t.setup.plugin_version || n()), K(mn, _), K(hn, v), K(er, y), K(tr, b), K(ir, x), K(ar, S), K(hr, C), K(ti, `${D ?? ""} `), K(ii, ee), K(oi, k), K(ci, t.setup.emergency_commands), K(fi, ie), Z(F, "aria-expanded", H(s)), K(pi, ae);
+			}), K(lt, f), pt = Y(ft, 1, "svelte-1wxc8fs", null, pt, { done: H(c).live?.mode === "enforce" }), K(ht, H(c).live?.mode === "enforce" ? "\u2713" : "3"), K(en, p), K(tn, m), K(an, h), K(un, g), K(dn, t.setup.plugin_version || n()), K(mn, _), K(hn, v), K(er, y), K(tr, b), K(ir, x), K(ar, S), K(gr, C), K(ni, `${D ?? ""} `), K(ai, ee), K(si, k), K(li, t.setup.emergency_commands), K(F, ie), Z(pi, "aria-expanded", H(s)), K(mi, ae);
 		}, [
 			() => Q("setup_title", { instance: H(c).instance }),
 			() => H(r) === "check" ? Q("checking") : Q("check_again"),
@@ -6483,7 +6486,7 @@ function d8(e, t) {
 			() => Q("locked_out_text"),
 			() => Q("removing"),
 			() => H(s) ? Q("hide") : Q("show_removal")
-		]), U("click", T, h), U("click", ri, () => g("emergency", t.setup.emergency_commands)), U("click", F, () => I(s, !H(s))), G(e, d);
+		]), U("click", T, h), U("click", ii, () => g("emergency", t.setup.emergency_commands)), U("click", pi, () => I(s, !H(s))), G(e, d);
 	};
 	q(v, (e) => {
 		t.setup ? e(b, -1) : e(y);
@@ -6491,8 +6494,8 @@ function d8(e, t) {
 }
 rf(["click"]);
 // src/Logs.svelte
-var f8 = /* @__PURE__ */ W("<p style=\"margin:0 0 10px\"><button type=\"button\" class=\"ks-btn small\"> </button></p>"), p8 = /* @__PURE__ */ W("<span class=\"ks-sub\"> </span>"), m8 = /* @__PURE__ */ W("<option> </option>"), h8 = /* @__PURE__ */ W("<p class=\"chip-line svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn small danger\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button> <!></p>"), g8 = /* @__PURE__ */ W("<p class=\"chip-line svelte-1dmgykc\"> <button type=\"button\" class=\"ks-btn small\"> </button></p>"), _8 = /* @__PURE__ */ W("<button type=\"button\" class=\"ks-btn small\"> </button>"), ex = /* @__PURE__ */ W("<p class=\"chip-line svelte-1dmgykc\"> <!> <!></p>"), tx = /* @__PURE__ */ W("<div class=\"ks-note error\" style=\"margin:14px 0\"> </div>"), nx = /* @__PURE__ */ W("<div class=\"ks-note good\" style=\"margin:14px 0\"> </div>"), rx = /* @__PURE__ */ W("<div class=\"col svelte-1dmgykc\"><span class=\"ok svelte-1dmgykc\"></span><span class=\"stop svelte-1dmgykc\"></span></div>"), ix = /* @__PURE__ */ W("<span class=\"cc svelte-1dmgykc\"> </span>"), ax = /* @__PURE__ */ W("<tr><td class=\"addr svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link ks-mono svelte-1dmgykc\"> </button><!></td><td class=\"r count svelte-1dmgykc\"> </td><td class=\"r act svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn small danger\"> </button></td></tr>"), ox = /* @__PURE__ */ W("<tr><td><button type=\"button\" class=\"ks-btn link\"> </button></td><td class=\"r count svelte-1dmgykc\"> </td></tr>"), sx = /* @__PURE__ */ W("<button type=\"button\"> <b class=\"svelte-1dmgykc\"> </b></button>"), cx = /* @__PURE__ */ W("<h3 class=\"svelte-1dmgykc\"> </h3> <div class=\"pills svelte-1dmgykc\"></div>", 1), lx = /* @__PURE__ */ W("<tr><td class=\"ua-name svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link\"> </button></td><td class=\"ua-full ks-mono svelte-1dmgykc\"> </td><td class=\"r count svelte-1dmgykc\"> </td></tr>"), ux = /* @__PURE__ */ W("<div class=\"agents svelte-1dmgykc\"><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table fixed svelte-1dmgykc\"><tbody></tbody></table></div>"), dx = /* @__PURE__ */ W("<div class=\"facets svelte-1dmgykc\"><div><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table\"><tbody></tbody></table></div> <div><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table\"><tbody></tbody></table> <!> <!> <!> <h3 class=\"svelte-1dmgykc\"> </h3> <div class=\"pills svelte-1dmgykc\"></div></div></div> <!>", 1), fx = /* @__PURE__ */ W("<div class=\"ks-empty\"> </div>"), px = /* @__PURE__ */ W("<div class=\"place svelte-1dmgykc\"> </div>"), mx = /* @__PURE__ */ W("<span class=\"would svelte-1dmgykc\"> </span>"), hx = /* @__PURE__ */ W("<tr><td class=\"ks-mono nowrap svelte-1dmgykc\"> </td><td class=\"nowrap svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link ks-mono\"> </button><!><!></td><td class=\"nowrap svelte-1dmgykc\"><span> </span><!></td><td class=\"svelte-1dmgykc\"> </td><td class=\"ks-clip ks-mono svelte-1dmgykc\"> </td><td class=\"ks-clip svelte-1dmgykc\"> </td></tr>"), gx = /* @__PURE__ */ W("<div class=\"more svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn\"> </button></div>"), _x = /* @__PURE__ */ W("<div class=\"results svelte-1dmgykc\"><table class=\"ks-table svelte-1dmgykc\"><thead><tr><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th></tr></thead><tbody></tbody></table></div> <!>", 1), e5 = /* @__PURE__ */ W("<div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <span class=\"legend svelte-1dmgykc\"><i class=\"stop svelte-1dmgykc\"></i> <i class=\"ok svelte-1dmgykc\"></i> </span></div> <div class=\"timeline svelte-1dmgykc\" role=\"img\"></div> <!></div> <div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <!></div>", 1), t5 = /* @__PURE__ */ W("<!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <!></div> <form class=\"filters svelte-1dmgykc\"><label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"></select></label> <label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"></select></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input svelte-1dmgykc\" placeholder=\"198.51.100.0/24\"/></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input svelte-1dmgykc\"/></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input cc-in svelte-1dmgykc\" maxlength=\"2\" placeholder=\"US\"/></label> <label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"><option> </option><!></select></label> <div class=\"buttons svelte-1dmgykc\"><button type=\"submit\" class=\"ks-btn primary\"> </button> <button type=\"button\" class=\"ks-btn\"> </button></div></form> <!> <!> <!></div> <!> <!> <!>", 1);
-function n5(e, t) {
+var p8 = /* @__PURE__ */ W("<p style=\"margin:0 0 10px\"><button type=\"button\" class=\"ks-btn small\"> </button></p>"), m8 = /* @__PURE__ */ W("<span class=\"ks-sub\"> </span>"), h8 = /* @__PURE__ */ W("<option> </option>"), g8 = /* @__PURE__ */ W("<p class=\"chip-line svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn small danger\"> </button> <button type=\"button\" class=\"ks-btn small\"> </button> <!></p>"), _8 = /* @__PURE__ */ W("<p class=\"chip-line svelte-1dmgykc\"> <button type=\"button\" class=\"ks-btn small\"> </button></p>"), ex = /* @__PURE__ */ W("<button type=\"button\" class=\"ks-btn small\"> </button>"), tx = /* @__PURE__ */ W("<p class=\"chip-line svelte-1dmgykc\"> <!> <!></p>"), nx = /* @__PURE__ */ W("<div class=\"ks-note error\" style=\"margin:14px 0\"> </div>"), rx = /* @__PURE__ */ W("<div class=\"ks-note good\" style=\"margin:14px 0\"> </div>"), ix = /* @__PURE__ */ W("<div class=\"col svelte-1dmgykc\"><span class=\"ok svelte-1dmgykc\"></span><span class=\"stop svelte-1dmgykc\"></span></div>"), ax = /* @__PURE__ */ W("<span class=\"cc svelte-1dmgykc\"> </span>"), ox = /* @__PURE__ */ W("<tr><td class=\"addr svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link ks-mono svelte-1dmgykc\"> </button><!></td><td class=\"r count svelte-1dmgykc\"> </td><td class=\"r act svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn small danger\"> </button></td></tr>"), sx = /* @__PURE__ */ W("<tr><td><button type=\"button\" class=\"ks-btn link\"> </button></td><td class=\"r count svelte-1dmgykc\"> </td></tr>"), cx = /* @__PURE__ */ W("<button type=\"button\"> <b class=\"svelte-1dmgykc\"> </b></button>"), lx = /* @__PURE__ */ W("<h3 class=\"svelte-1dmgykc\"> </h3> <div class=\"pills svelte-1dmgykc\"></div>", 1), ux = /* @__PURE__ */ W("<tr><td class=\"ua-name svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link\"> </button></td><td class=\"ua-full ks-mono svelte-1dmgykc\"> </td><td class=\"r count svelte-1dmgykc\"> </td></tr>"), dx = /* @__PURE__ */ W("<div class=\"agents svelte-1dmgykc\"><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table fixed svelte-1dmgykc\"><tbody></tbody></table></div>"), fx = /* @__PURE__ */ W("<div class=\"facets svelte-1dmgykc\"><div><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table\"><tbody></tbody></table></div> <div><h3 class=\"svelte-1dmgykc\"> </h3> <table class=\"ks-table\"><tbody></tbody></table> <!> <!> <!> <h3 class=\"svelte-1dmgykc\"> </h3> <div class=\"pills svelte-1dmgykc\"></div></div></div> <!>", 1), px = /* @__PURE__ */ W("<div class=\"ks-empty\"> </div>"), mx = /* @__PURE__ */ W("<div class=\"place svelte-1dmgykc\"> </div>"), hx = /* @__PURE__ */ W("<span class=\"would svelte-1dmgykc\"> </span>"), gx = /* @__PURE__ */ W("<tr><td class=\"ks-mono nowrap svelte-1dmgykc\"> </td><td class=\"nowrap svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn link ks-mono\"> </button><!><!></td><td class=\"nowrap svelte-1dmgykc\"><span> </span><!></td><td class=\"svelte-1dmgykc\"> </td><td class=\"ks-clip ks-mono svelte-1dmgykc\"> </td><td class=\"ks-clip svelte-1dmgykc\"> </td></tr>"), _x = /* @__PURE__ */ W("<div class=\"more svelte-1dmgykc\"><button type=\"button\" class=\"ks-btn\"> </button></div>"), e5 = /* @__PURE__ */ W("<div class=\"results svelte-1dmgykc\"><table class=\"ks-table svelte-1dmgykc\"><thead><tr><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th><th class=\"svelte-1dmgykc\"> </th></tr></thead><tbody></tbody></table></div> <!>", 1), t5 = /* @__PURE__ */ W("<div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <span class=\"legend svelte-1dmgykc\"><i class=\"stop svelte-1dmgykc\"></i> <i class=\"ok svelte-1dmgykc\"></i> </span></div> <div class=\"timeline svelte-1dmgykc\" role=\"img\"></div> <!></div> <div class=\"ks-card\" style=\"margin-top:16px\"><div class=\"ks-card-head\"><h2> </h2> <button type=\"button\" class=\"ks-btn small\"> </button></div> <!></div>", 1), n5 = /* @__PURE__ */ W("<!> <div class=\"ks-card\"><div class=\"ks-card-head\"><h2> <!></h2> <!></div> <form class=\"filters svelte-1dmgykc\"><label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"></select></label> <label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"></select></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input svelte-1dmgykc\" placeholder=\"198.51.100.0/24\"/></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input svelte-1dmgykc\"/></label> <label class=\"svelte-1dmgykc\"><span> </span><input class=\"ks-input cc-in svelte-1dmgykc\" maxlength=\"2\" placeholder=\"US\"/></label> <label class=\"svelte-1dmgykc\"><span> </span> <select class=\"ks-select svelte-1dmgykc\"><option> </option><!></select></label> <div class=\"buttons svelte-1dmgykc\"><button type=\"submit\" class=\"ks-btn primary\"> </button> <button type=\"button\" class=\"ks-btn\"> </button></div></form> <!> <!> <!></div> <!> <!> <!>", 1);
+function r5(e, t) {
 	mt(t, !0);
 	let n = mh(t, "start", 3, null), r = [
 		{
@@ -6678,8 +6681,8 @@ function n5(e, t) {
 		second: "2-digit"
 	}), E = /* @__PURE__ */ P(() => Math.max(1, ...(H(l)?.result.timeline ?? []).map((e) => e[0] + e[1]))), D = (e) => (e / 1048576).toLocaleString(void 0, { maximumFractionDigits: 1 });
 	g();
-	var O = t5(), ee = R(O), te = (e) => {
-		var n = f8(), r = L(n), i = z(r);
+	var O = n5(), ee = R(O), te = (e) => {
+		var n = p8(), r = L(n), i = z(r);
 		N(n), V((e) => K(i, `\u2190 ${e ?? ""}`), [() => Q("tab_live")]), U("click", r, function(...e) {
 			t.back?.apply(this, e);
 		}), G(e, n);
@@ -6696,7 +6699,7 @@ function n5(e, t) {
 	}
 	N(re);
 	var oe = B(re, 2), A = (e) => {
-		var t = p8(), n = z(t, !0);
+		var t = m8(), n = z(t, !0);
 		V((e) => K(n, e), [() => Q("logs_usage", {
 			days: pg(H(l).usage.days),
 			max: pg(H(l).history_days ?? 5),
@@ -6708,14 +6711,14 @@ function n5(e, t) {
 	}), N(k);
 	var se = B(k, 2), ce = L(se), j = L(ce), le = z(j, !0), M = B(j, 2);
 	J(M, 21, () => r, (e) => e.id, (e, t) => {
-		var n = m8(), r = z(n, !0), i = {};
+		var n = h8(), r = z(n, !0), i = {};
 		V(() => {
 			K(r, H(t).label), i !== (i = H(t).id) && (n.value = (n.__value = i) ?? "");
 		}), G(e, n);
 	}), N(M), um(M), N(ce);
 	var ue = B(ce, 2), de = L(ue), fe = z(de, !0), pe = B(de, 2);
 	J(pe, 21, () => i, (e) => e.id, (e, t) => {
-		var n = m8(), r = z(n, !0), i = {};
+		var n = h8(), r = z(n, !0), i = {};
 		V(() => {
 			K(r, H(t).label), i !== (i = H(t).id) && (n.value = (n.__value = i) ?? "");
 		}), G(e, n);
@@ -6728,7 +6731,7 @@ function n5(e, t) {
 	X(st), N(it);
 	var ct = B(it, 2), lt = L(ct), ut = z(lt, !0), dt = B(lt, 2), ft = L(dt), pt = z(ft, !0);
 	ft.value = ft.__value = "", J(B(ft), 16, () => a, (e) => e, (e, t) => {
-		var n = m8(), r = z(n, !0), i = {};
+		var n = h8(), r = z(n, !0), i = {};
 		V((e) => {
 			K(r, e), i !== (i = t) && (n.value = (n.__value = i) ?? "");
 		}, [() => o(t)]), G(e, n);
@@ -6736,7 +6739,7 @@ function n5(e, t) {
 	var gt = B(ct, 2), _t = L(gt), en = z(_t, !0), tn = B(_t, 2), nn = z(tn, !0);
 	N(gt), N(se);
 	var rn = B(se, 2), an = (e) => {
-		var t = h8(), n = L(t), r = z(n, !0), i = B(n, 2), a = z(i, !0), o = B(i, 2);
+		var t = g8(), n = L(t), r = z(n, !0), i = B(n, 2), a = z(i, !0), o = B(i, 2);
 		{
 			let e = /* @__PURE__ */ P(() => Q("cc_btn_help"));
 			n1(o, { get text() {
@@ -6751,7 +6754,7 @@ function n5(e, t) {
 		H(on) && e(an);
 	});
 	var sn = B(rn, 2), cn = (e) => {
-		var t = g8(), n = L(t), r = B(n), i = z(r);
+		var t = _8(), n = L(t), r = B(n), i = z(r);
 		N(t), V((e) => {
 			K(n, `${e ?? ""}: `), K(i, `${H(c).rule ?? ""} \u2715`);
 		}, [() => Q("f_rule")]), U("click", r, () => v("rule", H(c).rule)), G(e, t);
@@ -6760,15 +6763,15 @@ function n5(e, t) {
 		H(c).rule && e(cn);
 	});
 	var ln = B(sn, 2), un = (e) => {
-		var t = ex(), n = L(t), r = B(n), i = (e) => {
-			var t = _8(), n = z(t);
+		var t = tx(), n = L(t), r = B(n), i = (e) => {
+			var t = ex(), n = z(t);
 			V((e) => K(n, `${e ?? ""} \u2715`), [() => y(H(c).region, 1)]), U("click", t, () => b("region", H(c).region)), G(e, t);
 		};
 		q(r, (e) => {
 			H(c).region && e(i);
 		});
 		var a = B(r, 2), o = (e) => {
-			var t = _8(), n = z(t);
+			var t = ex(), n = z(t);
 			V((e) => K(n, `${e ?? ""} \u2715`), [() => y(H(c).city, H(c).city.split(":").length > 2 ? 2 : 1)]), U("click", t, () => b("city", H(c).city)), G(e, t);
 		};
 		q(a, (e) => {
@@ -6779,14 +6782,14 @@ function n5(e, t) {
 		(H(c).region || H(c).city) && e(un);
 	}), N(ne);
 	var dn = B(ne, 2), fn = (e) => {
-		var t = tx(), n = z(t, !0);
+		var t = nx(), n = z(t, !0);
 		V(() => K(n, H(d))), G(e, t);
 	};
 	q(dn, (e) => {
 		H(d) && e(fn);
 	});
 	var pn = B(dn, 2), mn = (e) => {
-		var t = nx(), n = z(t, !0);
+		var t = rx(), n = z(t, !0);
 		V(() => K(n, H(m))), G(e, t);
 	};
 	q(pn, (e) => {
@@ -6794,11 +6797,11 @@ function n5(e, t) {
 	});
 	var hn = B(pn, 2), gn = (e) => {
 		let t = /* @__PURE__ */ P(() => H(l).result);
-		var n = e5(), r = R(n), i = L(r), a = L(i), s = z(a, !0), d = B(a, 2), m = B(L(d)), h = B(m, 2, !0);
+		var n = t5(), r = R(n), i = L(r), a = L(i), s = z(a, !0), d = B(a, 2), m = B(L(d)), h = B(m, 2, !0);
 		N(d), N(i);
 		var S = B(i, 2);
 		J(S, 21, () => H(t).timeline, lp, (e, t) => {
-			var n = rx(), r = L(n), i = B(r);
+			var n = ix(), r = L(n), i = B(r);
 			N(n), V((e) => {
 				Z(n, "title", e), om(r, `height:${H(t)[0] / H(E) * 100}%`), om(i, `height:${H(t)[1] / H(E) * 100}%`);
 			}, [() => Q("logs_bucket", {
@@ -6807,10 +6810,10 @@ function n5(e, t) {
 			})]), G(e, n);
 		}), N(S);
 		var D = B(S, 2), O = (e) => {
-			var n = dx(), r = R(n), i = L(r), a = L(i), s = z(a, !0), l = B(a, 2), u = L(l);
+			var n = fx(), r = R(n), i = L(r), a = L(i), s = z(a, !0), l = B(a, 2), u = L(l);
 			J(u, 21, () => H(t).top_ips, (e) => e.key, (e, t) => {
-				var n = ax(), r = L(n), i = L(r), a = z(i, !0), o = B(i), s = (e) => {
-					var n = ix(), r = z(n, !0);
+				var n = ox(), r = L(n), i = L(r), a = z(i, !0), o = B(i), s = (e) => {
+					var n = ax(), r = z(n, !0);
 					V(() => K(r, H(t).country)), G(e, n);
 				};
 				q(o, (e) => {
@@ -6827,7 +6830,7 @@ function n5(e, t) {
 			}), N(u), N(l), N(i);
 			var d = B(i, 2), f = L(d), p = z(f, !0), m = B(f, 2), h = L(m);
 			J(h, 21, () => H(t).top_rules, (e) => e.key, (e, t) => {
-				var n = ox(), r = L(n), i = L(r), a = z(i, !0);
+				var n = sx(), r = L(n), i = L(r), a = z(i, !0);
 				N(r);
 				var o = z(B(r), !0);
 				N(n), V((e) => {
@@ -6835,9 +6838,9 @@ function n5(e, t) {
 				}, [() => pg(H(t).count)]), U("click", i, () => v("rule", H(t).key)), G(e, n);
 			}), N(h), N(m);
 			var _ = B(m, 2), x = (e) => {
-				var n = cx(), r = R(n), i = z(r, !0), a = B(r, 2);
+				var n = lx(), r = R(n), i = z(r, !0), a = B(r, 2);
 				J(a, 21, () => H(t).top_countries, (e) => e.key, (e, t) => {
-					var n = sx();
+					var n = cx();
 					let r;
 					var i = L(n), a = z(B(i), !0);
 					N(n), V((e) => {
@@ -6851,9 +6854,9 @@ function n5(e, t) {
 				H(t).top_countries.length && e(x);
 			});
 			var S = B(_, 2), w = (e) => {
-				var n = cx(), r = R(n), i = z(r, !0), a = B(r, 2);
+				var n = lx(), r = R(n), i = z(r, !0), a = B(r, 2);
 				J(a, 21, () => H(t).top_regions, (e) => e.key, (e, t) => {
-					var n = sx();
+					var n = cx();
 					let r;
 					var i = L(n), a = z(B(i), !0);
 					N(n), V((e, o) => {
@@ -6865,9 +6868,9 @@ function n5(e, t) {
 				H(t).top_regions?.length && e(w);
 			});
 			var T = B(S, 2), E = (e) => {
-				var n = cx(), r = R(n), i = z(r, !0), a = B(r, 2);
+				var n = lx(), r = R(n), i = z(r, !0), a = B(r, 2);
 				J(a, 21, () => H(t).top_cities, (e) => e.key, (e, t) => {
-					var n = sx();
+					var n = cx();
 					let r;
 					var i = L(n), a = z(B(i), !0);
 					N(n), V((e, o, s) => {
@@ -6884,7 +6887,7 @@ function n5(e, t) {
 			});
 			var D = B(T, 2), O = z(D, !0), ee = B(D, 2);
 			J(ee, 21, () => H(t).pages, (e) => e.key, (e, t) => {
-				var n = sx();
+				var n = cx();
 				let r;
 				var i = L(n), a = z(B(i), !0);
 				N(n), V((e, o) => {
@@ -6892,9 +6895,9 @@ function n5(e, t) {
 				}, [() => o(H(t).key), () => pg(H(t).count)]), U("click", n, () => v("page", H(t).key)), G(e, n);
 			}), N(ee), N(d), N(r);
 			var te = B(r, 2), ne = (e) => {
-				var n = ux(), r = L(n), i = z(r, !0), a = B(r, 2), o = L(a);
+				var n = dx(), r = L(n), i = z(r, !0), a = B(r, 2), o = L(a);
 				J(o, 21, () => H(t).top_agents, (e) => e.key, (e, t) => {
-					var n = lx(), r = L(n), i = L(r), a = z(i, !0);
+					var n = ux(), r = L(n), i = L(r), a = z(i, !0);
 					N(r);
 					var o = B(r), s = z(o, !0), l = z(B(o), !0);
 					N(n), V((e, n) => {
@@ -6920,10 +6923,10 @@ function n5(e, t) {
 		var ee = B(r, 2), te = L(ee), ne = L(te), k = z(ne, !0), re = B(ne, 2), ie = z(re, !0);
 		N(te);
 		var ae = B(te, 2), oe = (e) => {
-			var t = fx(), n = z(t, !0);
+			var t = px(), n = z(t, !0);
 			V((e) => K(n, e), [() => Q("logs_empty")]), G(e, t);
 		}, A = (e) => {
-			var t = _x(), n = R(t), r = L(n), i = L(r), a = L(i), o = L(a), s = z(o, !0), c = B(o), l = z(c, !0), d = B(c), m = z(d, !0), h = B(d), g = z(h, !0), y = B(h), b = z(y, !0), S = z(B(y), !0);
+			var t = e5(), n = R(t), r = L(n), i = L(r), a = L(i), o = L(a), s = z(o, !0), c = B(o), l = z(c, !0), d = B(c), m = z(d, !0), h = B(d), g = z(h, !0), y = B(h), b = z(y, !0), S = z(B(y), !0);
 			N(a), N(i);
 			var C = B(i);
 			J(C, 23, () => H(u), (e, t) => e.ts + ":" + e.seq + ":" + t, (e, t) => {
@@ -6931,8 +6934,8 @@ function n5(e, t) {
 					key: H(t).action,
 					tone: "idle"
 				});
-				var r = hx(), i = L(r), a = z(i, !0), o = B(i), s = L(o), c = z(s, !0), l = B(s), u = (e) => {
-					var n = ix(), r = z(n, !0);
+				var r = gx(), i = L(r), a = z(i, !0), o = B(i), s = L(o), c = z(s, !0), l = B(s), u = (e) => {
+					var n = ax(), r = z(n, !0);
 					V((e) => {
 						Z(n, "title", e), K(r, H(t).country);
 					}, [() => x(H(t))]), G(e, n);
@@ -6941,14 +6944,14 @@ function n5(e, t) {
 					H(t).country && e(u);
 				});
 				var d = B(l), f = (e) => {
-					var n = px(), r = z(n, !0);
+					var n = mx(), r = z(n, !0);
 					V((e) => K(r, e), [() => x(H(t))]), G(e, n);
 				};
 				q(d, (e) => {
 					(H(t).city || H(t).region) && e(f);
 				}), N(o);
 				var p = B(o), m = L(p), h = z(m, !0), g = B(m), _ = (e) => {
-					var t = mx(), n = z(t, !0);
+					var t = hx(), n = z(t, !0);
 					V((e, r) => {
 						Z(t, "title", e), K(n, r);
 					}, [() => Q("not_enforced_title"), () => Q("not_enforced")]), G(e, t);
@@ -6967,7 +6970,7 @@ function n5(e, t) {
 				]), U("click", s, () => v("ip", H(t).ip)), G(e, r);
 			}), N(C), N(r), N(n);
 			var w = B(n, 2), E = (e) => {
-				var t = gx(), n = L(t), r = z(n, !0);
+				var t = _x(), n = L(t), r = z(n, !0);
 				N(t), V((e) => {
 					n.disabled = H(f), K(r, e);
 				}, [() => Q("load_older")]), U("click", n, _), G(e, t);
@@ -7032,18 +7035,18 @@ function n5(e, t) {
 }
 rf(["click", "change"]);
 // src/lib/validate.js
-var r5 = /^[A-Za-z0-9]{2}$/, i5 = /^(\d{1,3})(\.\d{1,3}){3}(\/\d{1,2})?$/, a5 = /^[0-9A-Fa-f:]+(\/\d{1,3})?$/;
-function o5(e) {
+var i5 = /^[A-Za-z0-9]{2}$/, a5 = /^(\d{1,3})(\.\d{1,3}){3}(\/\d{1,2})?$/, o5 = /^[0-9A-Fa-f:]+(\/\d{1,3})?$/;
+function s5(e) {
 	let t = e.trim();
-	if (i5.test(t)) {
+	if (a5.test(t)) {
 		let [e, n] = t.split("/");
 		return e.split(".").every((e) => Number(e) <= 255) && (n === void 0 || Number(n) <= 32);
 	}
-	return t.includes(":") && a5.test(t) && (!t.includes("/") || Number(t.split("/")[1]) <= 128);
+	return t.includes(":") && o5.test(t) && (!t.includes("/") || Number(t.split("/")[1]) <= 128);
 }
-function s5(e, { home: t = [] } = {}) {
+function c5(e, { home: t = [] } = {}) {
 	let n = [], r = e?.policy ?? {}, i = (e) => (e ?? []).map((e) => String(e).trim().toUpperCase()), a = i(r.block_countries), o = i(r.check_countries);
-	for (let e of [...a, ...o]) r5.test(e) || n.push({
+	for (let e of [...a, ...o]) i5.test(e) || n.push({
 		key: "v_country",
 		vars: { value: e }
 	});
@@ -7075,7 +7078,7 @@ function s5(e, { home: t = [] } = {}) {
 		[r.deny_cidrs, "f_deny"],
 		[e?.client_ip?.trusted_proxies, "f_relays"]
 	]) {
-		let e = (t ?? []).find((e) => String(e).trim() && !o5(String(e)));
+		let e = (t ?? []).find((e) => String(e).trim() && !s5(String(e)));
 		e && n.push({
 			key: "v_address",
 			vars: {
@@ -7098,7 +7101,7 @@ function s5(e, { home: t = [] } = {}) {
 			key: "v_app_dup",
 			vars: { value: t }
 		}), p.push(t.toLowerCase());
-		let r = (e.cidrs ?? []).find((e) => String(e).trim() && !o5(String(e)));
+		let r = (e.cidrs ?? []).find((e) => String(e).trim() && !s5(String(e)));
 		if (r) {
 			n.push({
 				key: "v_address",
@@ -7135,11 +7138,11 @@ function s5(e, { home: t = [] } = {}) {
 	return n;
 }
 // src/assets/mascot.svg
-var c5 = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", l5 = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"> </button>"), u5 = /* @__PURE__ */ W("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), d5 = /* @__PURE__ */ W("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), f5 = /* @__PURE__ */ W("<div class=\"ks-empty\"> </div>"), p5 = /* @__PURE__ */ W("<span class=\"err svelte-1n46o8q\"> </span>"), m5 = /* @__PURE__ */ W("<span class=\"good svelte-1n46o8q\"> </span>"), h5 = /* @__PURE__ */ W("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), g5 = /* @__PURE__ */ W("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
+var l5 = "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20500'%20role='img'%20aria-labelledby='t'%3e%3ctitle%20id='t'%3eThe%20Koha%20Sentinel,%20a%20sly%20hedgehog%20with%20an%20S%20emblem%20on%20his%20chest%3c/title%3e%3cellipse%20cx='205'%20cy='478'%20rx='92'%20ry='10'%20fill='%2314211f'%20opacity='.12'/%3e%3cpath%20d='M141.4,360.5%20L128.0,402.5%20L125.8,334.0%20L107.1,369.4%20L114.4,301.9%20L91.3,328.7%20L107.7,266.1%20L81.5,282.8%20L106.1,228.6%20L78.4,234.2%20L109.7,191.6%20L82.0,185.7%20L118.3,157.0%20L92.2,140.1%20L131.5,126.9%20L108.4,99.9%20L148.3,103.0%20L129.7,67.4%20L168.0,86.6%20L154.8,44.5%20L189.4,78.7%20L182.4,32.4%20L211.3,79.7%20L210.8,31.8%20L232.5,89.5%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M149.8,343.5%20L136.3,367.2%20L136.1,314.1%20L119.6,330.3%20L127.3,279.0%20L109.0,286.5%20L124.0,241.0%20L105.3,239.2%20L126.5,202.7%20L108.7,191.8%20L134.5,167.0%20L118.9,147.8%20L147.4,136.5%20L135.3,110.5%20L164.4,113.6%20L156.6,82.5%20L184.2,99.8%20L181.2,66.0%20L205.3,96.1%20L207.4,62.2%20L226.1,102.9%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M170,268%20C132,258%20104,276%2076,262%20C90,286%2084,300%2066,314%20C104,320%20138,304%20176,292%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M172,262%20C136,246%20112,258%2084,240%20C94,264%2090,280%2072,292%20C110,300%20142,286%20178,284%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M236,300%20C262,304%20282,286%20286,258'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M222,388%20L228,446'%20stroke='%23123a33'%20stroke-width='20'%20stroke-linecap='round'/%3e%3cpath%20d='M210,452%20C210,438%20228,432%20246,436%20C264,440%20276,452%20274,464%20C254,470%20226,470%20210,464%20Z'%20fill='%23123a33'/%3e%3cpath%20d='M214,440%20C222,432%20240,432%20250,438%20L246,448%20C236,444%20224,444%20214,450%20Z'%20fill='%23b97514'/%3e%3cpath%20d='M186,390%20L180,448'%20stroke='%231d6f5c'%20stroke-width='22'%20stroke-linecap='round'/%3e%3cpath%20d='M160,456%20C160,440%20180,434%20200,438%20C220,442%20234,456%20232,470%20C210,476%20178,476%20160,470%20Z'%20fill='%2314211f'/%3e%3cpath%20d='M164,444%20C174,434%20194,434%20206,440%20L202,452%20C190,448%20176,448%20164,454%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M204,262%20C240,262%20256,296%20252,340%20C250,376%20236,402%20206,404%20C176,406%20160,380%20160,344%20C160,300%20172,262%20204,262%20Z'%20fill='%231d6f5c'/%3e%3cpath%20d='M216,280%20C240,282%20250,308%20246,342%20C244,372%20232,392%20212,394%20C194,394%20186,372%20186,344%20C186,310%20196,280%20216,280%20Z'%20fill='%23f7ecd6'/%3e%3cg%20transform='translate(219,334)%20skewY(-4)'%3e%3cpath%20d='M0,-36%20L24,-27%20C24,2%2015,22%200,31%20C-15,22%20-24,2%20-24,-27%20Z'%20fill='%23e9a23b'%20stroke='%23b97514'%20stroke-width='3.5'%20stroke-linejoin='round'/%3e%3cpath%20d='M10,-15%20C7,-22%20-11,-22%20-11,-12%20C-11,-2%2011,-5%2011,6%20C11,17%20-9,16%20-12,9'%20stroke='%23123a33'%20stroke-width='6.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/g%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%23123a33'%20stroke-width='27'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%231d6f5c'%20stroke-width='21'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M176,292%20C150,304%20144,332%20158,352'%20stroke='%232a8a73'%20stroke-width='5'%20stroke-linecap='round'%20fill='none'%20opacity='.5'%20transform='translate(-6,-2)'/%3e%3ccircle%20cx='162'%20cy='356'%20r='14'%20fill='%23f7ecd6'/%3e%3cpath%20d='M162,254%20C186,276%20236,278%20262,256%20C264,272%20256,286%20242,290%20C218,298%20190,296%20172,288%20C162,282%20158,268%20162,254%20Z'%20fill='%23e9a23b'/%3e%3cpath%20d='M172,272%20C196,286%20230,286%20252,272'%20stroke='%23b97514'%20stroke-width='3'%20fill='none'%20stroke-linecap='round'%20opacity='.7'/%3e%3cg%20transform='translate(262,92)%20rotate(22)'%3e%3cellipse%20rx='15'%20ry='20'%20fill='%23123a33'/%3e%3c/g%3e%3cpath%20d='M131.8,211.0%20L109.6,225.0%20L121.7,184.8%20L96.0,191.0%20L120.8,156.8%20L94.4,154.6%20L129.1,130.0%20L104.9,119.6%20L145.8,107.2%20L126.2,89.8%20L169.1,90.9%20L156.3,68.3%20L196.5,82.7%20L191.8,57.3%20L225.2,83.7%20L229.1,58.1%20L252.0,93.5%20Z'%20fill='%232a8a73'/%3e%3cg%20transform='translate(160,104)%20rotate(-28)'%3e%3cellipse%20rx='21'%20ry='26'%20fill='%231d6f5c'/%3e%3cellipse%20cx='2'%20cy='4'%20rx='11'%20ry='15'%20fill='%23e7a48f'/%3e%3c/g%3e%3cellipse%20cx='212'%20cy='172'%20rx='90'%20ry='82'%20fill='%231d6f5c'/%3e%3cpath%20d='M214,122%20C236,104%20280,112%20296,150%20C300,162%20302,172%20306,180%20C322,186%20334,196%20332,208%20C330,222%20312,228%20298,232%20C286,252%20262,264%20236,264%20C196,264%20166,236%20164,196%20C162,158%20186,128%20214,122%20Z'%20fill='%23f7ecd6'/%3e%3cpath%20d='M176,226%20C196,256%20258,262%20292,236%20C280,256%20258,266%20236,266%20C208,266%20186,250%20176,226%20Z'%20fill='%23e9d8b8'/%3e%3cellipse%20cx='226'%20cy='170'%20rx='24'%20ry='27'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='236'%20cy='176'%20r='12'%20fill='%2314211f'/%3e%3ccircle%20cx='240'%20cy='171'%20r='3.6'%20fill='%23fff'/%3e%3cellipse%20cx='278'%20cy='168'%20rx='15'%20ry='23'%20fill='%23fff'%20stroke='%2314211f'%20stroke-width='3'/%3e%3ccircle%20cx='284'%20cy='174'%20r='9'%20fill='%2314211f'/%3e%3ccircle%20cx='287'%20cy='170'%20r='2.8'%20fill='%23fff'/%3e%3cpath%20d='M199,168%20C201,138%20251,138%20253,168%20C240,154%20212,154%20199,168%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M200,168%20C213,154%20240,154%20252,168'%20stroke='%2314211f'%20stroke-width='5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M261,162%20C263,138%20293,136%20295,158%20C286,148%20270,150%20261,162%20Z'%20fill='%23f7ecd6'%20stroke='%23f7ecd6'%20stroke-width='5'/%3e%3cpath%20d='M262,162%20C270,150%20286,148%20294,158'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M196,148%20C212,138%20236,140%20254,152'%20stroke='%23123a33'%20stroke-width='7.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M264,136%20C276,122%20290,122%20300,132'%20stroke='%23123a33'%20stroke-width='7'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M318,190%20C328,188%20338,196%20336,206%20C334,214%20320,214%20314,206%20C310,200%20312,192%20318,190%20Z'%20fill='%2314211f'/%3e%3cellipse%20cx='324'%20cy='196'%20rx='4'%20ry='2.2'%20fill='%23fff'%20opacity='.6'/%3e%3cpath%20d='M238,238%20C258,246%20284,242%20304,228'%20stroke='%2314211f'%20stroke-width='4.5'%20fill='none'%20stroke-linecap='round'/%3e%3cpath%20d='M236,230%20C232,234%20232,240%20236,246'%20stroke='%2314211f'%20stroke-width='4'%20fill='none'%20stroke-linecap='round'/%3e%3cellipse%20cx='204'%20cy='212'%20rx='12'%20ry='7'%20fill='%23e7a48f'%20opacity='.45'/%3e%3ccircle%20cx='288'%20cy='256'%20r='13'%20fill='%23f7ecd6'/%3e%3cpath%20d='M290,248%20C294,242%20298,238%20304,236'%20stroke='%23f7ecd6'%20stroke-width='8'%20stroke-linecap='round'%20fill='none'/%3e%3cpath%20d='M278,262%20C284,268%20294,268%20300,260'%20stroke='%23e9d8b8'%20stroke-width='2.5'%20stroke-linecap='round'%20fill='none'/%3e%3c/svg%3e", u5 = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"> </button>"), d5 = /* @__PURE__ */ W("<div class=\"ks-note warn\"> <button type=\"button\" class=\"ks-btn small primary\"> </button></div>"), f5 = /* @__PURE__ */ W("<div class=\"ks-note error\"> <button type=\"button\" class=\"ks-btn small\"> </button></div>"), p5 = /* @__PURE__ */ W("<div class=\"ks-empty\"> </div>"), m5 = /* @__PURE__ */ W("<span class=\"err svelte-1n46o8q\"> </span>"), h5 = /* @__PURE__ */ W("<span class=\"good svelte-1n46o8q\"> </span>"), g5 = /* @__PURE__ */ W("<div><div class=\"msg svelte-1n46o8q\" aria-live=\"polite\"><!></div> <button type=\"button\" class=\"ks-btn\"> </button> <button type=\"button\" class=\"ks-btn primary\"> </button></div>"), _5 = /* @__PURE__ */ W("<header class=\"top svelte-1n46o8q\"><div class=\"brand svelte-1n46o8q\"><img alt=\"\" width=\"44\" height=\"55\"/> <div><h1 class=\"svelte-1n46o8q\">Koha Sentinel</h1> <p class=\"ks-sub\"> </p></div></div> <span> </span></header> <div class=\"tabs svelte-1n46o8q\" role=\"tablist\" tabindex=\"-1\"></div> <div role=\"tabpanel\"><!></div> <!>", 1);
 rf(["keydown", "click"]);
 // src/main.js
-var _5 = document.getElementById("koha-sentinel");
-_5 && (_5.replaceChildren(), function(e, t) {
+var e7 = document.getElementById("koha-sentinel");
+e7 && (e7.replaceChildren(), function(e, t) {
 	return function(e, t) {
 		return tp(e, t);
 	}(e, t);
@@ -7222,13 +7225,17 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			I(f, e.message, !0);
 		}
 	}
-	async function y() {
+	let y = 0;
+	async function b() {
 		try {
 			I(g, await og("/setup"), !0);
-		} catch {}
+		} catch {
+			return;
+		}
+		H(g).updating ? ++y > 8 ? (H(g).updating = 0, y = 0) : setTimeout(b, 2e3) : y = 0;
 	}
-	async function b() {
-		let e = s5(rt(H(d)), { home: H(g)?.status?.live?.country_main ?? [] });
+	async function x() {
+		let e = c5(rt(H(d)), { home: H(g)?.status?.live?.country_main ?? [] });
 		if (e.length) I(p, e.map((e) => Q(e.key, {
 			...e.vars,
 			field: e.vars.field ? Q(e.vars.field) : ""
@@ -7237,7 +7244,7 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			I(m, !0), I(p, ""), I(h, "");
 			try {
 				let e = await ug(rt(H(d)));
-				I(u, l(e.settings), !0), I(d, structuredClone(l(e.settings)), !0), I(h, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => I(h, ""), 6e3), y();
+				I(u, l(e.settings), !0), I(d, structuredClone(l(e.settings)), !0), I(h, e.live ? Q("saved_live") : Q("saved_later"), !0), setTimeout(() => I(h, ""), 6e3), b();
 			} catch (e) {
 				I(p, e.message, !0);
 			} finally {
@@ -7245,10 +7252,10 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			}
 		}
 	}
-	function x() {
+	function S() {
 		I(d, structuredClone(rt(H(u))), !0), I(p, "");
 	}
-	async function S() {
+	async function C() {
 		try {
 			let e = await og("/settings/defaults"), t = H(d)?.server?.mode;
 			I(d, structuredClone(l(e.settings)), !0), t && (H(d).server.mode = t), I(p, "");
@@ -7256,7 +7263,7 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			I(p, e.message, !0);
 			return;
 		}
-		if (await b(), !H(p)) {
+		if (await x(), !H(p)) {
 			try {
 				await sg("/start-over"), I(h, Q("start_over_done"), !0);
 			} catch {
@@ -7265,19 +7272,19 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			setTimeout(() => I(h, ""), 8e3);
 		}
 	}
-	async function C(e) {
+	async function w(e) {
 		let t = await og("/settings"), n = structuredClone(l(t.settings));
 		n.client_ip.trusted_proxies = [.../* @__PURE__ */ new Set([...n.client_ip.trusted_proxies ?? [], e])];
 		let r = await ug(n);
 		I(u, l(r.settings), !0), I(d, structuredClone(l(r.settings)), !0);
 	}
-	async function w(e) {
+	async function T(e) {
 		let t = await og("/settings"), n = structuredClone(l(t.settings)), r = e + (e.includes(":") ? "/128" : "/32");
 		n.policy.deny_cidrs = [.../* @__PURE__ */ new Set([...n.policy.deny_cidrs ?? [], r])];
 		let i = await ug(n);
 		return I(u, l(i.settings), !0), I(d, structuredClone(l(i.settings)), !0), r;
 	}
-	async function T(e, t) {
+	async function E(e, t) {
 		let n = await og("/settings"), r = structuredClone(l(n.settings)), i = e.toUpperCase();
 		for (let e of ["block_countries", "check_countries"]) r.policy[e] = (r.policy[e] ?? []).filter((e) => e.toUpperCase() !== i);
 		r.policy[t] = [...r.policy[t], i];
@@ -7285,9 +7292,9 @@ _5 && (_5.replaceChildren(), function(e, t) {
 		I(u, l(a.settings), !0), I(d, structuredClone(l(a.settings)), !0);
 	}
 	hh(() => {
-		v(), y();
+		v(), b();
 	});
-	let E = /* @__PURE__ */ P(() => {
+	let D = /* @__PURE__ */ P(() => {
 		let e = H(g)?.status;
 		if (!e) return {
 			tone: "idle",
@@ -7317,43 +7324,43 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			text: Q("state_off")
 		};
 	});
-	var D = g5(), O = R(D), ee = L(O), te = L(ee), ne = B(te, 2), k = z(B(L(ne), 2), !0);
-	N(ne), N(ee);
-	var re = B(ee, 2), ie = z(re, !0);
-	N(O);
-	var ae = B(O, 2);
-	J(ae, 21, () => a, (e) => e.id, (e, t) => {
-		var n = l5();
+	var O = _5(), ee = R(O), te = L(ee), ne = L(te), k = B(ne, 2), re = z(B(L(k), 2), !0);
+	N(k), N(te);
+	var ie = B(te, 2), ae = z(ie, !0);
+	N(ee);
+	var oe = B(ee, 2);
+	J(oe, 21, () => a, (e) => e.id, (e, t) => {
+		var n = u5();
 		let r;
 		var i = z(n, !0);
 		V(() => {
 			Z(n, "id", `ks-tab-${H(t).id ?? ""}`), Z(n, "aria-selected", H(o) === H(t).id), Z(n, "tabindex", H(o) === H(t).id ? 0 : -1), r = Y(n, 1, "svelte-1n46o8q", null, r, { active: H(o) === H(t).id }), K(i, H(t).label);
 		}), U("click", n, () => I(o, H(t).id, !0)), G(e, n);
-	}), N(ae);
-	var oe = B(ae, 2), A = L(oe), se = (e) => {
+	}), N(oe);
+	var A = B(oe, 2), se = L(A), ce = (e) => {
 		ev(e, {
 			get setup() {
 				return H(g);
 			},
 			goSetup: () => I(o, "setup"),
-			trustProxy: C,
-			alwaysBlock: w,
+			trustProxy: w,
+			alwaysBlock: T,
 			openLogs: c
 		});
-	}, ce = (e) => {
-		n5(e, {
-			setCountry: T,
+	}, j = (e) => {
+		r5(e, {
+			setCountry: E,
 			get start() {
 				return H(s);
 			},
 			back: () => I(o, "live")
 		});
-	}, j = (e) => {
-		d8(e, {
+	}, le = (e) => {
+		f8(e, {
 			get version() {
 				return r();
 			},
-			reload: y,
+			reload: b,
 			get setup() {
 				return H(g);
 			},
@@ -7361,27 +7368,27 @@ _5 && (_5.replaceChildren(), function(e, t) {
 				I(g, e, !0);
 			}
 		});
-	}, le = (e) => {
-		var t = u5(), n = L(t), r = B(n), i = z(r, !0);
+	}, M = (e) => {
+		var t = d5(), n = L(t), r = B(n), i = z(r, !0);
 		N(t), V((e, t) => {
 			K(n, `${e ?? ""} `), K(i, t);
 		}, [() => Q("install_first"), () => Q("open_setup")]), U("click", r, () => I(o, "setup")), G(e, t);
-	}, M = (e) => {
-		var t = d5(), n = L(t), r = B(n), i = z(r, !0);
+	}, ue = (e) => {
+		var t = f5(), n = L(t), r = B(n), i = z(r, !0);
 		N(t), V((e) => {
 			K(n, `${H(f) ?? ""} `), K(i, e);
 		}, [() => Q("try_again")]), U("click", r, v), G(e, t);
-	}, ue = (e) => {
-		var t = f5(), n = z(t, !0);
-		V((e) => K(n, e), [() => Q("loading_settings")]), G(e, t);
 	}, de = (e) => {
+		var t = p5(), n = z(t, !0);
+		V((e) => K(n, e), [() => Q("loading_settings")]), G(e, t);
+	}, fe = (e) => {
 		{
 			let t = /* @__PURE__ */ P(() => H(g)?.status?.live);
 			c3(e, {
 				get live() {
 					return H(t);
 				},
-				refresh: y,
+				refresh: b,
 				get draft() {
 					return H(d);
 				},
@@ -7390,11 +7397,11 @@ _5 && (_5.replaceChildren(), function(e, t) {
 				}
 			});
 		}
-	}, fe = (e) => {
+	}, pe = (e) => {
 		{
 			let t = /* @__PURE__ */ P(() => H(g)?.plugin_version ?? "");
 			pb(e, {
-				reset: S,
+				reset: C,
 				get saved() {
 					return H(u);
 				},
@@ -7413,17 +7420,17 @@ _5 && (_5.replaceChildren(), function(e, t) {
 			});
 		}
 	};
-	q(A, (e) => {
-		H(o) === "live" ? e(se) : H(o) === "logs" ? e(ce, 1) : H(o) === "setup" ? e(j, 2) : H(f) && H(g)?.status && !H(g).status.installed_version ? e(le, 3) : H(f) ? e(M, 4) : H(d) ? H(o) === "settings" ? e(de, 6) : e(fe, -1) : e(ue, 5);
-	}), N(oe);
-	var pe = B(oe, 2), me = (e) => {
-		var t = h5();
+	q(se, (e) => {
+		H(o) === "live" ? e(ce) : H(o) === "logs" ? e(j, 1) : H(o) === "setup" ? e(le, 2) : H(f) && H(g)?.status && !H(g).status.installed_version ? e(M, 3) : H(f) ? e(ue, 4) : H(d) ? H(o) === "settings" ? e(fe, 6) : e(pe, -1) : e(de, 5);
+	}), N(A);
+	var me = B(A, 2), he = (e) => {
+		var t = g5();
 		let n;
 		var r = L(t), i = L(r), a = (e) => {
-			var t = p5(), n = z(t, !0);
+			var t = m5(), n = z(t, !0);
 			V((e) => K(n, e), [() => Q("not_saved", { reason: H(p) })]), G(e, t);
 		}, o = (e) => {
-			var t = m5(), n = z(t, !0);
+			var t = h5(), n = z(t, !0);
 			V(() => K(n, H(h))), G(e, t);
 		}, s = (e) => {
 			var t = hf();
@@ -7438,25 +7445,25 @@ _5 && (_5.replaceChildren(), function(e, t) {
 		var l = B(r, 2), u = z(l, !0), d = B(l, 2), f = z(d, !0);
 		N(t), V((e, r) => {
 			n = Y(t, 1, "savebar svelte-1n46o8q", null, n, { dirty: H(_) }), l.disabled = !H(_) || H(m), K(u, e), d.disabled = !H(_) || H(m), K(f, r);
-		}, [() => Q("discard"), () => H(m) ? Q("saving") : Q("save")]), U("click", l, x), U("click", d, b), G(e, t);
+		}, [() => Q("discard"), () => H(m) ? Q("saving") : Q("save")]), U("click", l, S), U("click", d, x), G(e, t);
 	};
-	q(pe, (e) => {
-		(H(o) === "settings" || H(o) === "advanced") && H(d) && e(me);
+	q(me, (e) => {
+		(H(o) === "settings" || H(o) === "advanced") && H(d) && e(he);
 	}), V((e, t) => {
-		Z(te, "src", c5), K(k, e), Y(re, 1, `ks-badge ${H(E).tone ?? ""}`, "svelte-1n46o8q"), K(ie, H(E).text), Z(ae, "aria-label", t), Z(oe, "aria-labelledby", `ks-tab-${H(o) ?? ""}`);
-	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), U("keydown", ae, function(e) {
+		Z(ne, "src", l5), K(re, e), Y(ie, 1, `ks-badge ${H(D).tone ?? ""}`, "svelte-1n46o8q"), K(ae, H(D).text), Z(oe, "aria-label", t), Z(A, "aria-labelledby", `ks-tab-${H(o) ?? ""}`);
+	}, [() => i() ? Q("subtitle", { instance: i() }) : Q("subtitle_any"), () => Q("tabs_label")]), U("keydown", oe, function(e) {
 		let t = a.findIndex((e) => e.id === H(o));
 		if (e.key === "ArrowRight") I(o, a[(t + 1) % a.length].id, !0);
 		else if (e.key === "ArrowLeft") I(o, a[(t + a.length - 1) % a.length].id, !0);
 		else return;
 		document.getElementById("ks-tab-" + H(o))?.focus();
-	}), G(e, D), ht();
+	}), G(e, O), ht();
 }, {
-	target: _5,
+	target: e7,
 	props: {
-		view: _5.dataset.view || "live",
-		api: _5.dataset.api || "/api/v1/contrib/sentinel",
-		version: _5.dataset.version || "",
-		instance: _5.dataset.instance || ""
+		view: e7.dataset.view || "live",
+		api: e7.dataset.api || "/api/v1/contrib/sentinel",
+		version: e7.dataset.version || "",
+		instance: e7.dataset.instance || ""
 	}
 }));

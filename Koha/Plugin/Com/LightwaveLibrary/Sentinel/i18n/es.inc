@@ -594,6 +594,7 @@
     start_over_text              = 'Restablece las reglas, los límites y las opciones recomendados de esta página y de Ajustes, conserva el modo de protección y los guarda en el acto. También levanta todas las direcciones bloqueadas y todos los países bloqueados automáticamente.',
     deployed                     = 'El guardián {version} está instalado.',
     deployed_running             = 'El guardián {version} está instalado y en marcha.',
+    gk_updating                  = 'Cambiando el guardián a la versión {version}. Tarda unos segundos.',
     rolled_back                  = 'Se volvió al guardián {version}.',
     restarted                    = 'Se reinició el guardián.',
     copy_failed                  = 'No se pudo copiar automáticamente. Seleccione el texto y cópielo a mano.',

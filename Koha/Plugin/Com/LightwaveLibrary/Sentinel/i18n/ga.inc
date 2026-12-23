@@ -594,6 +594,7 @@
     start_over_text              = 'Cuireann sé na rialacha, na teorainneacha agus na roghanna molta ar ais ar an leathanach seo agus ar an táb Socruithe, ag coinneáil an mhodha cosanta, agus sábhálann sé iad láithreach. Ardaíonn sé freisin gach seoladh blocáilte agus gach tír a blocáladh go huathoibríoch.',
     deployed                     = 'Tá doirseoir {version} suiteáilte.',
     deployed_running             = 'Tá doirseoir {version} suiteáilte agus ag rith.',
+    gk_updating                  = 'Ag athrú an doirseora go leagan {version}. Tógann sé seo cúpla soicind.',
     rolled_back                  = 'Filleadh ar dhoirseoir {version}.',
     restarted                    = 'Atosaíodh an doirseoir.',
     copy_failed                  = 'Níorbh fhéidir cóipeáil go huathoibríoch. Roghnaigh an téacs agus cóipeáil de láimh é.',

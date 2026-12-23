@@ -593,6 +593,7 @@
     start_over_text              = 'Puts back the recommended rules, limits and options on this page and the Settings tab, keeping your protection mode, and saves them straight away. It also lifts every blocked address and every automatically blocked country.',
     deployed                     = 'Gatekeeper {version} is installed.',
     deployed_running             = 'Gatekeeper {version} is installed and running.',
+    gk_updating                  = 'Switching the gatekeeper to version {version}. This takes a few seconds.',
     rolled_back                  = 'Went back to gatekeeper {version}.',
     restarted                    = 'The gatekeeper was restarted.',
     copy_failed                  = 'Could not copy automatically. Select the text and copy it by hand.',

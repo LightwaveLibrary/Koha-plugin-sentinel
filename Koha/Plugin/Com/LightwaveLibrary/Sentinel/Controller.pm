@@ -269,9 +269,11 @@ sub get_setup {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
+        my $updating = $plugin->keep_gatekeeper_current;
         return $c->render(
             status  => 200,
             openapi => {
+                updating         => $updating ? 1 : 0,
                 status           => $gk->status,
                 plugin_version   => $Koha::Plugin::Com::LightwaveLibrary::Sentinel::VERSION,
                 setup_commands   => $gk->setup_commands,
@@ -296,6 +298,7 @@ sub rollback {
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
         my $version = $gk->rollback;
+        $plugin->store_data( { rolled_back => $gk->bundled_version // '' } );
         my $restarted = $gk->is_running ? $gk->request_restart : 0;
         return $c->render( status => 200, openapi => { ok => 1, version => $version, restarted => $restarted } );
     } );

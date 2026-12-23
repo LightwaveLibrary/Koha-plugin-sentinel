@@ -594,6 +594,7 @@
     start_over_text              = 'Yn rhoi’r rheolau, y terfynau a’r dewisiadau a argymhellir yn ôl ar y dudalen hon a’r tab Gosodiadau, gan gadw’r modd diogelu, ac yn eu cadw ar unwaith. Mae hefyd yn codi pob cyfeiriad sydd wedi’i rwystro a phob gwlad a rwystrwyd yn awtomatig.',
     deployed                     = 'Mae porthor {version} wedi\'i osod.',
     deployed_running             = 'Mae porthor {version} wedi\'i osod ac yn rhedeg.',
+    gk_updating                  = 'Yn newid y porthor i fersiwn {version}. Mae hyn yn cymryd ychydig eiliadau.',
     rolled_back                  = 'Wedi mynd yn ôl i borthor {version}.',
     restarted                    = 'Cafodd y porthor ei ailgychwyn.',
     copy_failed                  = 'Methu copïo\'n awtomatig. Dewiswch y testun a\'i gopïo â llaw.',

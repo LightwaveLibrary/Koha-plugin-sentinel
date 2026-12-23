@@ -99,4 +99,32 @@ $plugin->save_settings($settings);
 is( $plugin->settings->{server}{mode}, 'enforce', 'choosing Protect and saving switches it on again' );
 is( decode_json( do { local ( @ARGV, $/ ) = ($config); <> } )->{server}{mode}, 'enforce', "in the gatekeeper's file too" );
 
+# An update that stopped half way is finished when the Setup page is opened.
+unlink "$tmp/state/bin/current";
+open $fh, '>', "$tmp/state/bin/koha-sentinel-0.1.27" or die $!;
+print {$fh} "#!/bin/sh\necho koha-sentinel 0.1.27\n";
+close $fh;
+chmod 0755, "$tmp/state/bin/koha-sentinel-0.1.27";
+symlink 'koha-sentinel-0.1.27', "$tmp/state/bin/current";
+$data{rolled_back} = $version;
+$plugin->keep_gatekeeper_current;
+is( $plugin->gatekeeper->installed_version, '0.1.27', 'a gatekeeper that was rolled back by hand is left alone' );
+$data{rolled_back} = '0.1.28';
+$plugin->keep_gatekeeper_current;
+is( $plugin->gatekeeper->installed_version, $version, 'but not once a newer plugin is uploaded' );
+is_deeply( \@warned, [], 'still no warnings' );
+
+# Koha re-reads only Sentinel.pm on an upload, in a process that still holds
+# the previous version's Gatekeeper.pm.
+{
+    no strict 'refs';
+    no warnings;
+    undef &{"${gate}::switched_off"};
+    delete ${"${gate}::"}{switched_off};
+    ok( !$gate->can('switched_off'), 'an older helper module is in memory' );
+    delete $INC{'Koha/Plugin/Com/LightwaveLibrary/Sentinel.pm'};
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel;
+    ok( $gate->can('switched_off'), 'reading the plugin again brings in its own helper' );
+}
+
 done_testing;
