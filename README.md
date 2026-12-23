@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.17-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.29-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -50,7 +50,7 @@ stopped and what gets through.
 | 🚦 **Rate limits** | Per address and per network, with a softer path for readers who already passed the check. IPv6 is counted per /64, so a bot can't dodge a limit by hopping addresses. OAI harvesters get their own limit. |
 | ☁️ **Cloud networks** | Visitors from AWS, Google Cloud, Azure, DigitalOcean, Hetzner, OVH and other hosting networks get the browser check. Real readers browse from home, school and phone networks. You can exempt a partner's network. |
 | 🧾 **Header checks** | A "browser" that leaves out headers every real browser sends scores as suspicious and meets the check sooner. |
-| 🚧 **Missing-page scanners** | An address that hits 3 missing pages in 10 minutes is blocked for 24 hours. |
+| 🚧 **Missing-page scanners** | An address that hits 3 missing pages in 10 minutes is blocked for 24 hours. Readers who passed the browser check are never counted. |
 | 🪤 **Trap link** | A hidden link that people never see or follow. Crawlers that follow it are blocked for 24 hours. Search engines and your allow list are spared. |
 | 🗺️ **Countries** | Tap a country's bubble to **always check** it (real people pass, crawlers don't) or **block** it. Countries that pass a daily limit can be blocked automatically, with a **never block** list. |
 | 📍 **Regions and states** | Check, block or **always let through** a region, such as blocking a country but letting `US:Texas` through. |
@@ -105,7 +105,10 @@ contains no configuration files.**
    shared lookup tables, add one `Include` line to its OPAC site, check
    Apache's configuration, and undo themselves if the check fails.
 3. Sentinel starts in **Watch only**. Look at the **Live** tab for a while,
-   then switch to **Protect** under Settings.
+   then switch to **Protect** under Settings. Before you switch, add programs
+   that can't pass a browser check (ILS-DI clients, RSS readers, a discovery
+   layer) under **Trusted applications**. OAI-PMH harvesters don't need this:
+   they only have a speed limit.
 
 <p align="center">
   <img src="docs/screenshots/setup.png" alt="The Setup & updates tab" width="820">
@@ -130,7 +133,8 @@ files that haven't changed. On a server with several instances they all share
 `/var/lib/koha-sentinel/geo`, and a lock stops two instances downloading at
 once. If that folder isn't set up, each instance keeps its own copy.
 
-The server needs to reach `github.com` over HTTPS. Behind Cloudflare, the
+The server needs to reach `github.com` and `*.githubusercontent.com`, where
+GitHub keeps release files, over HTTPS. Behind Cloudflare, the
 country comes from Cloudflare. The region and city come from Cloudflare when
 its **Add visitor location headers** setting is on, and from the city table
 otherwise.
@@ -210,6 +214,7 @@ python3 tests/e2e/run.py                     # gatekeeper end to end (python3, n
 prove tests/plugin/                          # plugin: API routes, pages, languages, setup
 tests/plugin/setup_commands.sh               # generated root commands, in a fake root
 tests/ui/demo.sh && node ui/test/check.mjs   # dashboard in headless Chrome
+node tests/e2e/browser.mjs                  # the check page in headless Chrome
 node tests/bench/bench.mjs                   # latency (see file header)
 ```
 

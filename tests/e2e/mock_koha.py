@@ -14,6 +14,15 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if self.path.startswith("/opac/opac-form.pl"):
+            body = ("<!DOCTYPE html><title>Form</title><form method=post action='/cgi-bin/koha/opac-suggestions.pl'>"
+                    "<input name=title><textarea name=note></textarea><button name=submit value=go>Send</button></form>").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path.startswith("/opac/opac-html.pl"):
             body = b"<!DOCTYPE html><html><head><title>Koha</title></head><body><p>Record</p></body></html>"
             self.send_response(200)

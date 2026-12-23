@@ -600,6 +600,12 @@ pub fn upgrade(v: &mut serde_json::Value) -> Vec<String> {
             rules.insert(at, r);
             changed.push("added oai-rate".into());
         }
+        // After under-attack mode, which still checks everyone.
+        if !has(rules, "oai") && let Some(r) = builtin("oai") {
+            let at = pos(rules, "under-attack").map(|i| i + 1).or_else(|| pos(rules, "catalog-check")).unwrap_or(rules.len());
+            rules.insert(at, r);
+            changed.push("added oai: harvesters are not sent to the browser check".into());
+        }
     }
     if let Some(limits) = v.get_mut("rate_limits").and_then(Value::as_array_mut)
         && !limits.iter().any(|l| l["name"] == "oai")

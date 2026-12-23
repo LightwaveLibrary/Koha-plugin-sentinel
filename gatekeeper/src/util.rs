@@ -63,6 +63,44 @@ pub fn url_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// The page a request really reaches, for matching rules against. Koha's web
+/// server decodes the path, skips empty and "." parts, takes "\\" for "/" and
+/// ignores anything after the script's name, so `/cgi-bin/koha/opac-search.pl/x`
+/// and `/cgi-bin/koha/./opac-search%2Epl` are both the search page. Rules must
+/// see that page, or an odd spelling would walk around them. API paths keep
+/// what follows their script, because there it names the call.
+pub fn page_path(path: &str) -> String {
+    let b = path.as_bytes();
+    let hex = |i: usize| b.get(i).and_then(|c| (*c as char).to_digit(16)).map(|d| d as u8);
+    let mut raw = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match (b[i], hex(i + 1), hex(i + 2)) {
+            (b'%', Some(h), Some(l)) => {
+                raw.push(h * 16 + l);
+                i += 3;
+            }
+            (c, ..) => {
+                raw.push(c);
+                i += 1;
+            }
+        }
+    }
+    let decoded = String::from_utf8_lossy(&raw);
+    let mut out = String::with_capacity(decoded.len());
+    for part in decoded.split(['/', '\\']).filter(|p| !p.is_empty() && *p != ".") {
+        out.push('/');
+        out.push_str(part);
+        if !out.starts_with("/api/") && (part.ends_with(".pl") || out == "/cgi-bin/koha/unapi") {
+            return out;
+        }
+    }
+    if out.is_empty() || decoded.ends_with('/') {
+        out.push('/');
+    }
+    out
+}
+
 /// Finds one parameter in a raw query string.
 pub fn query_param(query: &str, name: &str) -> Option<String> {
     query.split('&').find_map(|kv| {
@@ -89,6 +127,30 @@ pub fn cookie<'a>(headers: &'a http::HeaderMap, name: &str) -> Option<&'a str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn page_path_sees_through_spellings() {
+        let search = "/cgi-bin/koha/opac-search.pl";
+        for p in [
+            search,
+            "/cgi-bin/koha/opac-search.pl/",
+            "/cgi-bin/koha/opac-search.pl/x",
+            "/cgi-bin/koha/opac-search.pl/x/y.png",
+            "/cgi-bin/koha/opac-search.pl%2Fx",
+            "/cgi-bin/koha/opac-search.pl%5cx",
+            "/cgi-bin/koha/opac-search%2Epl",
+            "/cgi-bin/koha/%6fpac-search.pl",
+            "/cgi-bin/koha//opac-search.pl",
+            "/cgi-bin/koha/./opac-search.pl",
+            "/cgi-bin/koha/opac-search.pl/../..",
+        ] {
+            assert_eq!(page_path(p), search, "{p}");
+        }
+        assert_eq!(page_path("/cgi-bin/koha/unapi/x"), "/cgi-bin/koha/unapi");
+        // Left alone.
+        for p in ["/", "/search", "/api/v1/app.pl/api/v1/public/libraries", "/cgi-bin/koha/svc/report", "/cgi-bin/koha/", "/a%zz", "/a+b", "/opac-tmpl/x.png"] {
+            assert_eq!(page_path(p), p);
+        }
+    }
     #[test]
     fn decode() {
         assert_eq!(url_decode("a%2Fb+c%"), "a/b c%");

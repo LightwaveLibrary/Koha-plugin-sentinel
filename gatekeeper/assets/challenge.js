@@ -76,14 +76,35 @@
     return s;
   }
 
+  // A form was being sent when the check came up. Get the pass first, then
+  // send the form on, or ask for it again when it could not be carried over.
+  async function finishForm(form, verify) {
+    try { await fetch(verify, { redirect: "manual", credentials: "same-origin", cache: "no-store" }); }
+    catch (_) { finished = false; fail(T("fail_error"), true); return; }
+    if (/(?:^|;\s*)koha_sentinel_auto=1/.test(document.cookie)) { fail(T("fail_automation"), false); return; }
+    // Not form.submit(): a field called "submit" would hide it.
+    if (form) { HTMLFormElement.prototype.submit.call(form); return; }
+    show(T("form_title"), T("form_text"));
+    $("ks-bar").hidden = true;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = T("form_back");
+    b.addEventListener("click", () => history.back());
+    $("ks-meta").replaceWith(b);
+  }
+
   function done(nonce) {
     if (finished) return;
     finished = true;
     $("ks-fill").style.width = "100%";
     $("ks-bar").setAttribute("aria-valuenow", "100");
     $("ks-meta").textContent = T("done");
-    const q = new URLSearchParams({ c: challenge, n: nonce, r: redirect, s: String(signals()) });
-    location.replace("/koha-sentinel/verify?" + q.toString());
+    // The part after # never reaches the server, so add it back here.
+    const q = new URLSearchParams({ c: challenge, n: nonce, r: redirect + location.hash, s: String(signals()) });
+    const verify = "/koha-sentinel/verify?" + q.toString();
+    const form = $("ks-form");
+    if (form || $("ks-form-again")) finishForm(form, verify);
+    else location.replace(verify);
   }
 
   // The last answer was turned away as automated: say so rather than loop.

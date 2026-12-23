@@ -56,6 +56,19 @@ check("and off again", (await text(".tile.attack .v")) === "Off");
 await page.focus(".tile.attack .q"); await wait(100);
 check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]', (t) => t.length)) === 1);
 
+{
+  check("every feed row has View log detail", await page.$$eval(".feed tbody tr", (r) => r.length > 0 && r.every((x) => [...x.querySelectorAll("button")].some((b) => b.textContent.trim() === "View log detail"))));
+  const ip = await page.$eval(".feed tbody tr", (r) => r.cells[1].querySelector(".ks-mono").textContent);
+  await clickButton("View log detail"); await wait(1500);
+  check(`it opens the logs for ${ip}`, await page.$$eval(".results tbody tr td:nth-child(2) .ks-mono", (c, ip) => c.length > 0 && c.every((x) => x.textContent.trim() === ip), ip));
+  await shot("log-detail");
+  await clickButton("← Live"); await wait(2500);
+  await clickButton("Not found"); await wait(500);
+  if (await clickButton("View log detail")) { await wait(1500); check("a not-found row opens its not-found entries", await page.$$eval(".results tbody tr", (r) => r.length > 0 && r.every((x) => x.textContent.includes("Not found")))); }
+  await tab("Live"); await tab("Logs"); await wait(1200);
+  check("the Logs tab itself starts unfiltered", (await page.$eval('.filters input[placeholder="198.51.100.0/24"]', (i) => i.value)) === "");
+}
+
 console.log("Settings");
 await tab("Settings");
 check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
@@ -66,6 +79,11 @@ await shot("settings");
 await clickButton("Save changes"); await wait(1500);
 check("saving reports success", (await text(".savebar .msg")).startsWith("Saved."), await text(".savebar .msg"));
 check("status pill follows: Watching only", (await text(".top .ks-badge")) === "Watching only");
+check("in Watch only, Settings says what to look for before Protect", (await text("#koha-sentinel")).includes("Before you switch to Protect"));
+await tab("Live"); await wait(2500);
+check("and the stopped tile explains readers' first searches", (await text(".tile.stopped")).includes("first searches"));
+await shot("watch-only");
+await tab("Settings");
 await page.$eval('.mode input[value="enforce"]', (e) => e.click()); await clickButton("Save changes"); await wait(1500);
 check("back to Protecting", (await text(".top .ks-badge")) === "Protecting");
 check("Cloudflare is detected by itself", /Cloudflare found/.test(await text(".cfsrc")), await text(".cfsrc"));
@@ -142,7 +160,7 @@ check("and Clear all empties both lists", (await page.$$eval(".picker .bubble.bl
 
 console.log("Advanced");
 await tab("Advanced");
-check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 17);
+check("all rules listed", (await page.$$eval(".rule", (r) => r.length)) === 18);
 await page.$eval(".rule:nth-child(2) .name", (e) => e.click()); await wait(200);
 const input = await page.$('.rule.open input[placeholder="Any"]');
 await input.click({ clickCount: 3 }); await input.type("(");

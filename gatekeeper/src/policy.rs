@@ -481,6 +481,24 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn harvesters_with_script_names_are_slowed_but_not_checked() {
+        let cfg = Config::parse(&include_str!("../assets/default-config.json").replace("{{INSTANCE}}", "t")).unwrap();
+        let p = Policy::compile(&cfg).unwrap();
+        for ua in ["python-requests/2.32", "Java/21", "libwww-perl/6.77", ""] {
+            let rl = RateLimiter::default();
+            let d = eval(&p, &rl, "/cgi-bin/koha/oai.pl", "verb=ListRecords", ua, "198.51.100.7", false).await;
+            assert_eq!((d.verdict, d.rule.as_ref()), (Verdict::Allow, "oai"), "{ua}");
+            for _ in 0..40 {
+                eval(&p, &rl, "/cgi-bin/koha/oai.pl", "verb=ListRecords", ua, "198.51.100.7", false).await;
+            }
+            assert_eq!(eval(&p, &rl, "/cgi-bin/koha/oai.pl", "verb=ListRecords", ua, "198.51.100.7", false).await.verdict, Verdict::Throttle);
+            // Everything else they ask for is still checked.
+            assert_eq!(eval(&p, &rl, "/cgi-bin/koha/ilsdi.pl", "", ua, "198.51.100.8", false).await.verdict, Verdict::Challenge);
+        }
+        assert_eq!(eval(&p, &RateLimiter::default(), "/cgi-bin/koha/oai.pl", "", "GPTBot/1.0", "198.51.100.7", false).await.verdict, Verdict::Deny);
+    }
+
+    #[tokio::test]
     async fn order_and_terminal_actions() {
         let p = policy(
             r#"

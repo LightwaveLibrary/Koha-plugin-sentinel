@@ -132,6 +132,37 @@ try:
         s, h, b = req("/koha-sentinel/" + name)
         check(f"asset {name}", s == 200 and h["Content-Type"].startswith(ctype) and "immutable" in h["Cache-Control"])
 
+    print("Odd spellings of a page's address")
+    ODD = ["opac-search.pl/x?q=perl", "opac-search.pl/?q=perl", "opac-search.pl%2Fx?q=perl", "opac-search.pl%5Cx?q=perl", "opac-search%2Epl?q=perl", "./opac-search.pl?q=perl", "/opac-search.pl?q=perl",
+           "opac-detail.pl/x?biblionumber=5", "opac-MARCdetail.pl/x?biblionumber=5", "opac-export.pl/x?bib=5", "unapi/x?id=koha:biblionumber:1"]
+    for n, odd in enumerate(ODD):
+        s, h, b = req("/cgi-bin/koha/" + odd, ip=f"198.51.101.{n + 1}")
+        check(f"{odd} gets the check", "data-challenge" in b, f"{s} {b[:80]}")
+    pages = [req(f"/cgi-bin/koha/opac-detail.pl/x?biblionumber={i}", ip="198.51.101.50") for i in range(60)]
+    check("60 such record requests from one address: none reach Koha", not any('"path"' in b for _, _, b in pages))
+    s, h, b = req("/cgi-bin/koha/opac-search.pl/x?q=perl", cookie=cookie)
+    check("a reader with a pass still gets the address as sent", s == 200 and json.loads(b)["path"] == "/opac/opac-search.pl/x?q=perl", f"{s} {b[:80]}")
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("and the logs show it as sent", any(e["path"] == "/cgi-bin/koha/opac-detail.pl/x" and e["rule"] in ("catalog-check", "catalog") for e in ev))
+    admin("POST", "/api/v1/attack", {"on": False})
+    s, _, b = req("/api/v1/app.pl/api/v1/public/libraries", ip="198.51.101.60", accept="application/json")
+    check("API calls, which carry a path after app.pl, are untouched", s == 200 and "public/libraries" in b, f"{s}")
+
+    print("Forms sent without a valid pass")
+    FORM = {"Content-Type": "application/x-www-form-urlencoded", "Sec-Fetch-Site": "same-origin"}
+    SUGGEST = "/cgi-bin/koha/opac-suggestions.pl"
+    s, h, b = req(SUGGEST, ip="203.0.113.130", method="POST", body="title=Caf%C3%A9+%22x%22%3Cb%3E&note=a%0D%0Ab&title=2&t={{UA}}", headers=FORM)
+    check("a reader's form gets the check page, not raw JSON", s == 200 and "data-challenge" in b and "challenge_required" not in b, f"{s} {b[:80]}")
+    check("which carries the fields, escaped", 'action="/cgi-bin/koha/opac-suggestions.pl"' in b and 'name="title" value="Café &quot;x&quot;&lt;b&gt;"' in b and 'name="title" value="2"' in b and 'value="{{UA}}"' in b, b[-900:])
+    s, h, b = req(SUGGEST, ip="203.0.113.130", method="POST", body="title=x", headers={**FORM, "Sec-Fetch-Site": "cross-site"})
+    check("a form posted from another site is never sent on by itself", "data-challenge" in b and "<form" not in b and "ks-form-again" in b, b[-500:])
+    s, h, b = req(SUGGEST, ip="203.0.113.130", method="POST", body="title=x", headers={**FORM, "Sec-Fetch-Site": None, "Origin": "https://evil.example"})
+    check("nor when only Origin tells", "<form" not in b and "ks-form-again" in b)
+    s, h, b = req(SUGGEST, ip="203.0.113.130", method="POST", body="title=" + "x" * 3000000, headers=FORM)
+    check("a very long form asks to be sent again", "data-challenge" in b and "ks-form-again" in b, f"{s}")
+    s, h, b = req(SUGGEST, ip="203.0.113.130", method="POST", body="title=x", headers={**FORM, "Sec-Fetch-Mode": "cors"}, accept="*/*")
+    check("a script's POST still gets JSON", s == 403 and "challenge_required" in b, f"{s}")
+
     print("Crawlers")
     s, h, b = req(SEARCH, ip="198.51.100.20", ua="Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)")
     check("announced AI crawler is denied", s == 403 and "Access denied" in b, f"{s}")
@@ -162,7 +193,7 @@ try:
     print("Admin API")
     check("no token is refused", admin("GET", "/api/v1/status", token="nope")[0] == 401)
     s, _, b = admin("GET", "/api/v1/status"); st = json.loads(b)
-    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 17, b[:200])
+    check("status", s == 200 and st["instance"] == "demo" and st["mode"] == "enforce" and len(st["rules"]) == 18, b[:200])
     s, _, b = admin("GET", "/api/v1/stats"); stats = json.loads(b); t = stats["totals"]
     check("counters add up", t["deny"] >= 2 and t["challenge"] >= 6 and t["solved"] == 5 and t["throttle"] >= 10 and t["failed_challenges"] == 6, json.dumps(t))
     check("top offenders are ranked", stats["top_ips"][0]["ip"] in ("198.51.100.30", "198.51.100.40"), json.dumps(stats["top_ips"][:2]))
@@ -276,6 +307,16 @@ try:
         req(f"/cgi-bin/koha/nothere-{i}.pl", ip=f"2001:db8:77::{i + 1}")
     check("IPv6 addresses in one /64 count together and block the /64", banned("2001:db8:77::/64"))
     admin("DELETE", "/api/v1/bans?target=2001:db8:77::/64")
+    s, h, b = req("/cgi-bin/koha/opac-detail.pl?biblionumber=1", ip="203.0.113.67")
+    (s, h, _), *_ = solve_challenge(b, "203.0.113.67")
+    reader = h["Set-Cookie"].split(";")[0]
+    for i in range(8):
+        s, _, b = req(f"/cgi-bin/koha/opac-detail.pl?biblionumber=999999&n={i}", ip="203.0.113.67", cookie=reader)
+    check("a reader who passed the check is never blocked for deleted records", s == 404 and not banned("203.0.113.67/32"), f"{s}")
+    for i in range(3):
+        req(f"/cgi-bin/koha/nothere-{i}.pl", ip="203.0.113.67", cookie="koha_sentinel=p2.9999999999.x.y")
+    check("a made-up pass does not help", banned("203.0.113.67/32"))
+    admin("DELETE", "/api/v1/bans?target=203.0.113.67")
     # Apache shows Koha's errors/404.pl for every missing file, so one page
     # with a missing icon arrives as a burst of error-page hits.
     for dest in ["document", "image", "image", "image", "script"]:
@@ -397,6 +438,9 @@ try:
     check("unAPI needs the browser check", "data-challenge" in b, f"{s}")
     s, _, b = req("/cgi-bin/koha/opac-showmarc.pl?id=1", ip="203.0.113.165")
     check("so does the MARC view", "data-challenge" in b, f"{s}")
+    for n, ua in enumerate(("python-requests/2.32", "Java/21.0.2", "libwww-perl/6.77")):
+        s, _, b = req("/cgi-bin/koha/oai.pl?verb=Identify", ip=f"203.0.113.{167 + n}", ua=ua, accept="*/*")
+        check(f"an OAI harvester called {ua} is not sent to the check", s == 200 and "data-challenge" not in b, f"{s}")
     codes = [req("/cgi-bin/koha/oai.pl?verb=Identify", ip="203.0.113.166", ua="OAI-Harvester/1.0", accept="text/xml")[0] for _ in range(45)]
     check("OAI harvesting is not checked but slowed", codes[0] == 200 and 429 in codes, str(codes))
 
@@ -476,7 +520,7 @@ try:
     json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
 
     old = json.loads(json.dumps(cfg))
-    old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate")]
+    old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai")]
     old["rate_limits"] = [l for l in old["rate_limits"] if l["name"] != "oai"]
     for r in old["rules"]:
         if r["name"] in ("catalog-check", "catalog-rate"):
@@ -506,6 +550,16 @@ try:
     check("monitor mode lets traffic through", s == 200 and json.loads(b)["path"].startswith("/opac/"))
     ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=5")[2])["events"][-1]
     check("monitor mode still records what it would have done", ev["action"] == "deny" and ev["monitor"] is True, json.dumps(ev))
+    for i in range(5):
+        req(f"/cgi-bin/koha/nothere-{i}.pl", ip="203.0.113.68")
+    check("Watch only places no block for missing pages", not banned("203.0.113.68/32"))
+    cfg["policy"]["country_auto_block"] = {"enabled": True, "requests": 50}
+    admin("PUT", "/api/v1/config", cfg)
+    for i in range(130):
+        req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=via("VN", i))
+    check("nor for a busy country", not any(a["cc"] == "VN" for a in json.loads(admin("GET", "/api/v1/status")[2])["country_auto"]))
+    cfg["policy"]["country_auto_block"] = {"enabled": False, "requests": 300}
+    admin("PUT", "/api/v1/config", cfg)
     bad = dict(cfg, rules=[{"name": "broken", "action": "deny", "path_regex": "("}])
     s, _, b = admin("PUT", "/api/v1/config", bad)
     check("a broken config is rejected and the old one keeps running", s == 400 and json.loads(admin("GET", "/api/v1/status")[2])["mode"] == "monitor", b)
@@ -547,6 +601,17 @@ try:
             st = json.loads(admin("GET", "/api/v1/status")[2]); break
         except Exception: time.sleep(0.05)
     check("a manual under-attack switch survives a restart", st.get("under_attack_forced") is True, json.dumps(st)[:200])
+    # Blocks that 0.1.28 placed while in Watch only go when 0.1.29 starts.
+    procs[1].terminate(); procs[1].wait(timeout=10)
+    now = int(time.time())
+    old_ban = lambda net, reason: {"net": net, "expires": now + 9000, "reason": reason, "created": now}
+    json.dump([old_ban("203.0.113.70/32", "3 missing pages in 10 min"), old_ban("203.0.113.71/32", "by hand")], open(os.path.join(work, "bans.json"), "w"))
+    cfg["server"]["mode"] = "monitor"; json.dump(cfg, open(cfg_path, "w"))
+    procs[1] = subprocess.Popen([BIN, "run", "--config", cfg_path], stderr=open(os.path.join(work, "gate3.log"), "w"))
+    for _ in range(100):
+        try: admin("GET", "/api/v1/status"); break
+        except Exception: time.sleep(0.05)
+    check("blocks left over from Watch only are dropped at start, others kept", not banned("203.0.113.70/32") and banned("203.0.113.71/32"))
 finally:
     for p in procs:
         if p.poll() is None: p.terminate()
