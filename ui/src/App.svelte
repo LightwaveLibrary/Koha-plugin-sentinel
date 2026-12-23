@@ -37,6 +37,7 @@
     s.policy.strictness ??= 3;
     s.policy.trap = { enabled: true, block_secs: 86400, ...(s.policy.trap ?? {}) };
     s.policy.cloud_check = { enabled: true, extra_asns: [], exempt_asns: [], ...(s.policy.cloud_check ?? {}) };
+    s.policy.public_api = { enabled: false, ...(s.policy.public_api ?? {}) };
     s.client_ip.trusted_proxies ??= [];
     s.policy.country_auto_block = { enabled: false, requests: 300, exempt: [], ...(s.policy.country_auto_block ?? {}) };
     s.policy.not_found_block = { enabled: true, after: 3, window_secs: 600, block_secs: 86400, ...(s.policy.not_found_block ?? {}) };

@@ -264,6 +264,26 @@
 <Apps bind:draft />
 
 <div class="ks-card">
+  <div class="ks-card-head"><h2>{T("pa_title")}</h2></div>
+  <div class="switchrow">
+    <label class="ks-switch">
+      <input type="checkbox" bind:checked={draft.policy.public_api.enabled} />
+      <span class="track"></span>
+      <span>{T("pa_auto")}</span>
+    </label>
+    <Help text={T("pa_auto_help")} />
+  </div>
+  <div class="ks-note warn">
+    <b>{T("pa_warn_title")}</b>
+    <ul>
+      <li>{T("pa_warn_apps")}</li>
+      <li>{T("pa_warn_trust")}</li>
+      <li>{T("pa_warn_watch")}</li>
+    </ul>
+  </div>
+</div>
+
+<div class="ks-card">
   <div class="ks-card-head"><h2>{T("nf_title")}</h2><span class="ks-sub">{T("nf_sub")}</span></div>
   <div class="switchrow">
     <label class="ks-switch">

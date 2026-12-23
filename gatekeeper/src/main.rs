@@ -16,6 +16,7 @@ mod geo;
 mod history;
 mod policy;
 mod proxy;
+mod publicapi;
 mod ratelimit;
 mod safety;
 mod server;

@@ -631,6 +631,21 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     {
         decision = Decision { verdict: Verdict::Challenge, rule: "cloud-network".into(), weight: 0, hot: false };
     }
+    // Items and records through the public API, when the library protects it.
+    // Only what the built-in rules let through: the allow list, trusted
+    // applications and the library's own allow rules still win.
+    if rt.cfg.policy.public_api.enabled && decision.verdict == Verdict::Allow && matches!(decision.rule.as_ref(), "api" | "default") {
+        use crate::publicapi::Need;
+        let (verdict, rule) = match crate::publicapi::need(&ctx.method, &ctx.page, &ctx.query, req.headers()) {
+            Need::Nothing => (Verdict::Allow, decision.rule.clone()),
+            Need::Pass if has_pass => (Verdict::Pass, "public-api".into()),
+            Need::Pass => (Verdict::Challenge, "public-api".into()),
+            Need::TooLarge => (Verdict::Deny, "public-api-size".into()),
+        };
+        // Counts toward the pass's page budget, like a record page.
+        let hot = verdict == Verdict::Pass;
+        decision = Decision { verdict, rule, weight: decision.weight, hot };
+    }
     if let Some(r) = ctx.region.as_deref() {
         app.regions.note(r, now);
     }
@@ -812,7 +827,8 @@ fn wants_html(req: &http::request::Parts) -> bool {
 #[allow(clippy::too_many_arguments)]
 fn challenge_response(app: &App, rt: &Runtime, ctx: &Ctx, req: &http::request::Parts, form: Option<Option<Vec<(String, String)>>>, bind: &str, under_attack: bool, now: u64) -> Response<Body> {
     let lang = i18n::pick(&req.headers);
-    if form.is_none() && !wants_html(req) {
+    // Programs call the API, so it always gets an answer they can read.
+    if form.is_none() && (!wants_html(req) || ctx.page.starts_with("/api/")) {
         let body = serde_json::json!({ "error": "challenge_required", "message": lang.t("api_message") }).to_string();
         let mut r = Response::new(full(body));
         *r.status_mut() = StatusCode::FORBIDDEN;

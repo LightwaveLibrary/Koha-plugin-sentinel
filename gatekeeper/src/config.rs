@@ -190,6 +190,8 @@ pub struct PolicyConfig {
     pub trap: TrapConfig,
     #[serde(default)]
     pub cloud_check: CloudCheckConfig,
+    #[serde(default)]
+    pub public_api: PublicApiConfig,
 }
 
 /// One trusted application and the addresses it calls from.
@@ -240,6 +242,16 @@ pub struct CloudCheckConfig {
 }
 impl Default for CloudCheckConfig {
     fn default() -> Self { toml::from_str("").unwrap() }
+}
+
+/// Reading items and records through Koha's public API needs a passed browser
+/// check. Off unless the library turns it on: apps, widgets and discovery
+/// services that use this API without signing in must be trusted first.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicApiConfig {
+    #[serde(default)]
+    pub enabled: bool,
 }
 
 /// Blocks a country once its requests in the last 24 hours pass a limit.

@@ -544,6 +544,37 @@ try:
         s, h, b = req("/cgi-bin/koha/" + page, cookie=cookie)
         check(f"{name}: a reader with a pass sees no check", s == 200 and json.loads(b)["path"] == "/opac/" + page, f"{s} {b[:80]}")
 
+    print("Public API protection")
+    ITEMS, REC = "/api/v1/app.pl/api/v1/public/items", "/api/v1/app.pl/api/v1/public/biblios/1"
+    def api(path, ip="198.51.104.1", **kw):
+        s, h, b = req(path, ip=ip, accept=kw.pop("accept", "application/json"), **kw)
+        return s, h, b, '"path"' in b
+    check("off by default: the API answers as before", api(ITEMS + "?_per_page=-1")[3] and api(REC)[3])
+    def set_api(on, mode="enforce"):
+        cfg["policy"]["public_api"] = {"enabled": on}; cfg["server"]["mode"] = mode
+        json.dump(cfg, open(cfg_path, "w"))
+        return admin("POST", "/api/v1/reload")[0]
+    check("it can be switched on", set_api(True) == 200)
+    for p in (ITEMS, REC, REC + "/items", ITEMS.replace("items", "%69tems")):
+        s, h, b, reached = api(p, ua="curl/8.5", accept="*/*")
+        check(f"{p[14:]} without a pass is refused in JSON", s == 403 and not reached and "json" in h.get("Content-Type", ""), f"{s} {b[:80]}")
+    check("a reader with a pass can read them", api(ITEMS, ip="203.0.113.10", cookie=cookie)[3] and api(REC, ip="203.0.113.10", cookie=cookie)[3])
+    s, h, b, reached = api(ITEMS + "?_per_page=-1", ip="203.0.113.10", cookie=cookie)
+    check("but not everything at once", s == 403 and not reached, f"{s} {b[:80]}")
+    check("the self-checkout barcode lookup needs no pass", api(ITEMS + "?_match=exact&external_id=39999000001")[3])
+    check("other public calls are left alone", api(ITEMS.replace("items", "libraries"))[3] and api(ITEMS.replace("items", "patrons/3/checkouts"))[3])
+    check("a program that signs in is left to Koha", api(ITEMS, headers={"Authorization": "Basic eDp5"})[3])
+    check("an address on the allow list is let through", api(ITEMS + "?_per_page=-1", ip="192.0.2.9")[3])
+    cfg["policy"]["apps"] = [{"name": "Discovery", "cidrs": ["198.51.105.0/24"]}]; set_api(True)
+    check("so is a trusted application", api(ITEMS, ip="198.51.105.7")[3])
+    set_api(True, "monitor")
+    check("Watch only lets it through", api(ITEMS, ip="198.51.104.2")[3])
+    ev = json.loads(admin("GET", "/api/v1/events?since=0&limit=3000")[2])["events"]
+    check("and logs it as public-api", any(e["rule"] == "public-api" and e["monitor"] and e["ip"] == "198.51.104.2" for e in ev))
+    cfg["policy"].pop("apps"); set_api(False)
+    check("switched off again, it answers as before", api(ITEMS)[3])
+    cfg["policy"].pop("public_api")
+
     NEW33 = "opac-serial-issues|opac-imageviewer|opac-course-reserves|opac-course-details|opac-browser|opac-tags_subject|opac-overdrive-search|"
     old = json.loads(json.dumps(cfg))
     old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai")]
