@@ -12,6 +12,9 @@ use Socket qw( inet_pton AF_INET AF_INET6 );
 # Preferences by which Koha decides something from the visitor's address.
 our @BY_ADDRESS = qw( ILS-DI:AuthorizedIPs SelfCheckAllowByIPRanges RestrictedPageLocalIPs OpacSuppressionByIPRange );
 
+# The same, for preferences that are a yes or no rather than a list of addresses.
+our @BY_ADDRESS_SWITCH = qw( SessionRestrictionByIP );
+
 sub _pref { my ($name) = @_; return eval { C4::Context->preference($name) } // '' }
 
 # An address or range as bits, or nothing when it isn't one.
@@ -70,7 +73,7 @@ sub check {
     my @items;
     my $add = sub { my ( $id, $level, $prefs, %more ) = @_; push @items, { id => $id, level => $level, prefs => $prefs, addresses => [], other => [], %more } };
 
-    if ( my @used = grep { _pref($_) =~ /\S/ } @BY_ADDRESS ) {
+    if ( my @used = ( ( grep { _pref($_) =~ /\S/ } @BY_ADDRESS ), ( grep { _pref($_) } @BY_ADDRESS_SWITCH ) ) ) {
         my $unknown = unknown_relays( $args{relays} // [], $args{koha_trusted_proxies} );
         $add->( 'relay', 'todo', \@used, relays => $unknown ) if @$unknown;
     }

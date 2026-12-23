@@ -33,4 +33,11 @@ is( relays('10.1.0.0:255.255.0.0'), '', 'no alarm for a notation we do not read'
 %pref = ( WebBasedSelfCheck => 1 );
 is( ids(@r), 'selfcheck:info,rss:info', 'and none when Koha decides nothing by address' );
 
+%pref = ( SessionRestrictionByIP => 1 );
+is( ids(@r), 'relay:todo,rss:info', 'sessions tied to an address need the relays listed' );
+is_deeply( ( check(@r) )->[0]{prefs}, ['SessionRestrictionByIP'], 'and the preference is named' );
+is( ids( relays => [ '127.0.0.1/32', '::1/128' ] ), 'rss:info', 'no alarm without a relay: the gatekeeper itself has no address' );
+%pref = ( SessionRestrictionByIP => 0 );
+is( ids(@r), 'rss:info', 'nor when sessions are not tied to an address' );
+
 done_testing;
