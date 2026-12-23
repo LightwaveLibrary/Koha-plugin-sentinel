@@ -11,7 +11,7 @@ use_ok('Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps');
 my $A = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps';
 
 my $s = $A->can('services')->();
-is_deeply( [ map { $_->{id} } @$s ], [qw( uptimerobot pingdom statuscake betterstack oclc exlibris summon )], 'the built-in services' );
+is_deeply( [ map { $_->{id} } @$s ], [qw( uptimerobot pingdom statuscake betterstack uptimekuma oclc exlibris summon )], 'the built-in services' );
 is( scalar @{ $s->[0]{addresses} }, 103, 'UptimeRobot comes with its published list' );
 ok( !grep( { !/^https:\/\// } map { $_->{about}, @{ $A->can('service')->( $_->{id} )->{urls} // [] } } @$s ), 'every address is HTTPS' );
 
@@ -33,18 +33,21 @@ eval { $A->can('fetch')->( 'statuscake', http => $down ) };
 like( $@, qr/Could not download StatusCake's address list \(HTTP 503\)/, 'a failed download says so' );
 eval { $A->can('fetch')->( 'statuscake', http => FakeHTTP->new( {} ) ) };
 like( $@, qr/was empty/, 'an empty list is refused' );
+eval { $A->can('fetch')->('uptimekuma') };
+like( $@, qr/runs on your own server/, 'Uptime Kuma has no list to download' );
 eval { $A->can('fetch')->( 'http://evil.example/' ) };
 like( $@, qr/no built-in service/, 'only built-in services are fetched' );
 
 my $settings = { policy => { apps => [
     { name => 'Pingdom', preset => 'pingdom', enabled => 1, cidrs => ['192.0.2.1'] },
     { name => 'Off',     preset => 'pingdom', enabled => 0, cidrs => ['192.0.2.2'] },
+    { name => 'Kuma',    preset => 'uptimekuma', enabled => 1, cidrs => ['192.0.2.4'] },
     { name => 'Mine',    preset => '',        enabled => 1, cidrs => ['192.0.2.3'] },
 ] } };
 is( $A->can('refresh_settings')->( $settings, http => $http, now => 1797811200 ), 1, 'the nightly refresh downloads the services switched on' );
 is( scalar @{ $settings->{policy}{apps}[0]{cidrs} }, 3, 'and replaces their lists' );
 is_deeply( $settings->{policy}{apps}[1]{cidrs}, ['192.0.2.2'], 'switched-off services are left alone' );
-is_deeply( $settings->{policy}{apps}[2]{cidrs}, ['192.0.2.3'], 'and so are your own applications' );
+is_deeply( [ map { $_->{cidrs}[0] } @{ $settings->{policy}{apps} }[ 2, 3 ] ], [ '192.0.2.4', '192.0.2.3' ], 'and so are Uptime Kuma and your own applications' );
 
 for my $h ( grep { $_->{kind} eq 'harvester' } @$s ) {
     is_deeply( $A->can('extract')->( join ' ', @{ $h->{addresses} } ), $h->{addresses}, "$h->{name}: every address is valid, none twice" );

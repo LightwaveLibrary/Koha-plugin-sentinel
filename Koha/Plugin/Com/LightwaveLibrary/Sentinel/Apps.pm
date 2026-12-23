@@ -39,6 +39,16 @@ our @SERVICES = (
         about => 'https://betterstack.com/docs/uptime/frequently-asked-questions',
         urls  => ['https://incidents.betterstack.com/ips-by-cluster.json'],
     },
+    # Runs on the library's own server, so there is no list to publish: the
+    # administrator fills in its address. It isn't recognised by the name it
+    # sends, because any crawler can send the same name.
+    {
+        id    => 'uptimekuma',
+        kind  => 'own',
+        name  => 'Uptime Kuma',
+        agent => 'Uptime-Kuma',
+        about => 'https://github.com/louislam/uptime-kuma',
+    },
     {
         id    => 'oclc',
         kind  => 'harvester',
@@ -103,7 +113,7 @@ sub services {
     return [
         map {
             my $s = $_;
-            { id => $s->{id}, name => $s->{name}, kind => $s->{kind} // 'monitor', about => $s->{about}, addresses => [ @{ $BUILT_IN{ $s->{id} } // [] } ] }
+            { id => $s->{id}, name => $s->{name}, kind => $s->{kind} // 'monitor', about => $s->{about}, agent => $s->{agent} // '', addresses => [ @{ $BUILT_IN{ $s->{id} } // [] } ] }
         } @SERVICES
     ];
 }
@@ -127,6 +137,7 @@ sub extract {
 sub fetch {
     my ( $id, %args ) = @_;
     my $s = service($id) or die "There is no built-in service called \"$id\".\n";
+    die "$s->{name} runs on your own server. Fill in its address.\n" if ( $s->{kind} // '' ) eq 'own';
     return { id => $s->{id}, name => $s->{name}, addresses => [ @{ $BUILT_IN{$id} } ], updated => '' } unless $s->{urls};
     my $http = $args{http} // HTTP::Tiny->new( timeout => 20, agent => 'koha-sentinel-apps' );
     my @all;
