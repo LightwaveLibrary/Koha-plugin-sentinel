@@ -230,6 +230,53 @@ sub app_fetch {
     };
 }
 
+# "Ai Log Analysis". The key itself is never sent back, only whether there is one.
+sub ai_status {
+    my $c = shift->openapi->valid_input or return;
+    return $c->render( status => 200, openapi => { key_set => _plugin()->has_ai_key } );
+}
+
+# Saves the OpenAI key; an empty one removes it.
+sub ai_key {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai;
+    my $key = ( $c->req->json // {} )->{key} // '';
+    $key =~ s/\A\s+|\s+\z//g;
+    return _fail( $c, 400, 'That does not look like an OpenAI API key.' ) if ref $key || $key !~ /\A(?:[\x21-\x7e]{20,400})?\z/;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return _fail( $c, 400, 'OpenAI did not accept this key, so it was not saved.' )
+            if length $key && Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai::key_rejected($key);
+        $plugin->store_ai_key($key);
+        return $c->render( status => 200, openapi => { key_set => $plugin->has_ai_key } );
+    } );
+}
+
+sub ai_start {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai;
+    my $b = $c->req->json // {};
+    my $secs = ( $b->{secs} // '' ) =~ /\A(\d{4,7})\z/ && $1 >= 3600 && $1 <= 30 * 86400 ? $1 + 0 : 86400;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai::start(
+            gatekeeper => $gk, settings => $plugin->settings, key => $plugin->ai_key, secs => $secs, lang => $b->{lang},
+        ) );
+    } );
+}
+
+sub ai_report {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai::report(
+            id => $c->param('id'), key => $plugin->ai_key, settings => $plugin->settings,
+            home => ( $gk->admin( 'GET', '/api/v1/status' )->{json} // {} )->{country_main},
+        ) );
+    } );
+}
+
 # Settings arrive in small pieces: compressed, base64, split into parts of
 # a couple of kilobytes, each sent as its own POST. A web firewall in front
 # of Koha (BunkerWeb, ModSecurity, Cloudflare) can refuse one large request

@@ -240,6 +240,51 @@ await tab("Settings");
 check("and it shows up in the Countries card", await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "ZZ")));
 await tab("Logs");
 
+console.log("Ai Log Analysis");
+{
+  const button = () => page.$eval(".aibtn", (b) => ({ text: b.textContent.trim(), off: b.disabled }));
+  const card = (sel) => page.evaluate((s) => document.querySelector(s)?.textContent.trim() ?? "", sel);
+  await tab("Live"); await tab("Logs"); await wait(1200);
+  check("without a key the button is there and grayed out", JSON.stringify(await button()) === '{"text":"Ai Log Analysis","off":true}', JSON.stringify(await button()));
+  check("and says why", /Needs an OpenAI key/.test(await card(".aibar")));
+  await shot("ai-no-key");
+  await tab("Settings"); await wait(300);
+  check("the key field hides what is typed", (await page.$eval(".aikey input", (i) => i.type)) === "password");
+  await page.type(".aikey input", "sk-wrong-0123456789abcdef"); await clickButton("Save key"); await wait(500);
+  check("a refused key is explained and not saved", /did not accept/.test(await card(".aikey .ks-note.error")));
+  await page.$eval(".aikey input", (i) => { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.type(".aikey input", "sk-dev-0123456789abcdef"); await (await page.$(".aikey")).scrollIntoView(); await clickButton("Save key"); await wait(500);
+  check("a good key is saved and shows as dots", /is saved/.test(await card(".aikey .ks-note.good")) && await page.$eval(".aikey input", (i) => i.value === "" && /^\u2022+$/.test(i.placeholder)));
+  if (shots) await (await page.$(".aikey")).screenshot({ path: `${shots}/ai-key.png` });
+  check("the settings sent to the page don't hold it", !(await page.evaluate(async () => await (await fetch("/api/v1/contrib/sentinel/settings")).text())).includes("sk-dev"));
+  await tab("Logs"); await wait(1200);
+  check("then the button works", !(await button()).off);
+  await clickButton("Ai Log Analysis"); await wait(400);
+  check("it says it is busy", (await button()).off && /Reading the log/.test(await text("#koha-sentinel")));
+  await page.waitForSelector(".ai .headline", { timeout: 20000 });
+  const asked = await page.evaluate(async () => await (await fetch("/api/v1/contrib/sentinel/dev/ai-asked")).json());
+  check("no IP address or search word was sent", !/(?<![\/\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])|q=/.test(asked.input) && /ADDR-1/.test(asked.input), asked.input?.match(/(?<![\/\d.])\d{1,3}(\.\d{1,3}){3}|q=/)?.[0]);
+  check("the report shows real addresses, not labels", !/ADDR-|NET-/.test(await text(".ai")) && (await page.$$eval(".ai .addr", (a) => a.length)) === 2);
+  check("with findings and suggested settings", (await page.$$eval(".ai > ul:not(.recs) > li", (l) => l.length)) === 3 && (await page.$$eval(".ai .recs li", (l) => l.length)) === 3);
+  check("and no missing text", !/\bai_\w+|undefined|\{\w+\}/.test(await text(".ai")), await text(".ai"));
+  await shot("ai-report");
+  if (shots) await (await page.$(".ai")).screenshot({ path: `${shots}/ai-report-card.png` });
+  await page.$eval(".ai .recs li:last-child input", (i) => i.click());
+  await clickButton("Review in Settings"); await wait(500);
+  check("Review opens Settings with the changes unsaved", (await text(".savebar .msg")).startsWith("You have changes"), await text(".savebar .msg"));
+  check("the ticked ones filled in", (await page.$eval(".profile.active .num", (e) => e.textContent)) === "4" && await page.evaluate(() => [...document.querySelectorAll(".field")].find((f) => f.querySelector(".label span").textContent === "Searches").querySelector("input").value === "10"));
+  check("the unticked one left out", !(await page.$$eval(".picker .bubble.check .code", (c) => c.some((x) => x.textContent === "SG"))));
+  await clickButton("Save changes"); await wait(1500);
+  check("and they save", (await text(".savebar .msg")).startsWith("Saved."), await text(".savebar .msg"));
+  await tab("Logs"); await wait(1000);
+  check("the report is still there afterwards", !!(await page.$(".ai .headline")));
+  const ip = await text(".ai .addr .ks-mono"); await page.click(".ai .addr .ks-mono"); await wait(1000);
+  check("its addresses open in the log", await page.$$eval(".results tbody tr td:nth-child(2) .ks-mono", (c, ip) => c.length > 0 && c.every((x) => x.textContent.trim() === ip), ip));
+  await tab("Settings"); await wait(300); await clickButton("Remove key"); await wait(500);
+  await tab("Logs"); await wait(800);
+  check("removing the key grays the button out again", (await button()).off);
+}
+
 console.log("Setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 0 }) }));
 await tab("Setup & updates"); await clickButton("Check again"); await wait(800);
@@ -254,7 +299,7 @@ await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "
 console.log("Languages");
 const KEYLIKE = /\b(?:[a-z]+_){1,3}[a-z0-9]+\b/g;
 for (const [lang, live, settings] of [["es-ES", "En directo", "Ajustes"], ["fr-FR", "En direct", "Réglages"], ["cy-GB", "Byw", "Gosodiadau"], ["gd", "Beò", "Roghainnean"], ["ga", "Beo", "Socruithe"]]) {
-  for (const view of ["live", "settings", "advanced", "setup"]) {
+  for (const view of ["live", "logs", "settings", "advanced", "setup"]) {
     await page.goto(URL + `?view=${view}&lang=${lang}`, { waitUntil: "networkidle0" });
     await wait(view === "live" ? 2500 : 900);
     if (view === "advanced") await page.evaluate(() => document.querySelector(".rule .name")?.click());

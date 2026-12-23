@@ -6,6 +6,7 @@
   import RegionPicker from "./lib/RegionPicker.svelte";
   import Apps from "./lib/Apps.svelte";
   import KohaCheck from "./lib/KohaCheck.svelte";
+  import AiKey from "./lib/AiKey.svelte";
   import { compact } from "./lib/format.js";
   import { chosenProfile, matchesProfile, applyProfile } from "./lib/profiles.js";
   import { post, del } from "./lib/api.js";
@@ -379,6 +380,8 @@
     <div class="ks-inline"><input class="ks-input num" type="number" min="5" max="5000" value={draft.events?.history_mb ?? 100} oninput={(e) => { draft.events ??= {}; draft.events.history_mb = Number(e.currentTarget.value); }} /><span>{T("unit_mb")}</span></div>
   </Field>
 </div>
+
+<AiKey />
 
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("attack_title")}</h2></div>
