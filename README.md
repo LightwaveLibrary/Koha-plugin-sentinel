@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.30-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.31-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -108,7 +108,8 @@ contains no configuration files.**
    then switch to **Protect** under Settings. Before you switch, add programs
    that can't pass a browser check (ILS-DI clients, RSS readers, a discovery
    layer) under **Trusted applications**. OAI-PMH harvesters don't need this:
-   they only have a speed limit.
+   they only have a speed limit. **Koha settings to check** on the Settings
+   tab points out what this Koha has switched on that needs attention.
 
 <p align="center">
   <img src="docs/screenshots/setup.png" alt="The Setup & updates tab" width="820">

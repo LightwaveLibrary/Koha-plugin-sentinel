@@ -11,9 +11,9 @@ use_ok('Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps');
 my $A = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps';
 
 my $s = $A->can('services')->();
-is_deeply( [ map { $_->{id} } @$s ], [qw( uptimerobot pingdom statuscake betterstack )], 'the built-in services' );
+is_deeply( [ map { $_->{id} } @$s ], [qw( uptimerobot pingdom statuscake betterstack oclc exlibris summon )], 'the built-in services' );
 is( scalar @{ $s->[0]{addresses} }, 103, 'UptimeRobot comes with its published list' );
-ok( !grep( { !/^https:\/\// } map { $_->{about}, @{ $A->can('service')->( $_->{id} )->{urls} } } @$s ), 'every address is HTTPS' );
+ok( !grep( { !/^https:\/\// } map { $_->{about}, @{ $A->can('service')->( $_->{id} )->{urls} // [] } } @$s ), 'every address is HTTPS' );
 
 is_deeply(
     $A->can('extract')->(qq({"us-east":["1.2.3.4","2001:db8::1"],"note":"10.0.0.0/24; 999.1.1.1; at 12:30; 1.2.3.4"})),
@@ -45,5 +45,14 @@ is( $A->can('refresh_settings')->( $settings, http => $http, now => 1797811200 )
 is( scalar @{ $settings->{policy}{apps}[0]{cidrs} }, 3, 'and replaces their lists' );
 is_deeply( $settings->{policy}{apps}[1]{cidrs}, ['192.0.2.2'], 'switched-off services are left alone' );
 is_deeply( $settings->{policy}{apps}[2]{cidrs}, ['192.0.2.3'], 'and so are your own applications' );
+
+for my $h ( grep { $_->{kind} eq 'harvester' } @$s ) {
+    is_deeply( $A->can('extract')->( join ' ', @{ $h->{addresses} } ), $h->{addresses}, "$h->{name}: every address is valid, none twice" );
+    is_deeply( $A->can('fetch')->( $h->{id}, http => 'none' )->{addresses}, $h->{addresses}, 'and nothing is downloaded' );
+}
+my $old = { policy => { apps => [ { name => 'OCLC', preset => 'oclc', enabled => 1, cidrs => ['192.0.2.1'], updated => '' } ] } };
+is( $A->can('refresh_settings')->($old), 1, 'a list that came with an older plugin is brought up to date' );
+is_deeply( $old->{policy}{apps}[0]{cidrs}, ['132.174.0.0/16'], 'with the current one' );
+is( $A->can('refresh_settings')->($old), 0, 'once' );
 
 done_testing;

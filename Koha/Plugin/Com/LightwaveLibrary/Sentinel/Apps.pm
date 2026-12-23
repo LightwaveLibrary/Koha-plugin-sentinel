@@ -12,6 +12,8 @@ use POSIX qw( strftime );
 # Each service: its name, the page where it publishes its addresses, and the
 # plain lists to download. UptimeRobot also ships with a copy of its list,
 # so it works before the first download.
+# Harvesters and discovery services publish their addresses on an ordinary
+# web page, not as a list a program can read. Theirs come with the plugin.
 our @SERVICES = (
     {
         id    => 'uptimerobot',
@@ -37,6 +39,24 @@ our @SERVICES = (
         about => 'https://betterstack.com/docs/uptime/frequently-asked-questions',
         urls  => ['https://incidents.betterstack.com/ips-by-cluster.json'],
     },
+    {
+        id    => 'oclc',
+        kind  => 'harvester',
+        name  => 'OCLC WorldCat (Digital Collection Gateway)',
+        about => 'https://help.oclc.org/Metadata_Services/Digital_Collection_Gateway/Digital_Collection_Gateway_troubleshooting/Digital_Collection_Gateway_cannot_connect_to_our_repository',
+    },
+    {
+        id    => 'exlibris',
+        kind  => 'harvester',
+        name  => 'Ex Libris Primo VE and Alma',
+        about => 'https://knowledge.exlibrisgroup.com/Alma/Implementation_and_Migration/Implementation_Guides/03Technical_Requirements_for_Alma_and_Discovery_Implementation',
+    },
+    {
+        id    => 'summon',
+        kind  => 'harvester',
+        name  => 'Ex Libris Summon',
+        about => 'https://knowledge.exlibrisgroup.com/Summon/Product_Documentation/Summon%3A_External_IP_Address_Ranges',
+    },
 );
 
 # UptimeRobot's published IPv4 list, December 2026.
@@ -56,7 +76,25 @@ our @UPTIMEROBOT = qw(
     209.38.49.226 209.38.51.43 209.38.53.7 209.38.124.252 216.144.248.27 216.144.248.28 216.144.248.29
 );
 
-our %BUILT_IN = ( uptimerobot => \@UPTIMEROBOT );
+# From each service's page (its "about" address above), December 2026.
+our @OCLC     = qw( 132.174.0.0/16 );
+our @EXLIBRIS = qw(
+    66.151.7.40/29 66.151.7.128/26 66.151.7.192/28 66.151.7.224/30 66.151.7.236 66.151.14.128 66.151.14.129 74.217.12.128/27
+    64.74.237.220 64.74.237.221 64.74.237.229 64.74.237.232/31 216.147.208.128/26 216.147.209.0/27 216.147.212.20/30
+    216.147.212.25 216.147.212.30 216.147.212.64/26 216.147.212.128/27
+    216.147.222.30 216.147.222.64/29 216.147.222.124/30 216.147.222.128/29 216.147.222.188/30
+    31.186.254.128/28 95.172.88.57 95.172.90.160/27 216.147.214.128/26 216.147.215.0/27 216.147.218.64/26 216.147.218.128/26
+    216.147.218.253
+    117.20.42.12 117.20.42.16/31 117.20.42.32/27 117.20.42.137 216.147.220.64/28 216.147.220.128/29 216.147.221.64/28
+    216.147.221.81 216.147.221.96/28 216.147.221.192/28 216.147.221.253
+    124.251.9.0/26
+);
+our @SUMMON = qw(
+    66.151.7.0/24 165.193.78.32/28 165.193.81.224/28 205.217.165.64/26 216.147.208.176 216.147.209.15 216.147.212.85
+    216.147.213.19
+);
+
+our %BUILT_IN = ( uptimerobot => \@UPTIMEROBOT, oclc => \@OCLC, exlibris => \@EXLIBRIS, summon => \@SUMMON );
 
 # Most addresses taken from one download.
 our $MAX = 2000;
@@ -65,7 +103,7 @@ sub services {
     return [
         map {
             my $s = $_;
-            { id => $s->{id}, name => $s->{name}, about => $s->{about}, addresses => [ @{ $BUILT_IN{ $s->{id} } // [] } ] }
+            { id => $s->{id}, name => $s->{name}, kind => $s->{kind} // 'monitor', about => $s->{about}, addresses => [ @{ $BUILT_IN{ $s->{id} } // [] } ] }
         } @SERVICES
     ];
 }
@@ -89,6 +127,7 @@ sub extract {
 sub fetch {
     my ( $id, %args ) = @_;
     my $s = service($id) or die "There is no built-in service called \"$id\".\n";
+    return { id => $s->{id}, name => $s->{name}, addresses => [ @{ $BUILT_IN{$id} } ], updated => '' } unless $s->{urls};
     my $http = $args{http} // HTTP::Tiny->new( timeout => 20, agent => 'koha-sentinel-apps' );
     my @all;
     for my $url ( @{ $s->{urls} } ) {
@@ -107,7 +146,8 @@ sub fetch {
 }
 
 # Refreshes every built-in service the settings use (the nightly job).
-# Returns the number of lists downloaded.
+# A list that comes with the plugin is brought up to date the same way.
+# Returns the number of lists that were downloaded or changed.
 sub refresh_settings {
     my ( $settings, %args ) = @_;
     my $apps = ref $settings->{policy} eq 'HASH' && ref $settings->{policy}{apps} eq 'ARRAY' ? $settings->{policy}{apps} : [];
@@ -115,6 +155,7 @@ sub refresh_settings {
     for my $app (@$apps) {
         next unless ref $app eq 'HASH' && $app->{enabled} && service( $app->{preset} );
         my $got = eval { fetch( $app->{preset}, %args ) } or next;
+        next if !$got->{updated} && "@{ $app->{cidrs} // [] }" eq "@{ $got->{addresses} }";
         $app->{updated} = $got->{updated};
         $app->{cidrs}   = $got->{addresses};
         $changed++;

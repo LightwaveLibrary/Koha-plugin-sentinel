@@ -77,33 +77,39 @@
   }
 </script>
 
+{#snippet row(s)}
+  {@const e = entry(s.id)}
+  <div class="svc">
+    <label class="ks-switch">
+      <input type="checkbox" checked={!!e?.enabled} disabled={busy === s.id} onchange={(ev) => toggle(s, ev.currentTarget)} />
+      <span class="track"></span>
+      <span class="name">{s.name}</span>
+    </label>
+    <span class="meta">
+      {#if busy === s.id}{T("apps_downloading")}
+      {:else if e?.cidrs?.length}{e.updated ? T("apps_count_updated", { count: e.cidrs.length, date: e.updated }) : T("apps_count_builtin", { count: e.cidrs.length })}
+      {:else if s.addresses?.length}{T("apps_has_builtin", { count: s.addresses.length })}
+      {:else}{T("apps_needs_download")}{/if}
+    </span>
+    <span class="acts">
+      {#if e && s.kind !== "harvester"}<button type="button" class="ks-btn small" disabled={busy === s.id} onclick={() => refresh(s)}>{T("apps_update")}</button>{/if}
+      <a href={s.about} target="_blank" rel="noopener noreferrer">{T("apps_source")}</a>
+    </span>
+  </div>
+  {#if notes[s.id]}<p class="ks-note {notes[s.id].error ? 'error' : 'good'}">{notes[s.id].text}</p>{/if}
+{/snippet}
+
 <div class="ks-card">
   <div class="ks-card-head"><h2>{T("apps_title")} <Help text={T("apps_help")} /></h2><span class="ks-sub">{T("apps_sub")}</span></div>
 
   <h3>{T("apps_services")}</h3>
   {#if loadError}<p class="ks-note error">{loadError}</p>{/if}
-  {#each services as s (s.id)}
-    {@const e = entry(s.id)}
-    <div class="svc">
-      <label class="ks-switch">
-        <input type="checkbox" checked={!!e?.enabled} disabled={busy === s.id} onchange={(ev) => toggle(s, ev.currentTarget)} />
-        <span class="track"></span>
-        <span class="name">{s.name}</span>
-      </label>
-      <span class="meta">
-        {#if busy === s.id}{T("apps_downloading")}
-        {:else if e?.cidrs?.length}{e.updated ? T("apps_count_updated", { count: e.cidrs.length, date: e.updated }) : T("apps_count_builtin", { count: e.cidrs.length })}
-        {:else if s.addresses?.length}{T("apps_has_builtin", { count: s.addresses.length })}
-        {:else}{T("apps_needs_download")}{/if}
-      </span>
-      <span class="acts">
-        {#if e}<button type="button" class="ks-btn small" disabled={busy === s.id} onclick={() => refresh(s)}>{T("apps_update")}</button>{/if}
-        <a href={s.about} target="_blank" rel="noopener noreferrer">{T("apps_source")}</a>
-      </span>
-    </div>
-    {#if notes[s.id]}<p class="ks-note {notes[s.id].error ? 'error' : 'good'}">{notes[s.id].text}</p>{/if}
-  {/each}
+  {#each services.filter((s) => s.kind !== "harvester") as s (s.id)}{@render row(s)}{/each}
   <p class="ks-sub nightly">{T("apps_nightly")}</p>
+
+  <h3>{T("apps_harvesters")}</h3>
+  {#each services.filter((s) => s.kind === "harvester") as s (s.id)}{@render row(s)}{/each}
+  <p class="ks-sub nightly">{T("apps_harvesters_note")}</p>
 
   <h3>{T("apps_own")} <Help text={T("apps_own_help")} /></h3>
   {#each own as app, i (app)}
