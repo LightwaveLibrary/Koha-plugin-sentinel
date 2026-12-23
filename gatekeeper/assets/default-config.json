@@ -219,7 +219,7 @@
       "action": "limit",
       "limit": "catalog",
       "hot": true,
-      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-basket|opac-downloadcart|opac-downloadshelf|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$"
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-basket|opac-downloadcart|opac-downloadshelf|opac-serial-issues|opac-imageviewer|opac-course-reserves|opac-course-details|opac-browser|opac-tags_subject|opac-overdrive-search|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$"
     },
     {
       "name": "under-attack",
@@ -243,7 +243,7 @@
       "name": "catalog-check",
       "description": "Searches and record pages need a one-time browser check. Readers pass it once and are remembered.",
       "action": "challenge",
-      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-basket|opac-downloadcart|opac-downloadshelf|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$"
+      "path_regex": "^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-basket|opac-downloadcart|opac-downloadshelf|opac-serial-issues|opac-imageviewer|opac-course-reserves|opac-course-details|opac-browser|opac-tags_subject|opac-overdrive-search|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$"
     }
   ]
 }

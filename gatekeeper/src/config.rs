@@ -565,11 +565,13 @@ pub mod anyhow_lite {
 
 /// The catalog-page patterns earlier versions shipped, with what the current
 /// one adds to each. A pattern the library edited matches none of them.
-const OLD_CATALOG_RES: [(&str, &str); 2] = [
+const OLD_CATALOG_RES: [(&str, &str); 3] = [
     // 0.1.15 and earlier
-    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$", "covers unAPI, the MARC view, and cart and list downloads"),
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$", "covers unAPI, the MARC view, cart and list downloads, and serial issue, cover image, course and browse pages"),
     // 0.1.16 to 0.1.32
-    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers the cart page, and cart and list downloads"),
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers the cart page, cart and list downloads, and serial issue, cover image, course and browse pages"),
+    // 0.1.33
+    ("^/(search|opac-search\\.pl)$|^/cgi-bin/koha/(opac-search|opac-detail|opac-ISBDdetail|opac-MARCdetail|opac-showmarc|opac-authoritiesdetail|opac-authorities-home|opac-export|opac-basket|opac-downloadcart|opac-downloadshelf|opac-shelves|opac-suggestions|opac-browse|opac-tags|opac-topissues|opac-showreviews)\\.pl$|^/cgi-bin/koha/unapi$", "covers serial issue, cover image, course and browse pages"),
 ];
 
 /// Brings saved settings up to date with this version's built-in rules

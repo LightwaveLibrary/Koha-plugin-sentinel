@@ -536,21 +536,35 @@ try:
     check("and the catalog speed limit counts them", any(e["path"] == "/cgi-bin/koha/opac-basket.pl" and e["rule"] == "catalog" for e in ev), str({e["rule"] for e in ev if "basket" in e["path"]}))
     admin("POST", "/api/v1/attack", {"on": False})
 
+    print("Other pages that show records")
+    for n, page in enumerate(["opac-serial-issues.pl?biblionumber=1", "opac-imageviewer.pl?biblionumber=1", "opac-course-reserves.pl", "opac-course-details.pl?course_id=1", "opac-browser.pl", "opac-tags_subject.pl", "opac-overdrive-search.pl?q=dune"]):
+        name = page.split("?")[0]
+        s, h, b = req("/cgi-bin/koha/" + page, ip=f"198.51.103.{n + 1}")
+        check(f"{name} gets the check", s == 200 and "data-challenge" in b, f"{s} {b[:80]}")
+        s, h, b = req("/cgi-bin/koha/" + page, cookie=cookie)
+        check(f"{name}: a reader with a pass sees no check", s == 200 and json.loads(b)["path"] == "/opac/" + page, f"{s} {b[:80]}")
+
+    NEW33 = "opac-serial-issues|opac-imageviewer|opac-course-reserves|opac-course-details|opac-browser|opac-tags_subject|opac-overdrive-search|"
     old = json.loads(json.dumps(cfg))
     old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai")]
     old["rate_limits"] = [l for l in old["rate_limits"] if l["name"] != "oai"]
     for r in old["rules"]:
         if r["name"] in ("catalog-check", "catalog-rate"):
-            r["path_regex"] = r["path_regex"].replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "").replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
+            r["path_regex"] = r["path_regex"].replace(NEW33, "").replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "").replace("opac-showmarc|", "").replace("|^/cgi-bin/koha/unapi$", "")
     p = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
     up = json.loads(p.stdout)
     names = [r["name"] for r in up["rules"]]
     check("saved settings from 0.1.15 are brought up to date", names == [r["name"] for r in cfg["rules"]] and up["rules"] == cfg["rules"] and "oai" in [l["name"] for l in up["rate_limits"]], p.stderr)
     for r in old["rules"]:
         if r["name"] in ("catalog-check", "catalog-rate"):
-            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "")
+            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace(NEW33, "").replace("opac-basket|opac-downloadcart|opac-downloadshelf|", "")
     p32 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
     check("so are those from 0.1.32", json.loads(p32.stdout)["rules"] == cfg["rules"] and "covers the cart page" in p32.stderr, p32.stderr)
+    for r in old["rules"]:
+        if r["name"] in ("catalog-check", "catalog-rate"):
+            r["path_regex"] = next(x["path_regex"] for x in cfg["rules"] if x["name"] == r["name"]).replace(NEW33, "")
+    p33 = subprocess.run([BIN, "upgrade-config", "--config", "-"], input=json.dumps(old), capture_output=True, text=True)
+    check("and those from 0.1.33", json.loads(p33.stdout)["rules"] == cfg["rules"] and "serial issue" in p33.stderr, p33.stderr)
     for r in old["rules"]:
         if r["name"] == "catalog-check":
             r["path_regex"] = "^/cgi-bin/koha/opac-search\\.pl$"
