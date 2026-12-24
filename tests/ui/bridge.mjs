@@ -60,7 +60,7 @@ const page = (view, lang = "en") => `<!doctype html><html lang="${lang}"><head><
 .nav{background:#418940;color:#fff;padding:10px 20px;font-weight:600}.crumb{padding:10px 20px;background:#fff;border-bottom:1px solid #ddd;font-size:13px;color:#555}
 .main{padding:20px}</style></head><body>
 <div class="nav">Koha (development stand-in)</div><div class="crumb">Plugins › Koha Sentinel</div>
-<div class="main container-fluid"><div id="koha-sentinel" data-view="${view}" data-api="${API}" data-version="0.1.0" data-instance="${settings.instance}"></div></div>
+<div class="main container-fluid"><div id="koha-sentinel" data-view="${view}" data-api="${API}" data-version="0.1.0" data-instance="${settings.instance}" data-guides="/tool?guide="></div></div>
 <script type="application/json" id="ks-i18n">${JSON.stringify(catalogue(lang)).replace(/</g, "\\u003c")}</script>
 <script type="module" src="${API}/static/ui/sentinel.js"></script></body></html>`;
 
@@ -100,6 +100,8 @@ http.createServer(async (req, res) => {
   };
   let body = ""; for await (const c of req) body += c;
   let json = body ? JSON.parse(body) : {};
+  const guide = { "quick-start": "koha-sentinel-quick-start.html", "owners-manual": "koha-sentinel-owners-manual.html" }[url.searchParams.get("guide")];
+  if (guide) { res.writeHead(200, { "Content-Type": "text/html" }); return res.end(readFileSync(path.join(uiDir, "../guides", guide))); }
   if (url.pathname === "/" || url.pathname === "/tool" || url.pathname === "/configure") {
     res.writeHead(200, { "Content-Type": "text/html" }); return res.end(page(url.searchParams.get("view") || (url.pathname === "/configure" ? "settings" : "live"), (url.searchParams.get("lang") || "en").replace(/[^A-Za-z-]/g, "")));
   }

@@ -1,0 +1,55 @@
+<div class="wrap"><main><div class="need"><h2>Before you start</h2><ul>
+<li><b>Koha 24.11 or newer</b>, on a Debian or Ubuntu server with Koha's standard packages and Apache. Sentinel was built for Koha 26.11.</li>
+<li><b>Plack switched on</b> for your instance.</li>
+<li><b>Plugin uploads allowed.</b> In <code>koha-conf.xml</code>, <code>enable_plugins</code> is 1 and <code>plugins_restricted</code> is 0.</li>
+<li><b>Someone with root access</b> to the server for step 2. It is a single paste, done once.</li>
+</ul></div>
+
+<section class="step"><div><div class="n">1</div><p class="t">Koha staff interface</p></div><div>
+<h2>Upload the plugin</h2>
+<ol><li>Download <code>koha-plugin-sentinel-v{{version}}.kpz</code> from the <a href="https://github.com/LightwaveLibrary/Koha-plugin-sentinel/releases">releases page</a>.</li>
+<li>In Koha, open <b>Administration</b>, go to the plugins page and upload the file. It is about 7 MB, so give it a minute.</li>
+<li>Next to Koha Sentinel, choose <b>Actions</b>, then <b>Configure</b>.</li></ol>
+</div></section>
+
+<section class="step"><div><div class="n">2</div><p class="t">Server terminal, root access</p></div><div>
+<h2>Connect it to the web server</h2>
+<ol><li>Open the <b>Setup &amp; updates</b> tab. The first line should show a tick and the gatekeeper version. If it doesn't, choose <b>Install now</b>. Buttons at the top of this tab open this guide and the owner's manual.</li>
+<li>Under <b>Connect it to the web server</b>, choose <b>Copy</b>. Your instance name is already filled in.</li>
+<li>Paste it into a terminal on the Koha server and press Enter. It ends with “Koha Sentinel is active for @@.”</li>
+<li>Back in Koha, choose <b>Check again</b>. The status at the top right now reads <b>Watching only</b>.</li></ol>
+<p>The commands also restart Plack for you, so there is nothing else to run. They check Apache's configuration before reloading it, and put the old file back if the check fails.</p>
+{{img:setup-top|The Setup and updates tab, with the commands to copy|The Setup & updates tab before step 2 is done.}}
+</div></section>
+
+<section class="step"><div><div class="n">3</div><p class="t">About a day</p></div><div>
+<h2>Watch, and add what you trust</h2>
+<p>In <b>Watch only</b>, Sentinel records what it would stop but lets everyone through. Leave it for a day or so, then:</p>
+<ol><li>On <b>Settings</b>, read the card <b>Koha settings to check</b> and deal with anything marked “Check this”.</li>
+<li>Under <b>Trusted applications</b>, switch on your uptime monitor and add programs that read your catalog: a discovery layer, an ILS-DI client, an RSS service, your own scripts. They can't pass a browser check, so Protect would stop them.</li>
+<li>Fill in your <b>Library name</b> under <b>Browser check</b>. Readers see it on the check page.</li>
+<li>Choose <b>Save changes</b>.</li></ol>
+<p>Expect a high “Would have been stopped” number. It includes the first search of every ordinary reader, whose browser passes the check by itself once you switch on Protect.</p>
+</div></section>
+
+<section class="step"><div><div class="n">4</div><p class="t">One click, then a test</p></div><div>
+<h2>Switch to Protect</h2>
+<ol><li>On <b>Settings</b>, choose <b>Protect</b>, then <b>Save changes</b>. It takes effect at once.</li>
+<li>Open your catalog in a private browser window and search for something. You should see the page below for a second or so, then your results.</li>
+<li>Try it on a phone too.</li>
+<li>Look at the <b>Live</b> tab. The status at the top right reads <b>Protecting</b>.</li></ol>
+{{img:s-mode|The three protection modes on the Settings tab|Protection modes on the Settings tab.}}
+{{img:check|The check page that readers see, headed Checking your browser|What a reader sees, usually about once a week.}}
+</div></section>
+</main></div><div class="end"><div><h2>If something goes wrong</h2>
+<p>The staff interface never goes through Sentinel, so you can always reach the settings. For a reader who is blocked, open <b>Live</b>, find their address under <b>Blocked addresses</b> and choose <b>Unblock</b>. To stop enforcing anything, set <b>Watch only</b> and save.</p>
+<p>If the public catalog itself is unreachable, run this on the server. It switches protection off at once, without a restart:</p>
+{{cmd:sudo -u @@-koha /var/lib/koha/@@/sentinel/bin/current emergency-off --config /var/lib/koha/@@/sentinel/sentinel.json}}
+<p>If that isn't enough, this takes Sentinel out of Apache:</p>
+{{cmd:sudo sed -i '/koha-sentinel-opac\.conf/d' /etc/apache2/sites-available/@@.conf && sudo apachectl configtest && sudo systemctl reload apache2}}
+<h2>In the first week</h2>
+<ul><li>Glance at <b>Live</b> once a day. <b>Slowed down</b> should stay near zero.</li>
+<li>Leave <b>Strictness</b> on 3, Balanced, unless crawlers still get through.</li>
+<li>To update later, upload the new <code>.kpz</code> the same way. There are no server commands for updates.</li></ul>
+<p>Every setting, tab and fix is explained in the <a href="koha-sentinel-owners-manual.html">owner's manual</a>.</p></div></div>
+

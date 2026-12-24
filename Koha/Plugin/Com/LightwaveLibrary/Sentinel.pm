@@ -218,14 +218,56 @@ sub uninstall {
 sub tool      { $_[0]->_page('live') }
 sub configure { $_[0]->_page('settings') }
 
+# The guides the build puts in the plugin's guides/ folder. They open through
+# the plugin's own page address (&guide=...), so they need no API route, work
+# before setup and follow the same permission as the page that links to them.
+my %GUIDES = (
+    'quick-start'   => 'koha-sentinel-quick-start.html',
+    'owners-manual' => 'koha-sentinel-owners-manual.html',
+);
+
+# A guide's page, or undef when there is no such guide.
+sub guide_html {
+    my ( $self, $name, $base_url ) = @_;
+    my $file = $GUIDES{ $name // '' } or return undef;
+    my $path = ( $self->bundle_path || $BUNDLE_DIR ) . "/guides/$file";
+    my $html;
+    if ( open my $fh, '<:encoding(UTF-8)', $path ) {
+        local $/;
+        $html = <$fh>;
+        close $fh;
+    } else {
+        warn "Koha Sentinel: can't read $path: $!\n";
+        return undef;
+    }
+    # The guides link to each other by file name, which only works for the
+    # downloaded files.
+    for my $other ( keys %GUIDES ) {
+        my $url = "$base_url$other" =~ s/&/&amp;/gr;
+        $html =~ s/href="\Q$GUIDES{$other}\E"/href="$url"/g;
+    }
+    # Fill in this instance's name, so the commands can be copied as they are.
+    if ( my $instance = $self->instance_name ) {
+        $html =~ s/(<input id="inst" value=")"/$1$instance"/;
+    }
+    return $html;
+}
+
 sub _page {
     my ( $self, $view ) = @_;
+    my $method = $view eq 'live' ? 'tool' : 'configure';
+    my $guides = '/cgi-bin/koha/plugins/run.pl?class=' . ref($self) . "&method=$method&guide=";
+    my $wanted = $self->{cgi} ? scalar $self->{cgi}->param('guide') : undef;
+    my $guide  = $self->guide_html( $wanted, $guides );
+    return $self->output_html($guide) if defined $guide;
+
     my $template = $self->get_template( { file => 'page.tt' } );
     $template->param(
         sentinel_view     => $view,
         sentinel_version  => $VERSION,
         sentinel_instance => $self->instance_name // '',
         sentinel_api      => '/api/v1/contrib/sentinel',
+        sentinel_guides   => $guides,
     );
     $self->output_html( $template->output );
 }

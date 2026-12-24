@@ -24,6 +24,7 @@ No Anubis source code, templates, images or policy files have been copied.
 |------|--------|---------|----------------|
 | Country database | DB-IP "IP to Country Lite" | CC BY 4.0 | Downloaded by the plugin onto the library's own server when switched on; never shipped in the kpz. Credited with a link on the Settings page. |
 | Flag font (`ui/src/assets/flags.woff2`) | Twemoji Country Flags, from the `country-flag-emoji-polyfill` package (Twemoji artwork) | CC BY 4.0 (artwork) | Shows flag emoji on systems without them, such as Windows. Bundled into the page script. |
+| Atkinson Hyperlegible Next (`docs/guides/`) | Braille Institute, via `@fontsource-variable/atkinson-hyperlegible-next` | SIL OFL 1.1 (licence text beside the font) | Text of the owner's manual and quick start guide; embedded in both files. |
 
 ## Mascot
 

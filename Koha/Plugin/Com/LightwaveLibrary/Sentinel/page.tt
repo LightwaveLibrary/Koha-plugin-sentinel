@@ -31,6 +31,7 @@
         data-api="[% sentinel_api | html %]"
         data-version="[% sentinel_version | html %]"
         data-instance="[% sentinel_instance | html %]"
+        data-guides="[% sentinel_guides | html %]"
     >
         <noscript>[% T.needs_js | html %]</noscript>
     </div>

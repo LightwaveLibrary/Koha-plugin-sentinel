@@ -295,6 +295,12 @@ check("the command box fits the page and its Copy button is in view", await page
 check("it names the detected instance, confirmed by koha-list", (await text(".steps .target")).includes("lightwave") && (await text(".steps .target")).includes("koha-list"));
 check("the emergency switch is always shown", (await text(".emergency pre")).includes("emergency-off"));
 check("status pill explains", (await text(".top .ks-badge")).startsWith("Running, not yet"));
+{
+  const links = await page.$$eval(".guides a", (a) => a.map((x) => ({ text: x.textContent.trim(), href: x.href, target: x.target })));
+  check("both guides have a button at the top, opening in a new tab", links.length === 2 && links.every((l) => l.target === "_blank") && await page.evaluate(() => document.querySelector('[role="tabpanel"]').firstElementChild.classList.contains("guides")));
+  const pages = await page.evaluate((urls) => Promise.all(urls.map((u) => fetch(u).then((r) => r.text()))), links.map((l) => l.href));
+  check("the buttons open the quick start guide and the owner's manual", /<title>Koha Sentinel quick start</.test(pages[0]) && /<title>Koha Sentinel owner's manual</.test(pages[1]));
+}
 await shot("setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 1 }) }));
 
