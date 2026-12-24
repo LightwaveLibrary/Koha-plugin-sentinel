@@ -274,4 +274,33 @@ unlike( $gk->apache_config, qr/sip|:6001/i, 'nothing but HTTP paths are touched'
     ok( $up && grep( { $_->{name} eq 'browser-headers' } @{ $up->{rules} } ), 'a missing built-in rule is added back' );
 }
 
+# Going back to a gatekeeper that does not know every current setting.
+{
+    my $old = "$tmp/state/bin/koha-sentinel-0.0.1";
+    open my $fh, '>', $old or die $!;
+    print $fh qq{#!/bin/sh\nif grep -q login_attempt "\$3"; then echo "error: unknown field"; exit 1; fi\n};
+    close $fh;
+    chmod 0755, $old;
+    my $previous = sub { $gk->_write_file( "$tmp/state/bin/previous", "koha-sentinel-0.0.1\n" ) };
+    my $now      = $gk->default_config;
+    $gk->_write_config( JSON::PP->new->utf8->encode($now) );
+
+    $previous->();
+    eval { $gk->rollback };
+    like( $@, qr/nothing was changed/, 'refused when the older one can not read the settings' );
+    is( readlink( $gk->current_bin ), "koha-sentinel-$version", 'and the working gatekeeper stays' );
+
+    my $before = $gk->default_config;
+    $before->{rules} = [ grep { !$_->{login_attempt} } @{ $before->{rules} } ];
+    delete $_->{login_attempt} for @{ $before->{rules} };
+    $now->{server}{mode} = 'enforce';
+    $gk->_write_config( JSON::PP->new->utf8->encode($now) );
+    my ( $to, $restored ) = $gk->rollback($before);
+    is( $to, '0.0.1', 'goes back with the settings from before the upgrade' );
+    my $file = JSON::PP->new->utf8->decode( $gk->_read_file( $gk->config_path ) );
+    ok( !grep( { $_->{login_attempt} } @{ $file->{rules} } ), 'which are written for it to start with' );
+    is( $file->{server}{mode}, 'enforce', 'keeping the mode chosen since' );
+    is( $restored->{server}{mode}, 'enforce', 'and handed back to be saved' );
+}
+
 done_testing;
