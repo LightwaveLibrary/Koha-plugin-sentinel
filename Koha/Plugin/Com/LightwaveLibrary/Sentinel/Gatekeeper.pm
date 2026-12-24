@@ -165,17 +165,32 @@ sub previous_version {
     return ( $name =~ /\Akoha-sentinel-(\d[\w.+-]*)\z/ && -x "$self->{state_dir}/bin/$name" ) ? $1 : undef;
 }
 
+# Goes back to the previous gatekeeper. An older gatekeeper refuses settings
+# it does not know and would not start, and Apache would answer 503 for the
+# whole catalog, so its own check comes first. $before: the settings from
+# before the upgrade, used when it can't read the current ones. Returns the
+# version, and the settings when $before was put back.
 sub rollback {
-    my ($self) = @_;
+    my ( $self, $before ) = @_;
     my $version = $self->previous_version or die "There is no earlier version to go back to.\n";
     my $bin_dir = "$self->{state_dir}/bin";
+    my $bin     = "$bin_dir/koha-sentinel-$version";
+    my $current = eval { $JSON->decode( $self->_read_file( $self->config_path ) // '' ) };
+    my $restore;
+    if ( ref $current eq 'HASH' && $self->validate_config( $current, $bin ) ) {
+        $before->{server}{mode} = $current->{server}{mode} if ref $before eq 'HASH';
+        die "Version $version can't read the current settings, so nothing was changed.\n"
+            if ref $before ne 'HASH' || $self->validate_config( $before, $bin );
+        $restore = $before;
+    }
     my $now     = readlink( $self->current_bin );
     my $link    = "$bin_dir/.current.$$";
     unlink $link;
     symlink( "koha-sentinel-$version", $link ) or die "Could not create link: $!\n";
     rename( $link, $self->current_bin ) or die "Could not switch back: $!\n";
     $self->_write_file( "$bin_dir/previous", "$now\n" ) if $now;
-    return $version;
+    $self->_write_config( $JSON->encode($restore) ) if $restore;
+    return ( $version, $restore );
 }
 
 sub _prune_old_binaries {
@@ -219,12 +234,13 @@ sub default_config {
     return $self->_force_server_section( $JSON->decode($out) );
 }
 
-# Returns undef when the settings are valid, otherwise the reason.
+# Returns undef when the settings are valid, otherwise the reason. $bin: the
+# gatekeeper to ask, when it isn't the installed one.
 sub validate_config {
-    my ( $self, $config ) = @_;
+    my ( $self, $config, $bin ) = @_;
     my $tmp = "$self->{state_dir}/.check.$$.json";
     $self->_write_file( $tmp, $JSON->encode( $self->_force_server_section($config) ) );
-    my ( $rc, $out ) = $self->_run( $self->current_bin, 'check', '--config', $tmp );
+    my ( $rc, $out ) = $self->_run( $bin // $self->current_bin, 'check', '--config', $tmp );
     unlink $tmp;
     return undef if $rc == 0;
     $out =~ s/\A\s*error:\s*//;

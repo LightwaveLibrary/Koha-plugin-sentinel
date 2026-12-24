@@ -91,6 +91,13 @@ sub settings {
     return $settings;
 }
 
+# The settings as they were before the last upgrade changed them, or undef.
+sub settings_before_upgrade {
+    my ($self) = @_;
+    my $raw = $self->retrieve_data('settings_before') or return undef;
+    return eval { decode_json($raw) };
+}
+
 sub save_settings {
     my ( $self, $settings ) = @_;
     my $result = $self->gatekeeper->apply_config($settings);    # dies with the reason if invalid
@@ -136,7 +143,8 @@ sub deploy_gatekeeper {
     my $raw = $self->retrieve_data('settings');
     if ( $raw and my $old = eval { decode_json($raw) } ) {
         if ( my $new = $gk->upgrade_config($old) ) {
-            $self->store_data( { settings => encode_json($new) } );
+            # Kept for going back: the older gatekeeper can't read the new ones.
+            $self->store_data( { settings => encode_json($new), settings_before => $raw } );
         }
     }
     my $applied = $gk->apply_config( $self->settings );
