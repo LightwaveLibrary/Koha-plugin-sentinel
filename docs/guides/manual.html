@@ -341,7 +341,7 @@ sudo koha-plack --start @@}}
 <h3 id="update">Updating</h3>
 <ol><li>Upload the new <code>.kpz</code> over the old one. Don't uninstall first.</li><li>Open <b>Setup &amp; updates</b> and check that <b>Gatekeeper running</b> shows the new version. If not, choose <b>Update gatekeeper</b>.</li></ol>
 <p>There are no server commands to run for an update.</p>
-<p>Your settings are kept and brought up to date. If the new gatekeeper causes trouble, <b>Go back to</b> the earlier version on the same tab.</p>
+<p>Your settings are kept and brought up to date. If the new gatekeeper causes trouble, <b>Go back to</b> the earlier version on the same tab. If the older gatekeeper can't read your current settings, Sentinel puts back the ones from before the update and keeps your protection mode. Changes you made since the update are then lost.</p>
 <h3>Backups</h3>
 <p>Settings live in Koha's database, so your normal Koha backup includes them. Logs and temporary blocks are files under <code>/var/lib/koha/@@/sentinel</code>. A settings export from the Advanced tab is a handy extra copy.</p>
 <h3 id="shared">Buildings that share an address</h3>
