@@ -32,13 +32,13 @@ BEGIN {
 # is worked out from where this file is.
 my $BUNDLE_DIR = File::Spec->rel2abs(__FILE__) =~ s/\.pm\z//r;
 
-our $VERSION  = '0.1.34';
+our $VERSION  = '0.1.35';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
     description     => 'Protects the OPAC from crawlers with rate limits and a one-time browser check, and shows blocked and allowed traffic live.',
     date_authored   => '2026-12-18',
-    date_updated    => '2026-12-23',
+    date_updated    => '2026-12-24',
     minimum_version => '24.11.00.000',
     maximum_version => undef,
     version         => $VERSION,
