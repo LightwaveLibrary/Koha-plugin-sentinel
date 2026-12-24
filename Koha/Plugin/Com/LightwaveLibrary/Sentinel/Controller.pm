@@ -364,8 +364,8 @@ sub rollback {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
-        my $version = $gk->rollback;
-        $plugin->store_data( { rolled_back => $gk->bundled_version // '' } );
+        my ( $version, $restored ) = $gk->rollback( $plugin->settings_before_upgrade );
+        $plugin->store_data( { rolled_back => $gk->bundled_version // '', $restored ? ( settings => JSON::PP::encode_json($restored) ) : () } );
         my $restarted = $gk->is_running ? $gk->request_restart : 0;
         return $c->render( status => 200, openapi => { ok => 1, version => $version, restarted => $restarted } );
     } );
