@@ -4,6 +4,7 @@
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"; S="${SENTINEL_DEMO_DIR:-/tmp/koha-sentinel-demo}"
 BIN="${SENTINEL_BIN:-$REPO/target/debug/koha-sentinel}"
+node "$REPO/scripts/build-guides.mjs" > /dev/null
 rm -rf "$S"; mkdir -p "$S/bin"; cp "$BIN" "$S/bin/koha-sentinel-dev"; ln -s koha-sentinel-dev "$S/bin/current"
 "$S/bin/current" default-config --instance lightwave | python3 -c "
 import json, sys

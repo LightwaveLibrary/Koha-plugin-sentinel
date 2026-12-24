@@ -11,7 +11,7 @@
   import { problems } from "./lib/validate.js";
   import mascot from "./assets/mascot.svg";
 
-  let { view = "live", api, version = "", instance = "" } = $props();
+  let { view = "live", api, version = "", instance = "", guides = "" } = $props();
   setBase(api, instance);
 
   const TABS = [
@@ -205,7 +205,7 @@
     <Logs {setCountry} bind:ai review={draft ? reviewSuggestions : null} start={logStart} back={() => (tab = "live")} />
 
   {:else if tab === "setup"}
-    <Setup bind:setup {version} reload={loadSetup} />
+    <Setup bind:setup {version} {guides} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}
     <div class="ks-note warn">{T("install_first")} <button type="button" class="ks-btn small primary" onclick={() => (tab = "setup")}>{T("open_setup")}</button></div>
   {:else if loadError}

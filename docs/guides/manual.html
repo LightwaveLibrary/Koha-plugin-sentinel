@@ -1,0 +1,426 @@
+<section id="intro"><h2>What Sentinel does</h2>
+<p class="lead">Koha Sentinel keeps automated crawlers from overloading your public catalog, while ordinary readers carry on as before.</p>
+<p>AI scrapers and other bots can send a catalog thousands of searches a minute. Each one makes Koha work, so the catalog slows down for everyone, including your staff. Sentinel stands between the web server and Koha and decides about each request before Koha has to do anything.</p>
+<p>Its main tool is the <b>browser check</b>. The first time someone searches or opens a record, their browser solves a small puzzle by itself, usually in about a second. Sentinel then remembers that browser for a week. Crawlers that can't run the puzzle never reach Koha.</p>
+{{img:check|The check page, headed Checking your browser, with the library's name|The check page. Your library's name, and a logo if you like, appear at the top.}}
+<h3>The two parts</h3>
+<ul><li><b>The plugin</b> is what you see in Koha's staff interface: the dashboard, the logs and the settings.</li>
+<li><b>The gatekeeper</b> is a small service on the server that does the filtering. The plugin installs and updates it.</li></ul>
+<h3>What it does not touch</h3>
+<ul><li>The staff interface never goes through Sentinel. Whatever you set, you can still sign in and change it.</li>
+<li>SIP2 and other services that aren't web pages are not affected.</li>
+<li>Each Koha instance has its own gatekeeper, settings and dashboard. Other instances on the same server are left alone.</li></ul>
+<h3>Words used in this manual</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Word</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Address</td><td>The IP address a visitor comes from. A whole library or school often shares one.</td></tr>
+<tr><td>Network</td><td>A block of neighbouring addresses, written like <code>192.0.2.0/24</code>.</td></tr>
+<tr><td>Pass</td><td>What a browser gets for solving the check. It is a cookie, tied to that browser and network.</td></tr>
+<tr><td>Relay</td><td>Something in front of Koha that visitors come through: a proxy, load balancer, VPN relay or Cloudflare.</td></tr>
+<tr><td>OPAC</td><td>Koha's public catalog.</td></tr>
+<tr><td>Instance</td><td>One Koha site on a server, with a short name such as <code>library</code>. <code>koha-list</code> shows them.</td></tr>
+</tbody></table></div></section>
+
+<section id="requirements"><h2>What you need</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>Koha</td><td>24.11 or newer. Sentinel was built for 26.11.</td></tr>
+<tr><td>Server</td><td>Koha's standard Debian or Ubuntu packages, with Apache and systemd. x86_64 or arm64 processor.</td></tr>
+<tr><td>Plack</td><td>Enabled and running for the instance.</td></tr>
+<tr><td>Plugin settings</td><td>In <code>/etc/koha/sites/@@/koha-conf.xml</code>: <code>&lt;enable_plugins&gt;1&lt;/enable_plugins&gt;</code> and <code>&lt;plugins_restricted&gt;0&lt;/plugins_restricted&gt;</code>. Restart Plack after changing them.</td></tr>
+<tr><td>Root access</td><td>Once, for setup. Updates don't need it.</td></tr>
+<tr><td>Disk space</td><td>About 130 MB for the lookup tables, shared by all instances on the server, plus up to 100 MB of logs for each instance.</td></tr>
+<tr><td>Readers' browsers</td><td>JavaScript and cookies switched on.</td></tr>
+</tbody></table></div>
+<p>If Plack is off, a server administrator runs:</p>
+{{cmd:sudo koha-plack --enable @@
+sudo koha-plack --start @@}}
+<h3>Outside addresses the server uses</h3>
+<p>Sentinel works without these, but the feature beside each one won't. All use HTTPS.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Address</th><th>Used for</th></tr></thead><tbody>
+<tr><td>github.com and *.githubusercontent.com</td><td>Lookup tables for countries, regions, cities and hosting networks</td></tr>
+<tr><td>download.db-ip.com</td><td>Fallback for the country table if GitHub can't be reached</td></tr>
+<tr><td>cdn.uptimerobot.com, my.pingdom.com, app.statuscake.com, incidents.betterstack.com</td><td>Address lists of the monitoring services you switch on</td></tr>
+<tr><td>api.openai.com</td><td>Ai Log Analysis, only if you add a key</td></tr>
+</tbody></table></div>
+<p>The server also needs working DNS, which is how Sentinel confirms that a visitor claiming to be Google, Bing or Apple really is.</p>
+<h3>Who can do what</h3>
+<p>Koha's own plugin permissions decide this.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Permission under “plugins”</th><th>What it allows in Sentinel</th></tr></thead><tbody>
+<tr><td>tool</td><td>See Live and Logs, block an address for 24 hours, unblock, switch under-attack mode, and run an AI report</td></tr>
+<tr><td>configure</td><td>Everything on Settings, Advanced and Setup &amp; updates, plus the buttons that change settings from other tabs, such as <b>Always block</b></td></tr>
+<tr><td>manage</td><td>Upload, enable and remove plugins in Koha</td></tr>
+</tbody></table></div></section>
+
+<section id="install"><h2>Installing</h2>
+<p class="lead">Upload the plugin, paste one block of commands on the server, watch for a day, then switch on protection.</p>
+<h3>1. Upload the plugin</h3>
+<p>Download the <code>.kpz</code> file from the <a href="https://github.com/LightwaveLibrary/Koha-plugin-sentinel/releases">releases page</a>. In Koha, open <b>Administration</b>, go to the plugins page and upload it. Then choose <b>Actions</b> and <b>Configure</b> beside Koha Sentinel. <b>Run tool</b> in the same menu opens the Live tab instead.</p>
+<h3>2. Connect the gatekeeper</h3>
+<p>Open <b>Setup &amp; updates</b>. Step 1 there should already show the installed version; if not, choose <b>Install now</b>. Under step 2, choose <b>Copy</b> and have a server administrator paste the commands into a terminal on the Koha server. The instance name is filled in for you. The two buttons at the top of this tab open this manual and the quick start guide.</p>
+{{img:setup-top|The Setup and updates tab with the setup commands|Setup & updates before the commands have been run.}}
+<p>The commands:</p>
+<ul><li>start the gatekeeper as a service called <code>koha-sentinel@@@</code>, which also starts at boot</li>
+<li>create a shared folder for the lookup tables, <code>/var/lib/koha-sentinel/geo</code>, and restart Plack for this instance so it can use it. This is the only Plack restart an install needs, and the commands do it for you</li>
+<li>switch on the Apache modules it needs: <code>proxy</code>, <code>proxy_http</code>, <code>headers</code> and <code>rewrite</code></li>
+<li>add one <code>Include</code> line to the instance's Apache site file, after saving a copy that ends in <code>.before-sentinel</code></li>
+<li>check Apache's configuration and reload it, or put the old file back if the check fails</li></ul>
+<p>Choose <b>Check again</b>. The status at the top right should read <b>Watching only</b>. If the Apache line shows a question mark, Koha isn't allowed to read Apache's files. That is harmless; check the Live tab for visitors instead.</p>
+<h3>3. Watch only</h3>
+<p>Sentinel starts in Watch only. It records what it would stop and lets everyone through. Leave it for about a day and use the time to:</p>
+<ul><li>work through <b>Koha settings to check</b> on the Settings tab</li>
+<li>add monitors, discovery layers and other programs under <a href="#trusted">Trusted applications</a></li>
+<li>set your library's name for the check page</li>
+<li>make sure visitors show different addresses in the Live feed. If they all show the same one, see <a href="#relays">Relays and Cloudflare</a>.</li></ul>
+<div class="note"><p><b>High numbers are normal here.</b> “Would have been stopped” includes every reader's first search. Under Protect, their browser passes the check by itself.</p></div>
+<h3>4. Protect</h3>
+<p>On <b>Settings</b>, choose <b>Protect</b> and <b>Save changes</b>. Then open the catalog in a private window, search, and confirm that you get your results after a short check. Repeat it on a phone.</p>
+<h3>More than one instance</h3>
+<p>Repeat all four steps in each instance's own staff interface. To carry your rules and lists over, use <a href="#copy">Copy settings</a>.</p></section>
+
+<section id="readers"><h2>What readers notice</h2>
+<p>Most readers notice one short check, about once a week. It appears before searches, record pages, lists, the cart, tags, course reserves and similar catalog pages. The home page and account pages normally have no check.</p>
+<h3>When the check comes back</h3>
+<ul><li>after 7 days</li><li>after 300 search and record pages on one pass</li><li>when they change browser, or move to a different network, such as from home to phone data</li><li>when they use a private window or clear cookies</li></ul>
+<p>If the check interrupts a form, such as a purchase suggestion, the form is sent on afterwards. Forms with a file attached have to be sent again, and the page says so.</p>
+<h3>Messages a reader may report</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Message</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+<tr><td>JavaScript is needed to pass this check</td><td>JavaScript is off or blocked.</td><td>Turn it on for the catalog and reload.</td></tr>
+<tr><td>Your browser is not keeping the cookie</td><td>Cookies are blocked.</td><td>Allow cookies for the catalog.</td></tr>
+<tr><td>This browser is too old to pass the check</td><td>The browser lacks something the puzzle needs.</td><td>Update it, or use another browser.</td></tr>
+<tr><td>This browser looks automated</td><td>An add-on disguises the browser, or it is remote-controlled.</td><td>Turn off add-ons that change the browser's name. If a real reader keeps meeting this, switch off <b>Turn away automated browsers</b>.</td></tr>
+<tr><td>Too many requests</td><td>The address went over a speed limit.</td><td>Wait a minute. If a building shares the address, see <a href="#shared">Buildings that share an address</a>.</td></tr>
+<tr><td>Access denied</td><td>The address, country or browser name is blocked.</td><td>Look the address up in Logs and read the rule that stopped it.</td></tr>
+</tbody></table></div>
+<h3>Languages</h3>
+<p>The dashboard follows the staff member's Koha language. The check page follows the language chosen in the OPAC, or else the browser's. English, Spanish, French, Welsh, Scottish Gaelic and Irish are included. Other languages see English.</p>
+<h3>The login banner</h3>
+<p>While the gatekeeper is running, Koha's staff login page shows a small “This catalog is protected by Koha Sentinel” badge. It means the service is running, even in Watch only.</p></section>
+
+<section id="live"><h2>The Live tab</h2>
+<p class="lead">Live shows the last five minutes and refreshes every two seconds. The large numbers are for those five minutes; the small ones count since the gatekeeper started.</p>
+{{img:live-top|The Live tab with six number tiles and a traffic chart|The Live tab with sample traffic.}}
+<div class="tw"><table class="stack"><thead><tr><th>Tile</th><th>What it counts</th></tr></thead><tbody>
+<tr><td>Stopped before Koha</td><td>Checks that weren't solved, plus blocked and slowed requests. In Watch only it is called “Would have been stopped”.</td></tr>
+<tr><td>Reached the catalog</td><td>Requests let through to Koha. “Not found” pages are counted separately below it.</td></tr>
+<tr><td>Browser checks shown</td><td>How often the check was shown, and how many passed.</td></tr>
+<tr><td>Blocked</td><td>Refused outright.</td></tr>
+<tr><td>Slowed down</td><td>Requests over a speed limit that got “Too many requests”. Zero is normal.</td></tr>
+<tr><td>Under-attack mode</td><td>Whether it is on, with a button to switch it. See <a href="#attack">Under-attack mode</a>.</td></tr>
+</tbody></table></div>
+<h3>What reached Koha</h3><p>Everything let through since the start, by reason and kind of page. If searches arrive for any reason other than “Solved the browser check”, the reason tells you which list or rule let them in.</p>
+<h3>Spread-out crawlers</h3><p>Some crawlers rent thousands of home connections and visit once from each. Sentinel groups them by their browser name and shows them as one. Blocking single addresses from such a group does nothing, because the next visit comes from another. The browser check is what stops them.</p>
+{{img:live-groups|Crawler groups with their address and country counts|Each row is one crawler, seen from many addresses.}}
+<h3>Most stopped addresses</h3><p><b>Block 24 h</b> refuses everything from an address for a day. For an IPv6 address it blocks the visitor's whole /64 network, because one connection can use all of it. A <b>Crawler group</b> or <b>Proxy</b> label replaces the button where a block would be useless or would shut everyone out.</p>
+<h3>Blocked addresses</h3><p>Addresses blocked by staff, for hitting missing pages or for following the hidden link. Each shows the reason and the time left. <b>Unblock</b> lifts it at once.</p>
+<h3>Live feed</h3><p>Single requests as they happen. Filter by <b>Stopped</b>, <b>Browser checks</b>, <b>Allowed</b>, <b>Not found</b> or <b>Everything</b>, and use <b>Pause</b> to hold the list still. Stopped requests are always listed. Allowed ones are sampled: the first from each address, then one in 20.</p>
+{{img:live-feed|The live feed table|The Why column names the rule that decided.}}
+<ul><li><b>View log detail</b> opens the logs for that address.</li><li><b>Always block</b>, on allowed rows, adds the address to <b>Always blocked</b> in Settings with no end date. Remove it there to undo it.</li></ul></section>
+
+<section id="logs"><h2>The Logs tab</h2>
+<p>Logs keeps every stopped request and a sample of allowed ones, for 5 days by default. Use it to answer “who was that?” and “why was this reader stopped?”</p>
+{{img:logs-top|The Logs tab with filters, timeline and top lists|Filters at the top, a timeline, then lists you can click to narrow the results.}}
+<ul><li><b>Filters:</b> time, outcome, address or network, text, country and page. The text filter searches page addresses and browser names.</li>
+<li><b>Lists:</b> click an address, rule, country, region, city, page or browser to filter by it. Click again to clear it.</li>
+<li><b>Outcome “All”</b> leaves out “not found” pages. Choose <b>Not found</b> to see those.</li>
+<li><b>Country buttons:</b> with a two-letter country in the filter, <b>Block</b> and <b>Always check</b> appear and save straight away.</li>
+<li><b>Export CSV</b> saves the requests now listed. Choose <b>Load older</b> first if you want more than the newest 200.</li></ul>
+<h3>Find out why a reader was stopped</h3>
+<ol><li>Ask for their IP address (any “what is my IP” page shows it) and roughly when it happened.</li><li>Enter the address in <b>Address or network</b> and set <b>Outcome</b> to <b>Stopped</b>.</li><li>Read the <b>Why</b> column and look the name up below.</li></ol>
+<h3 id="why">What the names under “Why” mean</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Name</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>catalog-check</td><td>A search or record page without a pass. This is the ordinary check.</td></tr>
+<tr><td>search, search-subnet, catalog, everything, api, oai, login</td><td>The speed limit with that name was reached.</td></tr>
+<tr><td>ai-crawlers</td><td>A crawler that names itself, such as GPTBot or Bytespider.</td></tr>
+<tr><td>weight</td><td>Enough suspicion points for a check or a block.</td></tr>
+<tr><td>cloud-network</td><td>A visitor from a cloud or hosting network without a pass.</td></tr>
+<tr><td>under-attack</td><td>Under-attack mode asked for a check.</td></tr>
+<tr><td>ban: …</td><td>A temporary block, followed by its reason.</td></tr>
+<tr><td>trap</td><td>Followed the hidden link.</td></tr>
+<tr><td>deny-list, allow-list</td><td><b>Always blocked</b> or <b>Always allowed</b> in Settings.</td></tr>
+<tr><td>country-block, country-check, region-block, region-check</td><td>Your country and region choices.</td></tr>
+<tr><td>country-auto-block</td><td>The country passed your daily limit.</td></tr>
+<tr><td>public-api, public-api-size</td><td>Public API protection: no pass, or more than 100 results asked for at once.</td></tr>
+<tr><td>app: …</td><td>A trusted application, let through.</td></tr>
+<tr><td>verified-search-engines</td><td>Google, Bing or Apple, confirmed by DNS.</td></tr>
+<tr><td>default</td><td>Nothing objected, so it was let through.</td></tr>
+</tbody></table></div></section>
+
+<section id="ai"><h2>Ai Log Analysis</h2>
+<p>This optional button on the Logs tab has OpenAI read a summary of your log. It returns a short report on suspicious activity, growing threats and slow pages, and suggests settings.</p>
+{{img:ai-report|A sample AI report with findings and recommended settings|A sample report. Nothing changes until you review the suggestions and save.}}
+<h3>Set it up</h3>
+<ol><li>Create an API key at platform.openai.com. A ChatGPT subscription doesn't include one.</li><li>In <b>Settings</b>, under <b>AI log analysis</b>, paste the key and choose <b>Save key</b>.</li><li>On <b>Logs</b>, pick a time range and choose <b>Ai Log Analysis</b>. A report takes a minute or two at most. The other filters aren't used.</li></ol>
+<p>OpenAI charges your account for each report, usually a few cents. Anyone with the plugin's <b>tool</b> permission can run one.</p>
+<h3>Use the report</h3>
+<p>Untick suggestions you don't want, then choose <b>Review in Settings</b>. The rest are filled in for you to check and save. AI can be wrong, so look a finding up in the log before you block anyone because of it.</p>
+<h3>What is sent</h3>
+<p><b>Sent:</b> counts, page addresses without search words or record numbers, browser names, countries, response times and your Sentinel settings. <b>Not sent:</b> visitors' IP addresses, which are replaced by labels, search words, cities and your library's name. OpenAI can keep what it receives for up to 30 days. Nothing is sent until someone presses the button.</p>
+<p>The key is kept in Koha's database, encrypted if <code>koha-conf.xml</code> has an <code>encryption_key</code>. It is never shown again and is left out of settings exports.</p></section>
+
+<section id="settings"><h2>The Settings tab</h2>
+<p class="lead">Nothing on this tab takes effect until you choose Save changes. It then applies at once, with no restart.</p>
+<p>Every field has a <b>?</b> with a short explanation. Before saving, Sentinel tests your settings against simulated readers on desktops and phones. If they would lock people out, it refuses to save and says why.</p>
+<h3>Protection</h3>
+{{img:s-mode|Watch only, Protect and Off|The three modes.}}
+<div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Watch only</td><td>Records what would be stopped. Everyone gets through.</td></tr><tr><td>Protect</td><td>Checks, slows and blocks.</td></tr><tr><td>Off</td><td>Everything passes straight through and nothing is recorded.</td></tr></tbody></table></div>
+<h3 id="strictness">Strictness</h3>
+<p>One dial that moves the main settings together, from 1 (Lenient) through 2 (Relaxed), 3 (Balanced) and 4 (Firm) to 5 (Strict). Start at 3. Go up a level if crawlers still reach Koha, and down if readers complain about checks.</p>
+<div class="tw"><table class="lv"><thead><tr><th>Setting</th><th>1<span> Lenient</span></th><th>2<span> Relaxed</span></th><th>3<span> Balanced</span></th><th>4<span> Firm</span></th><th>5<span> Strict</span></th></tr></thead><tbody>
+{{levels}}
+</tbody></table></div>
+<p>If you change one of these by hand afterwards, the card says so. Choosing a level again puts all of them back to that level.</p>
+<h3>Browser check</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Library name</td><td data-l="Default">Library catalog</td><td>Shown at the top of the check page.</td></tr>
+<tr><td>Logo address</td><td data-l="Default">None</td><td>Web address of a logo for the check page.</td></tr>
+<tr><td>Remember readers for</td><td data-l="Default">7 days</td><td>How long a pass lasts.</td></tr>
+<tr><td>Pages per check</td><td data-l="Default">300</td><td>Search and record pages one pass covers. 0 means no limit; otherwise at least 20.</td></tr>
+<tr><td>Turn away automated browsers</td><td data-l="Default">On</td><td>Refuses browsers that are remote-controlled, headless or disguised, even if they solve the puzzle.</td></tr>
+</tbody></table></div>
+<h3>What to look for</h3>
+<p>All nine are on by default.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Switch</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Browser check on searches and record pages</td><td>The main protection. Switch it off only if you must.</td></tr>
+<tr><td>Block AI and data-harvesting crawlers</td><td>Refuses crawlers that name themselves, including some SEO crawlers such as AhrefsBot and SemrushBot.</td></tr>
+<tr><td>Let genuine Google, Bing and Apple index records</td><td>Lets them read record pages, once DNS confirms who they are. Searches still need the check.</td></tr>
+<tr><td>Distrust scripts and scraping tools</td><td>Adds suspicion for tools such as curl, Python and Scrapy.</td></tr>
+<tr><td>Distrust visitors that hide what they are</td><td>Adds suspicion when no browser name is sent.</td></tr>
+<tr><td>Distrust browsers that leave out what every browser sends</td><td>Adds suspicion for programs posing as browsers.</td></tr>
+<tr><td>Slow down password guessing</td><td>Asks for the check after too many login attempts.</td></tr>
+<tr><td>Distrust searches that stack many filters</td><td>Adds suspicion for four or more filters in one search.</td></tr>
+<tr><td>Distrust paging thousands of results deep</td><td>Adds suspicion from result 1,000 onward.</td></tr>
+</tbody></table></div>
+<h3>Speed limits</h3>
+<p>These count per address. An IPv6 visitor counts as one /64 network.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Limit</th><th>Default</th><th>Over the limit</th><th>With a pass</th></tr></thead><tbody>
+<tr><td>Searches</td><td data-l="Default">20 a minute</td><td>Browser check</td><td data-l="With a pass">3 times as many</td></tr>
+<tr><td>Record pages</td><td data-l="Default">90 a minute</td><td>Browser check</td><td data-l="With a pass">3 times as many</td></tr>
+<tr><td>Login attempts</td><td data-l="Default">10 in 5 minutes</td><td>Browser check</td><td data-l="With a pass">5 times as many</td></tr>
+<tr><td>All pages together</td><td data-l="Default">300 a minute</td><td>“Too many requests”</td><td data-l="With a pass">2 times as many</td></tr>
+</tbody></table></div>
+<p>A visitor with a pass who still goes over a limit gets “Too many requests” rather than another check. Short bursts above each rate are allowed.</p>
+<h3 id="networks">Networks</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Always allowed</td><td data-l="Default">Empty</td><td>Addresses that skip every check and limit. Good for staff networks. Everyone on that network skips the checks too.</td></tr>
+<tr><td>Proxies and relays in front of Koha</td><td data-l="Default">This server</td><td>See <a href="#relays">Relays and Cloudflare</a>. Keep <code>127.0.0.1</code> and <code>::1</code>.</td></tr>
+<tr><td>Find a relay by itself</td><td data-l="Default">On</td><td>Trusts a private relay that carries most of your visitors.</td></tr>
+<tr><td>Always blocked</td><td data-l="Default">Empty</td><td>Addresses refused outright, with no end date.</td></tr>
+<tr><td>Check visitors from cloud and hosting networks</td><td data-l="Default">On</td><td>Asks visitors from AWS, Google Cloud, Azure, Hetzner, OVH and similar networks for the check on every page until they pass. Needs the network table.</td></tr>
+<tr><td>Leave these networks alone</td><td data-l="Default">Empty</td><td>AS numbers to skip, such as a partner's hosting company.</td></tr>
+<tr><td>Also check these networks</td><td data-l="Default">Empty</td><td>More AS numbers to treat as hosting networks.</td></tr>
+</tbody></table></div>
+<p>Write one address or network per line, such as <code>192.0.2.15</code> or <code>192.0.2.0/24</code>.</p>
+<h3>Koha settings to check</h3>
+<p>This card reads your Koha preferences and points out what Sentinel affects. It never changes anything in Koha. <b>Check this</b> needs a decision; <b>Good to know</b> is information.</p>
+{{img:s-koha|The card listing Koha settings that need attention|An example with most of the possible items showing.}}
+<h3 id="trusted">Trusted applications</h3>
+<p>Programs can't pass a browser check. Any that read your catalog should be listed here by address, so they skip every check and limit.</p>
+{{img:s-apps|Switches for monitoring services and harvesters|Built-in services, with room for your own.}}
+<ul><li><b>Monitoring services:</b> UptimeRobot, Pingdom, StatusCake and Better Stack. Switch yours on and save. Their address lists refresh every night.</li>
+<li><b>Uptime Kuma</b> runs on your own server, so you fill in its address. <b>Find it in the logs</b> can help.</li>
+<li><b>Harvesters:</b> OCLC WorldCat, Ex Libris Primo VE and Alma, and Ex Libris Summon. OAI-PMH harvesting works without this. Switching one on lifts its speed limit.</li>
+<li><b>Your own:</b> choose <b>Add an application</b>, name it, and enter its addresses. Ranges can be as wide as /16 for IPv4 or /32 for IPv6.</li></ul>
+<p>Common candidates are discovery layers, ILS-DI clients, reading apps with a fixed server address, RSS services, and websites that read public reports. An app that runs on readers' own phones has no fixed address, so it can't be added.</p>
+<div class="note"><p><b>Always allowed or Trusted applications?</b> Both skip every check. Use Trusted applications for programs, because the name then shows in Live and Logs. Use Always allowed for networks of people.</p></div>
+<h3 id="publicapi">Public API</h3>
+<p><b>Off by default.</b> Koha's public API lets anyone read items and records without signing in, and one request can ask for all of them. Switched on, reading them needs a pass, and requests for more than 100 results at once are refused. Signed-in programs, the catalog's self-checkout window and the staff interface keep working.</p>
+<div class="warn"><p><b>It can break apps.</b> Mobile apps, website widgets and discovery services that read this API without signing in stop working. Add their addresses under Trusted applications first. To find out who uses it, switch it on in Watch only and look for <code>public-api</code> in Logs.</p></div>
+<h3>Missing pages</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Block addresses that keep hitting missing pages</td><td data-l="Default">On</td><td>Catches scanners that guess at page addresses.</td></tr>
+<tr><td>Block after</td><td data-l="Default">3 pages</td><td>Missing pages before the block.</td></tr>
+<tr><td>Within</td><td data-l="Default">10 minutes</td><td>1 minute to 1 day.</td></tr>
+<tr><td>Block for</td><td data-l="Default">24 hours</td><td>1 hour to 30 days.</td></tr>
+<tr><td>Block crawlers that follow a hidden link</td><td data-l="Default">On</td><td>Adds a link people never see. A crawler that follows it is blocked for 24 hours.</td></tr>
+</tbody></table></div>
+<p>Readers with a pass are never counted for missing pages. Missing images, scripts and styles don't count either.</p>
+<h3 id="countries">Countries and regions</h3>
+<p>If visitors come through Cloudflare, their country is known already. Otherwise switch on <b>Look up countries without Cloudflare</b>, save, and choose <b>Download now</b>. Lookups happen on your server and no visitor address is sent anywhere.</p>
+{{img:s-cc|The Countries card with country and region bubbles|Bubbles show the last day's traffic, busiest first.}}
+<ul><li><b>Countries:</b> tap once to always check, twice to block, a third time for normal.</li>
+<li><b>Regions:</b> tap once to always check, twice to block, three times to always let through, and again for normal.</li>
+<li><b>Set every country</b> checks or blocks them all, so you can then tap the ones to spare.</li></ul>
+<p><b>Always check</b> is the gentler choice: people get in, crawlers don't. The more specific choice wins, so you can block a country and still let one of its regions through. Sentinel won't let you block the country most of your readers come from, unless you first set the regions that cover most of its traffic to Always check or Always let through.</p>
+<p><b>Block countries automatically</b> is off by default. When on, a country is blocked after more than 300 requests in 24 hours, or the limit you set. The card shows which countries would be blocked today, so look before you switch it on. Switching it off doesn't lift blocks already made; use <b>Unblock</b>.</p>
+<h3>Log history</h3>
+<p>Keep 1 to 30 days (default 5), and 5 to 5,000 MB (default 100). When the logs reach the size limit, the oldest days go first. If a single day fills it, writing pauses until the next day, which starts at midnight UTC.</p>
+<h3 id="attack">Under-attack mode</h3>
+<p>While it is on, every catalog page needs a pass, and the puzzle is harder. OAI-PMH harvesters are checked too, so they stop unless they are trusted applications.</p>
+<ul><li><b>By itself:</b> it comes on when searches and record pages from all visitors together reach 25 a second, and goes off 10 minutes after things calm down. Change the level under <b>Spike level</b> (at least 5).</li>
+<li><b>By hand:</b> <b>Turn on now</b> on the Live tab. It then stays on, even after a restart, until you turn it off.</li></ul></section>
+
+<section id="relays"><h2>Relays and Cloudflare</h2>
+<p class="lead">Sentinel judges visitors by address, so it has to see their real ones. Check this first if anything seems odd.</p>
+<h3>How to tell</h3>
+<p>Open the Live feed. Visitors should show many different addresses. If nearly all show one, such as <code>10.0.0.5</code>, a relay stands in front of Koha and Sentinel doesn't trust it yet.</p>
+<h3>Fix it</h3>
+<ul><li><b>Usually it fixes itself.</b> After about 100 requests, Sentinel recognizes a private relay that carries at least 60% of visitors and passes their addresses on. Until then it enforces nothing against that relay.</li>
+<li><b>From Live:</b> choose <b>Use real visitor addresses</b> in the notice.</li>
+<li><b>From Settings:</b> add the relay under <b>Proxies and relays in front of Koha</b>, or choose <b>Check again</b>.</li>
+<li>A relay with a public address is never trusted by itself. Add it by hand.</li>
+<li>If the feed still shows only the relay, turn on <code>X-Forwarded-For</code> at the relay.</li></ul>
+<div class="warn"><p><b>Trust only your own relays.</b> A trusted relay's word about a visitor's address is believed, so anyone you list could pose as any visitor.</p></div>
+<h3>Cloudflare</h3>
+<p>Cloudflare is recognized without any setup, whether your site is proxied (orange cloud) or not. To get regions and cities from Cloudflare, switch on <b>Add visitor location headers</b> there. Otherwise Sentinel uses its own table.</p>
+<h3>Koha needs to know too</h3>
+<p>Some Koha preferences also depend on visitors' addresses, such as <code>ILS-DI:AuthorizedIPs</code> and <code>SessionRestrictionByIP</code>. If <b>Koha settings to check</b> says that Koha doesn't know about your relay, add the relay to <code>koha_trusted_proxies</code> in <code>koha-conf.xml</code> and restart Koha. For Cloudflare, add all of its ranges. The gatekeeper itself never needs to be listed.</p></section>
+
+<section id="advanced"><h2>The Advanced tab</h2>
+<p class="lead">Most libraries never need this tab. It is for administrators who know how web traffic works.</p>
+<h3>Rules</h3>
+<p>Rules run from top to bottom for every request. <b>Allow</b>, <b>Block</b> and <b>Browser check</b> end the run. <b>Add suspicion</b> and <b>Speed limit</b> carry on to the next rule.</p>
+{{img:a-rules|The list of rules with switches, names and actions|The built-in rules, in order.}}
+<div class="tw"><table class="stack"><thead><tr><th>Field</th><th>What it matches or does</th></tr></thead><tbody>
+<tr><td>Path starts with</td><td>The start of the page address, such as <code>/cgi-bin/koha/opac-search.pl</code></td></tr>
+<tr><td>Path, query and browser name patterns</td><td>Regular expressions. Start with <code>(?i)</code> to ignore capitals.</td></tr>
+<tr><td>Networks</td><td>Only visitors from these addresses</td></tr>
+<tr><td>Confirm identity by DNS</td><td>Only visitors whose address resolves to one of these domains and back</td></tr>
+<tr><td>Only when no browser name is sent</td><td>As it says</td></tr>
+<tr><td>Only while under-attack mode is on</td><td>As it says</td></tr>
+<tr><td>Count towards attack detection</td><td>Matching requests count towards the spike level</td></tr>
+<tr><td>Apply when the conditions do NOT match</td><td>Turns the whole rule around</td></tr>
+</tbody></table></div>
+<p>A new rule starts switched off. Every condition you fill in must match. Try new rules in Watch only first and look for their name in Logs.</p>
+<div class="note"><p><b>If you edit a built-in page list,</b> updates leave your version alone, so later additions don't reach it. The release notes name the pages to add.</p></div>
+<h3>Suspicion points</h3>
+<p>At 10 points a visitor gets the browser check. At 30 the request is refused.</p>
+<div class="tw"><table><thead><tr><th>Sign</th><th>Points</th></tr></thead><tbody>
+<tr><td>No browser name</td><td>15</td></tr><tr><td>Script or scraping tool</td><td>15</td></tr><tr><td>Browser that leaves out standard headers</td><td>10</td></tr><tr><td>Browser that names no language</td><td>5</td></tr><tr><td>Four or more search filters</td><td>10</td></tr><tr><td>Paging past 1,000 results</td><td>10</td></tr></tbody></table></div>
+<h3>Speed limits</h3>
+<p>All seven limits, including those that Settings doesn't show:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Limit</th><th>Rate</th><th>Burst</th><th>Counted per</th><th>With a pass</th></tr></thead><tbody>
+<tr><td>everything</td><td data-l="Rate">300 a minute</td><td data-l="Burst">150</td><td data-l="Counted per">Address</td><td data-l="With a pass">× 2</td></tr>
+<tr><td>api</td><td data-l="Rate">180 a minute</td><td data-l="Burst">90</td><td data-l="Counted per">Address</td><td data-l="With a pass">× 2</td></tr>
+<tr><td>search</td><td data-l="Rate">20 a minute</td><td data-l="Burst">10</td><td data-l="Counted per">Address</td><td data-l="With a pass">× 3</td></tr>
+<tr><td>search-subnet</td><td data-l="Rate">120 a minute</td><td data-l="Burst">60</td><td data-l="Counted per">Network</td><td data-l="With a pass">× 3</td></tr>
+<tr><td>catalog</td><td data-l="Rate">90 a minute</td><td data-l="Burst">45</td><td data-l="Counted per">Address</td><td data-l="With a pass">× 3</td></tr>
+<tr><td>oai</td><td data-l="Rate">60 a minute</td><td data-l="Burst">30</td><td data-l="Counted per">Address</td><td data-l="With a pass">× 1</td></tr>
+<tr><td>login</td><td data-l="Rate">10 in 5 minutes</td><td data-l="Burst">10</td><td data-l="Counted per">Address</td><td data-l="With a pass">× 5</td></tr></tbody></table></div>
+<h3>Other settings here</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>Note</th></tr></thead><tbody>
+<tr><td>Site may be reached through Cloudflare</td><td data-l="Default">On</td><td>Safe to leave on. The header is believed only from Cloudflare.</td></tr>
+<tr><td>Network size, IPv4 and IPv6</td><td data-l="Default">/24 and /64</td><td>What counts as one network.</td></tr>
+<tr><td>Difficulty level</td><td data-l="Default">16</td><td>Each step doubles the work. At most 22.</td></tr>
+<tr><td>Level under attack</td><td data-l="Default">19</td><td>At most 24.</td></tr>
+<tr><td>Pass is tied to</td><td data-l="Default">Network</td><td>“Exact address” is stricter; “Nothing” lets passes be shared.</td></tr>
+<tr><td>Time allowed to solve</td><td data-l="Default">600 seconds</td><td>At least 30.</td></tr>
+<tr><td>Cookie name</td><td data-l="Default">koha_sentinel</td><td>Change it only if it clashes.</td></tr>
+<tr><td>Stay under attack for</td><td data-l="Default">600 seconds</td><td>After a spike ends.</td></tr>
+<tr><td>Live feed size</td><td data-l="Default">5,000 events</td><td>Kept in memory.</td></tr>
+<tr><td>Sample allowed requests</td><td data-l="Default">1 in 20</td><td>Counts stay exact whatever you choose.</td></tr>
+<tr><td>Koha answer timeout</td><td data-l="Default">120 seconds</td><td>At least 5.</td></tr></tbody></table></div>
+<h3 id="copy">Copy settings to another instance</h3>
+<ol><li>On the first instance, save your changes, tick what to include and choose <b>Download the file</b>.</li>
+<li>On the other, choose <b>Choose a file…</b>, tick what to bring in, and choose whether to add to its lists or replace them.</li>
+<li>Choose <b>Bring these in</b>, look the settings over, then <b>Save changes</b>.</li></ol>
+<p>Things that belong to one server are left out: relays, the library name and logo, and log sizes. A file from a newer version is refused, so update the older instance first.</p>
+<h3>Start over</h3>
+<p><b>Reset to recommended settings</b> restores every rule, limit and option, keeps your protection mode, and lifts all blocked addresses and automatic country blocks. It saves straight away. Your lists, trusted applications, relays and library name are reset too. Download a copy of your settings first, and note the last two, because the file leaves them out.</p></section>
+
+<section id="order"><h2>How a request is decided</h2>
+<p>Under Protect, these steps run in order and the first one that decides wins. It explains results that can look odd, such as a temporary block that still applies to an address under Always allowed.</p>
+<ol class="flow">
+<li><span><b>Hidden link.</b> Followed it? Blocked.</span></li>
+<li><span><b>Blocked addresses.</b> On the temporary list on the Live tab? Refused.</span></li>
+<li><span><b>Always blocked.</b> Refused.</span></li>
+<li><span><b>Always allowed, then Trusted applications.</b> Let through, with no more questions.</span></li>
+<li><span><b>Regions, then countries.</b> Blocked or checked as you chose. A region that is always let through skips the country steps.</span></li>
+<li><span><b>Rules, top to bottom.</b> Speed limits, named crawlers, search engines, suspicion points, and the browser check on catalog pages.</span></li>
+<li><span><b>Cloud networks.</b> If nothing has objected and there is no pass, the check.</span></li>
+<li><span><b>Public API protection,</b> if you switched it on.</span></li>
+<li><span><b>Automatic country blocks,</b> except for allowed addresses, trusted applications and regions always let through.</span></li></ol></section>
+
+<section id="routine"><h2>Looking after it</h2>
+<h3>Routine</h3>
+<div class="tw"><table class="stack"><thead><tr><th>When</th><th>What to look at</th></tr></thead><tbody>
+<tr><td>Weekly</td><td>On Live: the status reads <b>Protecting</b>, <b>Slowed down</b> is near zero, and nothing surprising is under <b>Blocked addresses</b>.</td></tr>
+<tr><td>Monthly</td><td>In <b>Setup &amp; updates</b>: the installed and running versions match. Check the <a href="https://github.com/LightwaveLibrary/Koha-plugin-sentinel/releases">releases page</a> for a newer one.</td></tr>
+<tr><td>When you add a service</td><td>Anything new that reads the catalog needs an entry under <b>Trusted applications</b>.</td></tr>
+<tr><td>When the network changes</td><td>A new relay, firewall or Cloudflare setup: check that Live still shows real visitor addresses.</td></tr></tbody></table></div>
+<p>Koha's nightly plugin job, part of the standard packages, refreshes the monitoring lists every night and the lookup tables about once a month.</p>
+<h3 id="update">Updating</h3>
+<ol><li>Upload the new <code>.kpz</code> over the old one. Don't uninstall first.</li><li>Open <b>Setup &amp; updates</b> and check that <b>Gatekeeper running</b> shows the new version. If not, choose <b>Update gatekeeper</b>.</li></ol>
+<p>There are no server commands to run for an update.</p>
+<p>Your settings are kept and brought up to date. If the new gatekeeper causes trouble, <b>Go back to</b> the earlier version on the same tab.</p>
+<h3>Backups</h3>
+<p>Settings live in Koha's database, so your normal Koha backup includes them. Logs and temporary blocks are files under <code>/var/lib/koha/@@/sentinel</code>. A settings export from the Advanced tab is a handy extra copy.</p>
+<h3 id="shared">Buildings that share an address</h3>
+<p>A school or branch often reaches the internet through one address, so everyone inside shares its speed limits. Passes raise those limits, which is normally enough. If people there still see “Too many requests”, add the building's address under <b>Always allowed</b>.</p></section>
+
+<section id="emergency"><h2>Emergencies</h2>
+<p class="lead">If the public catalog is down or readers are shut out, work down this list and stop when it's fixed.</p>
+<h3>1. From the staff interface</h3>
+<p>On <b>Settings</b>, choose <b>Watch only</b> and save. Everyone gets through at once, and you can still see what would be stopped.</p>
+<h3>2. Switch protection off from the server</h3>
+<p>This works without a restart, and also lifts all blocked addresses.</p>
+{{cmd:sudo -u @@-koha /var/lib/koha/@@/sentinel/bin/current emergency-off --config /var/lib/koha/@@/sentinel/sentinel.json}}
+<p>Settings then shows <b>Off</b>. Nothing switches it back on by itself: choose <b>Protect</b> and save when you're ready.</p>
+<h3>3. Take Sentinel out of Apache</h3>
+<p>The catalog then goes straight to Koha, as it did before.</p>
+{{cmd:sudo sed -i '/koha-sentinel-opac\.conf/d' /etc/apache2/sites-available/@@.conf && sudo apachectl configtest && sudo systemctl reload apache2}}
+<p>To put it back, run the setup commands from <b>Setup &amp; updates</b> again.</p>
+<h3>If the staff interface won't load after a plugin upload</h3>
+<p>This is a plugin problem rather than a blocking problem. Disable the plugin in the database and restart Plack:</p>
+{{cmd:sudo koha-mysql @@ -e "UPDATE plugin_data SET plugin_value=0 WHERE plugin_class='Koha::Plugin::Com::LightwaveLibrary::Sentinel' AND plugin_key='__ENABLED__';"
+sudo koha-plack --restart @@}}
+<p>The gatekeeper keeps running with its last settings. Report the problem with the last lines of <code>/var/log/koha/@@/plack-error.log</code>.</p></section>
+
+<section id="trouble"><h2>Troubleshooting</h2>
+<div class="tw"><table class="stack"><thead><tr><th>What you see</th><th>Likely cause and fix</th></tr></thead><tbody>
+<tr><td>“Koha has not loaded Sentinel yet”</td><td>Rare: Koha normally loads the plugin by itself after an upload. If the message stays, run <code>sudo koha-plack --restart @@</code>.</td></tr>
+<tr><td>Status “Not running”</td><td>The setup commands haven't been run, or the service stopped. Check it with the commands below.</td></tr>
+<tr><td>Status “Running, not yet in front of the OPAC”</td><td>Apache isn't sending visitors through it. Run the setup commands again.</td></tr>
+<tr><td>The catalog shows “Service Unavailable”</td><td>Apache can't reach the gatekeeper. Restart the service. If that fails, use emergency step 3.</td></tr>
+<tr><td>“The catalog is not reachable right now”</td><td>Sentinel is fine, but Koha isn't answering. Check Plack.</td></tr>
+<tr><td>“The catalog took too long to answer”</td><td>Koha needed more than 120 seconds. Look for a slow database or search index.</td></tr>
+<tr><td>Every visitor has the same address</td><td>An untrusted relay. See <a href="#relays">Relays and Cloudflare</a>.</td></tr>
+<tr><td>A monitor reports the catalog as down</td><td>It is being stopped. Add it under <a href="#trusted">Trusted applications</a>.</td></tr>
+<tr><td>A discovery layer, app or feed stopped working</td><td>Search Logs for its address, then add it under Trusted applications. If the rule is <code>public-api</code>, see <a href="#publicapi">Public API</a>.</td></tr>
+<tr><td>An OAI-PMH harvest is slow or stops</td><td>It reached 60 requests a minute, or under-attack mode is on. Add the harvester under Trusted applications.</td></tr>
+<tr><td>Readers are checked too often</td><td>Lower Strictness, or raise <b>Remember readers for</b> and <b>Pages per check</b>. Check that under-attack mode isn't on.</td></tr>
+<tr><td>Crawlers still get through</td><td>On Live, see why they reached Koha. Then raise Strictness, or set their country to Always check.</td></tr>
+<tr><td>Countries show nothing</td><td>There is no Cloudflare, and the country table is off or not downloaded. See <a href="#countries">Countries and regions</a>.</td></tr>
+<tr><td>Table download fails</td><td>The server can't reach github.com and *.githubusercontent.com over HTTPS.</td></tr>
+<tr><td>“Not saved: …”</td><td>Read the reason. Settings that would lock readers out are refused on purpose.</td></tr>
+<tr><td>The Ai Log Analysis button stays gray</td><td>No key is saved. Add one under <b>Settings</b>. If the button is still gray after that, run <code>sudo koha-plack --restart @@</code>.</td></tr>
+<tr><td>Installed and running versions differ</td><td>Choose <b>Restart gatekeeper</b> in Setup &amp; updates.</td></tr>
+</tbody></table></div>
+<h3>Look at the service on the server</h3>
+{{cmd:sudo systemctl status koha-sentinel@@@
+sudo journalctl -u koha-sentinel@@@ -n 50
+sudo koha-plack --status @@}}
+<h3>Restart the service</h3>
+{{cmd:sudo systemctl restart koha-sentinel@@@}}
+<p>If it ever stops, systemd starts it again within about a second. At boot it starts before Apache.</p></section>
+
+<section id="privacy"><h2>Privacy</h2>
+<p>These facts may help with your privacy notice.</p>
+<ul><li><b>In the logs:</b> time, IP address, country, region and city, page address including search words, browser name and outcome. Passwords and other submitted form fields are not logged.</li>
+<li><b>Where and how long:</b> on your own server, for 5 days by default.</li>
+<li><b>Cookies:</b> <code>koha_sentinel</code> remembers a passed check for up to 7 days. It holds an expiry time, a random number and a signature, and no personal details. If a browser is turned away as automated, <code>koha_sentinel_auto</code> is set for 5 minutes. Sentinel doesn't use either for tracking or advertising.</li>
+<li><b>Sent elsewhere:</b> no visitor addresses are sent for country lookups. To confirm a search engine, the server makes a DNS lookup of that visitor's address. The AI report is covered under <a href="#ai">Ai Log Analysis</a>.</li></ul></section>
+
+<section id="files"><h2>Files and commands</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Location</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>/var/lib/koha/@@/sentinel/</code></td><td>Everything for this instance</td></tr>
+<tr><td><code>…/sentinel.json</code></td><td>The gatekeeper's copy of the settings. Change them in the plugin, because each save overwrites this file.</td></tr>
+<tr><td><code>…/bin/current</code></td><td>The gatekeeper in use. The previous version is kept beside it.</td></tr>
+<tr><td><code>…/history/</code></td><td>The logs, one file a day</td></tr>
+<tr><td><code>…/bans.json</code>, <code>country-blocks.json</code></td><td>Temporary blocks and automatic country blocks</td></tr>
+<tr><td><code>…/secret.key</code>, <code>admin.token</code></td><td>Private keys. Don't share them. A new <code>secret.key</code> cancels every pass.</td></tr>
+<tr><td><code>/var/lib/koha-sentinel/geo/</code></td><td>Lookup tables, shared by all instances</td></tr>
+<tr><td><code>/etc/koha/sites/@@/koha-sentinel-opac.conf</code></td><td>The Apache settings that route the catalog through Sentinel</td></tr>
+<tr><td><code>/etc/systemd/system/koha-sentinel@.service</code></td><td>The service file, shared by all instances</td></tr>
+</tbody></table></div>
+<h3>For your own monitoring</h3>
+<p>The gatekeeper offers counters in Prometheus format on its private socket:</p>
+{{cmd:sudo curl -s --unix-socket /var/lib/koha/@@/sentinel/admin.sock \
+  -H "Authorization: Bearer $(sudo cat /var/lib/koha/@@/sentinel/admin.token)" \
+  http://localhost/metrics}}</section>
+
+<section id="remove"><h2>Removing Sentinel</h2>
+<div class="warn"><p><b>Run the removal commands before you uninstall the plugin.</b> Uninstalling the plugin alone doesn't change the web server.</p></div>
+<ol><li>If you may come back, export your settings from the Advanced tab.</li><li>In <b>Setup &amp; updates</b>, choose <b>Show removal steps</b>, then <b>Copy</b>.</li><li>Have a server administrator paste the commands on the server. They take Sentinel out of Apache, remove the service, and delete this instance's Sentinel files, including its logs.</li><li>Uninstall the plugin on Koha's plugins page.</li></ol>
+<p>Shared files stay if another instance on the server still uses Sentinel. A copy of the Apache site file is kept in <code>/var/backups/koha-sentinel</code>.</p>
+<h3>Licence and credits</h3>
+<p>Koha Sentinel is free software under GPL-3.0-or-later. The lookup tables are built from <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, licensed under CC BY 4.0. Source code and issue reports are on <a href="https://github.com/LightwaveLibrary/Koha-plugin-sentinel">GitHub</a>.</p></section>

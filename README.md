@@ -100,6 +100,11 @@ contains no configuration files.**
 
 ## 🚀 Installing
 
+New here? Every release carries a **quick start guide** and an **owner's
+manual** (`koha-sentinel-quick-start.html` and
+`koha-sentinel-owners-manual.html`). In Koha, two buttons at the top of the
+**Setup & updates** tab open them, with your instance name filled in.
+
 1. **Upload** `koha-plugin-sentinel-v<version>.kpz` on Koha's Plugins page.
    Plack must be enabled for the instance (`koha-plack --enable <instance>`).
 2. **Setup & updates** tab: a server administrator pastes the commands shown
@@ -146,9 +151,8 @@ otherwise.
 ### Updating
 
 Upload the new `.kpz`. The plugin updates and restarts the gatekeeper by
-itself, and keeps the previous version for one-click rollback. Koha picks up
-new dashboard features as its Plack workers recycle. To make that immediate,
-run `sudo koha-plack --restart <instance>`.
+itself, and keeps the previous version for one-click rollback. There
+are no server commands to run.
 
 ## 🔎 Logs
 
@@ -219,7 +223,7 @@ account for each report.
 ## 📦 Releases
 
 Publishing a GitHub release tagged `v<version>` builds the `.kpz` and attaches
-it to the release automatically. The tag has to match the plugin version. To
+it to the release automatically, along with the two guides. The tag has to match the plugin version. To
 add a `.kpz` to a release that already exists, open **Actions → Build kpz for
 release → Run workflow**, then type the tag.
 
@@ -235,6 +239,10 @@ scripts/build-kpz.sh          # -> dist/koha-plugin-sentinel-v<version>.kpz
 ```
 
 Needs Rust, Node 22 and `zip`.
+
+The guides are written in `docs/guides/`. `node scripts/build-guides.mjs`
+builds just them, stamped with the plugin's version. When a change affects what
+readers of the guides see, update `docs/guides/` in the same pull request.
 
 ## 🧪 Tests
 

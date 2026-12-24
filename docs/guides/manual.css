@@ -1,0 +1,15 @@
+.book{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(28px,4vw,64px)}
+.side{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:30px 0;font-size:15px}
+.side p{font-weight:700;margin:0 0 8px}.side ol{padding-inline-start:1.7em;margin:0}.side li{margin:0}.side a{display:block;padding:5px 6px;text-decoration:none;color:var(--ink);border-radius:5px;line-height:1.35}.side a:hover{background:var(--mint)}.side a.on{background:var(--green);color:#fff}
+main{max-width:800px;padding-top:8px}
+main h2{font-size:clamp(28px,3.4vw,38px);font-weight:750;letter-spacing:-.01em;color:var(--deep);padding-top:40px;margin:36px 0 18px;border-top:5px solid var(--deep)}
+main section:first-child h2{border:0;margin-top:0}
+main h3{font-size:21px;font-weight:700;margin:32px 0 10px;color:#14503f}
+.lead{font-size:19px;line-height:1.5}
+.flow{list-style:none;padding:0;margin:0 0 1.4em;counter-reset:f}.flow li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;margin:0;padding:11px 0;border-bottom:1px solid var(--line);counter-increment:f}.flow li::before{content:counter(f);width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+.lv{font-variant-numeric:tabular-nums}.lv td,.lv th{padding-inline:8px}.lv .rec{background:var(--mint)}
+.mob{display:none}
+@media(max-width:940px){.book{display:block}.side{position:static;max-height:none;padding:22px 0 0}.side ol{columns:2;column-gap:28px}main{max-width:none}}
+@media(max-width:620px){.side ol{columns:1}}
+@media print{.book{display:block}main{max-width:none}main h2{font-size:22pt;border-top:3px solid var(--deep);padding-top:12px;margin-top:26px}main section:first-child h2{border:0;padding-top:20px}.side{position:static;max-height:none;overflow:visible;padding:16px 0 0;break-after:page}.side ol{columns:2}.side a.on{background:none;color:inherit}main h3{font-size:13pt}}
+@media(max-width:620px){.lv{font-size:13px}.lv td,.lv th{padding-inline:4px}.lv th span{display:none}.lv td:first-child{width:38%}}

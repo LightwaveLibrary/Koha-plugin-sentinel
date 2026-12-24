@@ -3,7 +3,7 @@
   import Help from "./lib/Help.svelte";
   import { T } from "./lib/i18n.js";
 
-  let { setup = $bindable(), version = "", reload } = $props();
+  let { setup = $bindable(), version = "", guides = "", reload } = $props();
   let busy = $state("");
   let error = $state("");
   let note = $state("");
@@ -33,6 +33,16 @@
     catch { error = T("copy_failed"); }
   }
 </script>
+
+{#if guides}
+  <nav class="ks-card guides" aria-label={T("guides")}>
+    <p>{T("guides_text")}</p>
+    <div class="ks-inline">
+      <a class="ks-btn primary" href={guides + "quick-start"} target="_blank" rel="noopener">{T("guide_quick")}</a>
+      <a class="ks-btn" href={guides + "owners-manual"} target="_blank" rel="noopener">{T("guide_manual")}</a>
+    </div>
+  </nav>
+{/if}
 
 {#if !setup}
   <div class="ks-empty">{T("checking_server")}</div>
@@ -156,6 +166,7 @@
 {/if}
 
 <style>
+  .guides { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .emergency { border-color: #f0c4b9; }
   .target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
   .steps { list-style: none; margin: 0; padding: 0; }

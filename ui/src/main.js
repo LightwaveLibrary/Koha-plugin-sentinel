@@ -12,6 +12,7 @@ if (target) {
       api: target.dataset.api || "/api/v1/contrib/sentinel",
       version: target.dataset.version || "",
       instance: target.dataset.instance || "",
+      guides: target.dataset.guides || "",
     },
   });
 }
