@@ -84,9 +84,9 @@ my $rec = sub { return { setting => $_[0], value => $_[1], reason => 'because' }
 my $r = report( 200, done( { verdict => 'act', headline => 'H', summary => 'S', findings => [ { kind => 'odd', severity => 'high', title => 'T', detail => 'D', addresses => [ 'ADDR-1', '<b>' ] } ],
     recommendations => [
         $rec->( mode => 'enforce' ), $rec->( mode => 'off' ), $rec->( strictness => 9 ), $rec->( strictness => 3 ), $rec->( strictness => 4 ), $rec->( 'rule:deep-paging' => 'on' ), $rec->( 'rule:ai-crawlers' => 'on' ),
-        $rec->( 'rule:no-user-agent' => 'off' ), $rec->( block_country => 'US' ), $rec->( block_country => 'cn' ), $rec->( check_country => 'BR' ), $rec->( 'limit:search' => '12' ), $rec->( allow_cidrs => '0.0.0.0/0' ), $rec->( public_api => 'on' ), $rec->( public_api => 'off' ),
+        $rec->( 'rule:no-user-agent' => 'off' ), $rec->( block_country => 'US' ), $rec->( block_country => 'cn' ), $rec->( check_country => 'BR' ), $rec->( 'limit:search' => '12' ), $rec->( allow_cidrs => '0.0.0.0/0' ), $rec->( public_api => 'on' ), $rec->( public_api => 'off' ), $rec->( injection => 'off' ), $rec->( injection => 'block' ),
     ] } ) );
-is_deeply( [ map { "$_->{setting}=$_->{value}" } @{ $r->{report}{recommendations} } ], [qw( mode=enforce strictness=4 rule:deep-paging=on block_country=CN limit:search=12 public_api=on )],
+is_deeply( [ map { "$_->{setting}=$_->{value}" } @{ $r->{report}{recommendations} } ], [qw( mode=enforce strictness=4 rule:deep-paging=on block_country=CN limit:search=12 public_api=on injection=block )],
     'only known settings, sensible values and real changes are suggested, and never blocking the home country' );
 is_deeply( $r->{report}{findings}[0], { kind => 'normal', severity => 'high', title => 'T', detail => 'D', addresses => ['ADDR-1'] }, 'findings are checked too' );
 eval { ai( report => id => '../files', key => 'k' ) };

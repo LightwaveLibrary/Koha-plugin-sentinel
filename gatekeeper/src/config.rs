@@ -192,6 +192,8 @@ pub struct PolicyConfig {
     pub cloud_check: CloudCheckConfig,
     #[serde(default)]
     pub public_api: PublicApiConfig,
+    #[serde(default)]
+    pub injection: InjectionConfig,
 }
 
 /// One trusted application and the addresses it calls from.
@@ -252,6 +254,26 @@ impl Default for CloudCheckConfig {
 pub struct PublicApiConfig {
     #[serde(default)]
     pub enabled: bool,
+}
+
+/// Checks addresses and forms for SQL injection and cross-site scripting.
+/// Starts by only noting what it finds, whatever `server.mode` says.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InjectionConfig {
+    #[serde(default)]
+    pub mode: InjectionMode,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum InjectionMode {
+    Off,
+    /// Log what looks like an attack and let it through.
+    #[default]
+    Watch,
+    /// Refuse it.
+    Block,
 }
 
 /// Blocks a country once its requests in the last 24 hours pass a limit.

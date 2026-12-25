@@ -53,6 +53,11 @@
     { id: "enforce", title: T("mode_enforce"), text: T("mode_enforce_text") },
     { id: "off", title: T("mode_off"), text: T("mode_off_text") },
   ];
+  const INJECTION = [
+    { id: "watch", title: T("mode_monitor"), text: T("inj_watch_text") },
+    { id: "block", title: T("inj_block"), text: T("inj_block_text") },
+    { id: "off", title: T("mode_off"), text: T("inj_off_text") },
+  ];
   // Rules worth a switch on the simple page, in plain words.
   const SWITCHES = [
     { name: "catalog-check", label: T("sw_catalog_check") },
@@ -198,6 +203,20 @@
       </div>
     {/if}
   {/each}
+</div>
+
+<div class="ks-card">
+  <div class="ks-card-head"><h2>{T("inj_title")} <Help text={T("inj_help")} /></h2><span class="ks-sub">{T("inj_sub")}</span></div>
+  <div class="modes" role="radiogroup" aria-label={T("inj_title")}>
+    {#each INJECTION as m (m.id)}
+      <label class="mode" class:active={draft.policy.injection.mode === m.id}>
+        <input type="radio" name="ks-injection" value={m.id} bind:group={draft.policy.injection.mode} />
+        <span class="t">{m.title}</span>
+        <span class="d">{m.text}</span>
+      </label>
+    {/each}
+  </div>
+  <p class="ks-note" style="margin:12px 0 0">{T("inj_note")}</p>
 </div>
 
 <div class="ks-card">

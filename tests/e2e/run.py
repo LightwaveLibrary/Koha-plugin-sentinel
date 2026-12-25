@@ -634,6 +634,50 @@ try:
     check("switched off again, it answers as before", api(ITEMS)[3])
     cfg["policy"].pop("public_api")
 
+    print("SQL injection and scripts")
+    IP = "203.0.113.10"
+    SQLI, XSS = "/cgi-bin/koha/opac-main.pl?id=" + urllib.parse.quote("1' OR '1'='1"), "/cgi-bin/koha/opac-main.pl?q=" + urllib.parse.quote("<script>alert(1)</script>")
+    FORM = {"Content-Type": "application/x-www-form-urlencoded"}
+    def set_inj(mode, server="enforce"):
+        cfg["policy"]["injection"] = {"mode": mode}; cfg["server"]["mode"] = server
+        json.dump(cfg, open(cfg_path, "w"))
+        return admin("POST", "/api/v1/reload")[0]
+    seq = lambda: max(e["seq"] for e in json.loads(admin("GET", "/api/v1/events?since=0&limit=5000")[2])["events"])
+    def hits(since): return [e for e in json.loads(admin("GET", f"/api/v1/events?since={since}&limit=5000")[2])["events"] if e["rule"] in ("sql-injection", "xss")]
+    cfg["policy"].pop("injection", None); json.dump(cfg, open(cfg_path, "w")); admin("POST", "/api/v1/reload")
+    at = seq()
+    a, b = req(SQLI, ip=IP, cookie=cookie), req(XSS, ip=IP, cookie=cookie)
+    check("watched by default: both reach Koha", a[0] == b[0] == 200 and '"path"' in a[2] and '"path"' in b[2], f"{a[0]} {b[0]}")
+    h = hits(at)
+    check("and are logged once each under their own names, not enforced, with Koha's answer", sorted((e["rule"], e["action"], e["monitor"], e["status"]) for e in h) == [("sql-injection", "deny", True, 200), ("xss", "deny", True, 200)], str(h))
+    at = seq(); s, _, b = req(SEARCH + urllib.parse.quote("' or 1=1-- -"), ip="198.51.107.1")
+    check("one that meets the browser check is still noted", "data-challenge" in b and [e["rule"] for e in hits(at)] == ["sql-injection"])
+    check("it can be set to block", set_inj("block") == 200)
+    at = seq()
+    check("then both are refused, pass or not", all(req(u, ip=i, cookie=c)[0] == 403 for u in (SQLI, XSS) for i, c in ((IP, cookie), ("198.51.107.2", None))))
+    check("and logged as enforced", len(hits(at)) == 4 and not any(e["monitor"] for e in hits(at)), str(hits(at)))
+    for q in ('se,phr:"#3"', 'ti:"dune" and au:"herbert"', "O'Brien", "European Union Select Committee", "JavaScript: The Good Parts"):
+        check(f"a search for {q} still works", '"path"' in req("/cgi-bin/koha/opac-search.pl?q=" + urllib.parse.quote(q), ip=IP, cookie=cookie)[2])
+    post = lambda body, h=FORM, **kw: req("/cgi-bin/koha/opac-suggestions.pl", ip=IP, cookie=cookie, method="POST", body=body, headers=h, **kw)
+    good = "title=Dune&note=" + urllib.parse.quote('Please buy "Dune" & more') + "&pad=" + "x" * 200000
+    s, _, b = post(good)
+    check("an ordinary long form arrives whole", s == 200 and json.loads(b)["body"] == good, f"{s}")
+    at = seq()
+    check("an attack in a form is refused, however much comes before it", post("pad=" + "x" * 200000 + "&note=%3Cscript%3E")[0] == 403)
+    ev = hits(at)
+    check("and what was typed is not logged", len(ev) == 1 and ev[0]["query"] == "" and "script" not in json.dumps(ev[0]), str(ev))
+    check("so is one in a form sent in parts", post('--b\r\nContent-Disposition: form-data; name="t"\r\n\r\n<svg/onload=alert(1)>\r\n--b--\r\n', {"Content-Type": "multipart/form-data; boundary=b"})[0] == 403)
+    check("the allow list is not looked at", req(XSS, ip="192.0.2.9")[0] == 200)
+    keep = cfg["rules"]
+    cfg["rules"] = [{"name": "my-page", "action": "allow", "path_prefix": ["/cgi-bin/koha/opac-main.pl"]}] + keep; set_inj("block")
+    check("nor a page the library exempts with an allow rule", req(XSS, ip=IP)[0] == 200)
+    cfg["rules"] = keep
+    set_inj("block", "monitor")
+    check("Watch only as a whole blocks nothing", req(XSS, ip=IP)[0] == 200)
+    set_inj("off"); at = seq()
+    check("off looks for nothing", req(XSS, ip=IP, cookie=cookie)[0] == 200 and not hits(at))
+    cfg["policy"].pop("injection")
+
     NEW33 = "opac-serial-issues|opac-imageviewer|opac-course-reserves|opac-course-details|opac-browser|opac-tags_subject|opac-overdrive-search|"
     old = json.loads(json.dumps(cfg))
     old["rules"] = [r for r in old["rules"] if r["name"] not in ("browser-headers", "no-language", "oai-rate", "oai", "login-rate")]

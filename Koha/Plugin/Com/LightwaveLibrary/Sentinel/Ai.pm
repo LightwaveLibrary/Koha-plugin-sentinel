@@ -29,7 +29,7 @@ my $JSON = JSON::PP->new->utf8->canonical;
 our @RULES = qw( catalog-check ai-crawlers verified-search-engines scripted-clients no-user-agent browser-headers facet-explosion deep-paging login-rate );
 # Rules the plugin comes with. The library's own rules and trusted applications
 # can carry its name, so theirs are not sent.
-my %BUILT_IN = map { $_ => 1 } @RULES, qw( overall-rate api-rate api no-language oai-rate search-rate search-rate-subnet catalog-rate under-attack oai );
+my %BUILT_IN = map { $_ => 1 } @RULES, qw( overall-rate api-rate api no-language oai-rate search-rate search-rate-subnet catalog-rate under-attack oai sql-injection xss );
 our @LIMITS = qw( search catalog everything );
 
 # Every setting the report may suggest, and the values it may have. The
@@ -47,6 +47,7 @@ our %SETTING = (
     trap                   => { type => 'switch', about => 'block crawlers that follow a hidden link' },
     cloud_check            => { type => 'switch', about => 'browser check on every page for cloud and hosting networks' },
     public_api             => { type => 'switch', about => 'reading items and records in the public API needs a passed browser check. Stops apps, website widgets and discovery services that use this API without signing in, unless they are trusted first: always say so' },
+    injection              => { type => 'choice', values => [qw( watch block )], about => 'what to do with SQL injection and cross-site scripting, logged as sql-injection and xss. watch = log only, block = refuse. Suggest block only when such hits were logged, and say to check them for ordinary searches first' },
     country_auto_block     => { type => 'switch', about => 'block a country by itself when it passes the daily limit' },
     country_daily_limit    => { type => 'int', min => 50, max => 10000000, about => 'requests a day from one country before that block' },
     under_attack_auto      => { type => 'switch', about => 'check everybody by itself while searches spike' },
@@ -73,6 +74,7 @@ sub current {
         trap                => _on( $p->{trap}{enabled}, 1 ),
         cloud_check         => _on( $p->{cloud_check}{enabled}, 1 ),
         public_api          => _on( $p->{public_api}{enabled}, 0 ),
+        injection           => $p->{injection}{mode} // 'watch',
         country_auto_block  => _on( $p->{country_auto_block}{enabled}, 0 ),
         country_daily_limit => $p->{country_auto_block}{requests} // 300,
         under_attack_auto   => _on( $a->{enabled}, 1 ),
