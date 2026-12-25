@@ -496,12 +496,29 @@ try:
     tx = {"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.180", "CF-Region": "Texas"}
     s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers=tx)
     check("a checked region beats its country's block: readers there get the check, not a refusal", s == 200 and "data-challenge" in b, f"{s}")
+    check("the check page names an empty icon, so browsers don't ask for a favicon", '<link rel="icon" href="data:,">' in b)
+    # A missing favicon arrives as Koha's error page; a check can't be shown there.
+    missing = "/cgi-bin/koha/errors/404.pl"
+    icon = {"Sec-Fetch-Dest": "image", "Sec-Fetch-Mode": "no-cors"}
+    def tx_rows():
+        return [(e["action"], e["path"]) for e in json.loads(admin("GET", "/api/v1/events?since=0&limit=5000")[2])["events"] if e["ip"] == "203.0.113.180"]
+    s, _, b = req(missing, ip="173.245.48.10", headers={**tx, **icon}, accept="image/avif,image/webp,*/*")
+    check("a missing favicon in a checked region gets a small 404 from Sentinel", s == 404 and b == "Not found", f"{s} {b[:80]}")
+    check("and is logged as not found, not as a check", ("notfound", missing) in tx_rows() and ("challenge", missing) not in tx_rows(), str(tx_rows()))
+    s, _, b = req(missing, ip="173.245.48.10", headers={**tx, "Sec-Fetch-Dest": "document"})
+    check("opening the error page itself still gets the check", s == 200 and "data-challenge" in b, f"{s}")
+    s, _, b = req("/cgi-bin/koha/opac-search.pl?q=x", ip="173.245.48.10", headers={**tx, **icon}, accept="image/avif,*/*")
+    check("calling a catalog page an image does not get around the check", s == 403 and "challenge_required" in b, f"{s} {b[:80]}")
+    s, _, b = req(missing, ip="173.245.48.10", headers={**tx, **icon}, method="POST", body="a=b", accept="image/avif,*/*")
+    check("nor does posting to the error page", s == 403, f"{s} {b[:80]}")
     s, _, b = req("/api/v1/public/biblios/1", ip="173.245.48.10", headers=tx, accept="application/json")
     check("and the catalog's API keeps working for them", s != 403, f"{s}")
     s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.181", "CF-Region": "Ohio"})
     check("the rest of the blocked country is still refused", s == 403, f"{s}")
+    s, _, b = req(missing, ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": "203.0.113.181", "CF-Region": "Ohio", **icon}, accept="image/avif,*/*")
+    check("also for a missing favicon", s == 403, f"{s}")
     # Most of today's traffic now comes from the US: blocking it outright is refused.
-    for n in range(60):
+    for n in range(80):
         req("/cgi-bin/koha/opac-main.pl", ip="173.245.48.10", headers={"CF-IPCountry": "US", "CF-Connecting-IP": f"203.0.122.{30 + n}", "CF-Region": "Ohio"})
     live = json.loads(admin("GET", "/api/v1/config")[2])
     live["policy"].update(block_countries=["US"], check_regions=[], allow_regions=[])
