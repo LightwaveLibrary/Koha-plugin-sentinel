@@ -27,6 +27,16 @@ impl DnsVerifier {
         Self { resolver: None, cache: DashMap::new(), ttl_secs: 0 }
     }
 
+    /// Answers already known, so tests need no network.
+    #[cfg(test)]
+    pub fn with_hosts(hosts: &[(IpAddr, Option<&str>)]) -> Self {
+        let v = Self::new(3600);
+        for (ip, host) in hosts {
+            v.cache.insert(*ip, (host.map(|h| format!(".{h}")), u64::MAX));
+        }
+        v
+    }
+
     /// True when `ip` reverse-resolves to a name under one of `suffixes`
     /// (each starting with a dot) and that name resolves back to `ip`.
     pub async fn verify(&self, ip: IpAddr, suffixes: &[String]) -> bool {

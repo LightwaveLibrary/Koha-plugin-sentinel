@@ -205,7 +205,7 @@ sudo koha-plack --start @@}}
 <tr><td>Proxies and relays in front of Koha</td><td data-l="Default">This server</td><td>See <a href="#relays">Relays and Cloudflare</a>. Keep <code>127.0.0.1</code> and <code>::1</code>.</td></tr>
 <tr><td>Find a relay by itself</td><td data-l="Default">On</td><td>Trusts a private relay that carries most of your visitors.</td></tr>
 <tr><td>Always blocked</td><td data-l="Default">Empty</td><td>Addresses refused outright, with no end date.</td></tr>
-<tr><td>Check visitors from cloud and hosting networks</td><td data-l="Default">On</td><td>Asks visitors from AWS, Google Cloud, Azure, Hetzner, OVH and similar networks for the check on every page until they pass. Needs the network table.</td></tr>
+<tr><td>Check visitors from cloud and hosting networks</td><td data-l="Default">On</td><td>Asks visitors from AWS, Google Cloud, Azure, Hetzner, OVH and similar networks, and from many commercial VPN services, for the check on every page until they pass. Verified search engines are spared. Needs the network table.</td></tr>
 <tr><td>Leave these networks alone</td><td data-l="Default">Empty</td><td>AS numbers to skip, such as a partner's hosting company.</td></tr>
 <tr><td>Also check these networks</td><td data-l="Default">Empty</td><td>More AS numbers to treat as hosting networks.</td></tr>
 </tbody></table></div>

@@ -227,7 +227,7 @@
     trap_auto                    = 'Bloquear rastreadores que siguen un enlace oculto',
     trap_auto_help               = 'Añade a cada página del catálogo un enlace que las personas nunca ven y que los lectores de pantalla omiten. Los rastreadores que siguen todos los enlaces lo encuentran y su dirección se bloquea 24 horas, como un escáner. Su lista de permitidos y los buscadores auténticos nunca se bloquean por esto.',
     cloud_auto                   = 'Comprobar en cada página a los visitantes de redes de nube y alojamiento',
-    cloud_auto_help              = 'Casi nadie usa el catálogo desde un servidor alquilado, mientras que los rastreadores los alquilan por miles. Estos visitantes pasan la comprobación del navegador hasta superarla y después navegan con normalidad. La API del catálogo no se ve afectada. Redes incluidas: {list}. Cloudflare, Apple y otros servicios de privacidad se excluyen a propósito.',
+    cloud_auto_help              = 'Casi nadie usa el catálogo desde un servidor alquilado, mientras que los rastreadores los alquilan por miles. Estos visitantes pasan la comprobación del navegador hasta superarla y después navegan con normalidad. La API del catálogo no se ve afectada. Redes incluidas: {list}. Cloudflare, Apple y otros relés de privacidad se excluyen a propósito.',
     cloud_ready                  = 'Tabla de redes lista: {count} rangos de direcciones.',
     cloud_missing                = 'La tabla de redes aún no se ha descargado. Llega con las tareas nocturnas de Koha, o descárguela ahora.',
     f_cloud_exempt               = 'No tocar estas redes',

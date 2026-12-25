@@ -649,6 +649,8 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         && decision.rule.as_ref() == "default"
         && !ctx.page.starts_with("/api/")
         && app.geo.asn(&ctx.ip).is_some_and(|a| rt.cloud_asns.contains(&a))
+        // Bing crawls from Microsoft's network, which is also Azure's.
+        && !rt.policy.verified_crawler(&ctx.user_agent, ctx.ip, &app.dns).await
     {
         decision = Decision { verdict: Verdict::Challenge, rule: "cloud-network".into(), weight: 0, hot: false };
     }
