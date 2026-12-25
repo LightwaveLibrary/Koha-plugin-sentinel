@@ -22,7 +22,7 @@ use Try::Tiny;
 # previous version's helper modules in memory. Read those again too, or this
 # version's code would call the old ones.
 BEGIN {
-    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai );
+    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai Alerts );
     local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ASubroutine \S+ redefined/ };
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 }
@@ -105,6 +105,31 @@ sub save_settings {
     return $result;
 }
 
+# Tells the gatekeeper which addresses the library itself uses, so nothing
+# automatic blocks them and settings that would are refused: where this
+# request to the staff interface came from, and the branches' addresses. Only
+# addresses are passed on, never who used them. Best effort.
+sub note_staff {
+    my ( $self, $forwarded, $cloudflare, %args ) = @_;
+    return eval {
+        my %body;
+        $body{forwarded}  = substr( $forwarded,  0, 2000 ) if length( $forwarded  // '' );
+        $body{cloudflare} = substr( $cloudflare, 0, 100 )  if length( $cloudflare // '' );
+        $body{library} = $self->branch_addresses if $args{branches};
+        return 0 unless %body;
+        $self->gatekeeper->admin( 'POST', '/api/v1/staff', JSON::PP->new->ascii->encode( \%body ), 1 )->{ok};
+    } ? 1 : 0;
+}
+
+# The addresses set for the libraries (branches) in Koha.
+sub branch_addresses {
+    my ($self) = @_;
+    my $list = eval { C4::Context->dbh->selectcol_arrayref(q{SELECT branchip FROM branches WHERE branchip IS NOT NULL AND branchip <> ''}) } // [];
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs;
+    my ($good) = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs::addresses( join ' ', map { s/\.?\*.*\z//r } @$list );
+    return $good;
+}
+
 # The OpenAI key for "Ai Log Analysis". It is kept apart from the settings, so
 # it is never sent to a browser, written to the gatekeeper's file or included
 # in a settings export. Koha's own encryption is used when koha-conf.xml has an
@@ -138,12 +163,15 @@ sub ai_key {
 sub deploy_gatekeeper {
     my ($self) = @_;
     my $gk      = $self->gatekeeper;
+    my $before  = $gk->installed_version;
     my $version = $gk->install_binary;
     # Saved settings from an older version pick up this version's built-in rules.
     my $raw = $self->retrieve_data('settings');
     if ( $raw and my $old = eval { decode_json($raw) } ) {
+        # Kept for going back: an older gatekeeper refuses settings it does
+        # not know, which may be saved at any time after this update.
+        $self->store_data( { settings_before => $raw } ) if $before && $gk->can('version_older')->( $before, $version );
         if ( my $new = $gk->upgrade_config($old) ) {
-            # Kept for going back: the older gatekeeper can't read the new ones.
             $self->store_data( { settings => encode_json($new), settings_before => $raw } );
         }
     }
@@ -204,10 +232,59 @@ sub cronjob_nightly {
         require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps;
         $self->save_settings($settings) if Koha::Plugin::Com::LightwaveLibrary::Sentinel::Apps::refresh_settings($settings);
     } catch { warn "Koha Sentinel: $_" };
+    if ( ( $settings->{policy}{known_bad}{mode} // 'off' ) ne 'off' ) {
+        try { $self->gatekeeper->update_known_bad } catch { warn "Koha Sentinel: $_" };
+    }
     my @want = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper::tables_wanted($settings);
     return unless @want;
     try { $self->gatekeeper->update_geodata( tables => \@want ) } catch { warn "Koha Sentinel: $_" };
     return;
+}
+
+# Koha calls this each time it sends its queued notices, every few minutes on
+# a server set up by the Debian packages. It must never hold those up or stop
+# them, whatever goes wrong here.
+sub before_send_messages {
+    my ( $self, $params ) = @_;
+    # One notice sent straight from a page, not the regular job.
+    return if ref $params eq 'HASH' && $params->{message_id};
+    eval { $self->check_alerts; 1 } or warn "Koha Sentinel: $@";
+    return;
+}
+
+sub check_alerts {
+    my ($self) = @_;
+    my $settings = $self->settings;
+    my $alerts   = $settings->{alerts} // {};
+    return unless $alerts->{enabled} && @{ $alerts->{to} // [] };
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts;
+    my $class = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts';
+    my $gk    = $self->gatekeeper;
+    my $state = eval { decode_json( $self->retrieve_data('alert_state') // '' ) } // {};
+    my $look  = sub { my $r = $gk->admin( 'GET', '/api/v1/status', undef, 3 ); $r->{ok} ? $r->{json} : undef };
+    my $live  = $look->();
+    # A restart takes a second or two: look again before calling it stopped.
+    for ( 1 .. 3 ) {
+        last if $live || !$state->{was_running} || $state->{down};
+        sleep( $ENV{SENTINEL_ALERT_WAIT} // 4 );
+        $live = $look->();
+    }
+    my ( $send, $next ) = $class->can('decide')->( $state, $live, time );
+    for my $kind (@$send) {
+        my ( $subject, $text ) = $class->can('compose')->( $kind, instance => $self->instance_name, live => $live, link => $self->page_link );
+        $class->can('deliver')->( $alerts->{to}, $subject, $text );    # dies: tried again next time
+    }
+    $self->store_data( { alert_state => encode_json($next) } );
+    return scalar @$send;
+}
+
+# This plugin's page in the staff interface, for mails.
+sub page_link {
+    my ($self) = @_;
+    my $base = eval { C4::Context->preference('staffClientBaseURL') } // '';
+    $base =~ s{/+\z}{};
+    return '' unless $base =~ m{\Ahttps?://};
+    return "$base/cgi-bin/koha/plugins/run.pl?class=" . ref($self) . '&method=tool';
 }
 
 sub uninstall {
@@ -327,6 +404,8 @@ sub api_routes {
         '/setup/rollback'    => { post => $route->( 'rollback',     'configure' ) },
         '/setup/restart'     => { post => $route->( 'restart',      'configure' ) },
         '/country-db'        => { post => $route->( 'country_db',   'configure' ) },
+        '/known-bad'         => { post => $route->( 'known_bad',    'configure' ) },
+        '/alerts/test'       => { post => $route->( 'test_alert',   'configure', parameters => [$body] ) },
         '/apps/services'     => { get  => $route->( 'app_services', 'configure' ) },
         '/koha-check'        => { get  => $route->( 'koha_check',   'configure' ) },
         '/ai'                => { get  => $route->( 'ai_status',    'tool' ) },
@@ -354,10 +433,27 @@ my %BANNER = (
     ga => [ 'Tá an catalóg seo cosanta ag Koha Sentinel', 'Seiceáiltear agus moilltear crúbóirí sula sroicheann siad Koha.' ],
 );
 
+# Staff at every branch, not only those who open Sentinel: each address is
+# passed on at most once an hour by each of Koha's worker processes.
+my %STAFF_NOTED;
+
+sub note_staff_page {
+    my ($self) = @_;
+    my $user = eval { C4::Context->userenv };
+    return unless ref $user eq 'HASH' && $user->{number};    # nobody signed in: the login page
+    my $forwarded = $ENV{HTTP_X_FORWARDED_FOR} or return;
+    my $key = $forwarded . '|' . ( $ENV{HTTP_CF_CONNECTING_IP} // '' );
+    return if time - ( $STAFF_NOTED{$key} // 0 ) < 3600;
+    %STAFF_NOTED = () if keys %STAFF_NOTED > 1000;
+    $STAFF_NOTED{$key} = time;
+    return $self->note_staff( $forwarded, $ENV{HTTP_CF_CONNECTING_IP} );
+}
+
 sub intranet_js {
     my ($self) = @_;
     my $instance = $self->instance_name or return '';
     return '' unless -S "/var/lib/koha/$instance/sentinel/gate.sock";
+    $self->note_staff_page;
     my $svg = '';
     if ( open my $fh, '<:raw', $self->bundle_path . '/ui/mascot.svg' ) {
         local $/;

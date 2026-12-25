@@ -18,6 +18,15 @@ use std::sync::LazyLock;
 pub enum Attack {
     Sql,
     Xss,
+    /// See `probe`.
+    Probe,
+}
+
+/// Which checks to run. Each has its own setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Injection,
+    Probe,
 }
 
 impl Attack {
@@ -26,6 +35,7 @@ impl Attack {
         match self {
             Attack::Sql => "sql-injection",
             Attack::Xss => "xss",
+            Attack::Probe => crate::probe::RULE,
         }
     }
 }
@@ -126,7 +136,7 @@ static SCRIPT_URL_RE: LazyLock<Regex> = LazyLock::new(|| one(SCRIPT_URL));
 
 /// Compiles the patterns at start rather than on the first visitor's request.
 pub fn warm_up() {
-    let _ = in_text("x' or \"<javascript:");
+    let _ = in_text("x' or \"<javascript:", Kind::Injection);
 }
 
 /// Lower case, `/* */` comments and runs of blanks as one space. MySQL runs
@@ -211,7 +221,10 @@ fn is_xss(s: &str) -> bool {
 }
 
 /// Checks one decoded value.
-fn in_text(text: &str) -> Option<Attack> {
+fn in_text(text: &str, kind: Kind) -> Option<Attack> {
+    if kind == Kind::Probe {
+        return crate::probe::in_text(text).then_some(Attack::Probe);
+    }
     // Too short to hold any of the patterns, like most record numbers.
     if text.len() < 5 {
         return None;
@@ -224,10 +237,10 @@ fn in_text(text: &str) -> Option<Attack> {
 
 /// Checks a value as decoded once, and again for each further layer of
 /// percent-encoding, such as a search address carried in a `return` field.
-fn in_value(raw: &str) -> Option<Attack> {
+fn in_value(raw: &str, kind: Kind) -> Option<Attack> {
     let mut text = url_decode(raw);
     for _ in 0..3 {
-        if let Some(a) = in_text(&text) {
+        if let Some(a) = in_text(&text, kind) {
             return Some(a);
         }
         if !text.contains('%') {
@@ -239,7 +252,7 @@ fn in_value(raw: &str) -> Option<Attack> {
         }
         text = next;
     }
-    in_text(&text)
+    in_text(&text, kind)
 }
 
 /// A password may hold any characters, and Koha never puts one in a page.
@@ -248,22 +261,26 @@ fn is_password(name: &str) -> bool {
 }
 
 /// URL-encoded fields: a query string or an ordinary form.
-fn in_fields(fields: &str) -> Option<Attack> {
+fn in_fields(fields: &str, kind: Kind) -> Option<Attack> {
     fields.split('&').filter(|kv| !kv.is_empty()).find_map(|kv| {
         let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
         let password = is_password(&url_decode(k)) && !v.contains(';');
-        in_value(k).or_else(|| if password { None } else { in_value(v) })
+        in_value(k, kind).or_else(|| if password { None } else { in_value(v, kind) })
     })
 }
 
 /// Checks the page address and the query.
-pub fn in_address(path: &str, query: &str) -> Option<Attack> {
-    in_value(path).or_else(|| in_fields(query))
+pub fn in_address(path: &str, query: &str, kind: Kind) -> Option<Attack> {
+    let in_path = match kind {
+        Kind::Injection => in_value(path, kind),
+        Kind::Probe => crate::probe::in_path(path).then_some(Attack::Probe),
+    };
+    in_path.or_else(|| in_fields(query, kind))
 }
 
 /// A form sent in parts. Uploaded files are skipped, but not their names.
 /// None when the body can't be taken apart.
-fn in_parts(body: &str, content_type: &str) -> Option<Option<Attack>> {
+fn in_parts(body: &str, content_type: &str, kind: Kind) -> Option<Option<Attack>> {
     let at = content_type.to_ascii_lowercase().find("boundary=")? + "boundary=".len();
     let boundary = &content_type[at..];
     let boundary = boundary.strip_prefix('"').unwrap_or(boundary).split(['"', ';', ',']).next()?.trim_end();
@@ -276,7 +293,7 @@ fn in_parts(body: &str, content_type: &str) -> Option<Option<Attack>> {
     let mut any = false;
     for part in parts {
         if part.starts_with("--") {
-            return any.then(|| in_text(before).or_else(|| in_text(part)));
+            return any.then(|| in_text(before, kind).or_else(|| in_text(part, kind)));
         }
         let (head, value) = part.split_once("\r\n\r\n").or_else(|| part.split_once("\n\n"))?;
         any = true;
@@ -290,7 +307,7 @@ fn in_parts(body: &str, content_type: &str) -> Option<Option<Attack>> {
         };
         let name = field(" name=").unwrap_or("");
         let file = field(" filename=").is_some_and(|f| !f.trim().is_empty());
-        let hit = in_text(head).or_else(|| if file || is_password(name) { None } else { in_value_plain(value.trim_end_matches(['\r', '\n'])) });
+        let hit = in_text(head, kind).or_else(|| if file || is_password(name) { None } else { in_value_plain(value.trim_end_matches(['\r', '\n']), kind) });
         if hit.is_some() {
             return Some(hit);
         }
@@ -299,40 +316,40 @@ fn in_parts(body: &str, content_type: &str) -> Option<Option<Attack>> {
 }
 
 /// Like [`in_value`] for text that was not percent-encoded to begin with.
-fn in_value_plain(text: &str) -> Option<Attack> {
-    in_text(text).or_else(|| if text.contains('%') { in_value(text) } else { None })
+fn in_value_plain(text: &str, kind: Kind) -> Option<Attack> {
+    in_text(text, kind).or_else(|| if text.contains('%') { in_value(text, kind) } else { None })
 }
 
-fn in_json(v: &serde_json::Value) -> Option<Attack> {
+fn in_json(v: &serde_json::Value, kind: Kind) -> Option<Attack> {
     use serde_json::Value::*;
     match v {
-        String(s) => in_value_plain(s),
-        Array(a) => a.iter().find_map(in_json),
-        Object(o) => o.iter().find_map(|(k, v)| in_text(k).or_else(|| if is_password(k) { None } else { in_json(v) })),
+        String(s) => in_value_plain(s, kind),
+        Array(a) => a.iter().find_map(|v| in_json(v, kind)),
+        Object(o) => o.iter().find_map(|(k, v)| in_text(k, kind).or_else(|| if is_password(k) { None } else { in_json(v, kind) })),
         _ => None,
     }
 }
 
-fn in_body(bytes: &[u8], content_type: &str) -> Option<Attack> {
-    let kind = content_type.trim().to_ascii_lowercase();
-    if kind.contains("json")
+fn in_body(bytes: &[u8], content_type: &str, kind: Kind) -> Option<Attack> {
+    let ctype = content_type.trim().to_ascii_lowercase();
+    if ctype.contains("json")
         && let Ok(v) = serde_json::from_slice(bytes)
     {
-        return in_json(&v);
+        return in_json(&v, kind);
     }
     let text = String::from_utf8_lossy(bytes);
-    if kind.starts_with("multipart/") {
-        return in_parts(&text, content_type).unwrap_or_else(|| in_text(&text));
+    if ctype.starts_with("multipart/") {
+        return in_parts(&text, content_type, kind).unwrap_or_else(|| in_text(&text, kind));
     }
-    in_fields(&text)
+    in_fields(&text, kind)
 }
 
-/// Reads a submitted form, checks it, and hands the body back whole. A body
+/// Reads a submitted form, runs the wanted checks on it, and hands the body back whole. A body
 /// over `max` is passed on unread: the proxy refuses those.
-pub async fn look(method: &Method, headers: &HeaderMap, mut body: Body, max: usize) -> Result<(Option<Attack>, Body), BoxError> {
+pub async fn look(method: &Method, headers: &HeaderMap, mut body: Body, max: usize, kinds: &[Kind]) -> Result<(Vec<Attack>, Body), BoxError> {
     use hyper::body::Body as _;
-    if matches!(*method, Method::GET | Method::HEAD) || body.is_end_stream() || body.size_hint().lower() > max as u64 {
-        return Ok((None, body));
+    if kinds.is_empty() || matches!(*method, Method::GET | Method::HEAD) || body.is_end_stream() || body.size_hint().lower() > max as u64 {
+        return Ok((Vec::new(), body));
     }
     let mut seen = Vec::new();
     while let Some(frame) = body.frame().await {
@@ -340,24 +357,31 @@ pub async fn look(method: &Method, headers: &HeaderMap, mut body: Body, max: usi
             seen.extend_from_slice(&data);
         }
         if seen.len() > max {
-            return Ok((None, crate::login::resume(seen, body)));
+            return Ok((Vec::new(), crate::login::resume(seen, body)));
         }
     }
     let content_type = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = bytes::Bytes::from(seen);
     // A big form takes a while to go through; other visitors shouldn't wait.
-    let hit = if bytes.len() > 64 * 1024 {
-        let copy = bytes.clone();
-        tokio::task::spawn_blocking(move || in_body(&copy, &content_type)).await?
+    let hits = if bytes.len() > 64 * 1024 {
+        let (copy, kinds) = (bytes.clone(), kinds.to_vec());
+        tokio::task::spawn_blocking(move || kinds.iter().filter_map(|k| in_body(&copy, &content_type, *k)).collect()).await?
     } else {
-        in_body(&bytes, &content_type)
+        kinds.iter().filter_map(|k| in_body(&bytes, &content_type, *k)).collect()
     };
-    Ok((hit, crate::proxy::full(bytes)))
+    Ok((hits, crate::proxy::full(bytes)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn in_address(path: &str, query: &str) -> Option<Attack> {
+        super::in_address(path, query, Kind::Injection)
+    }
+    fn in_body(bytes: &[u8], content_type: &str) -> Option<Attack> {
+        super::in_body(bytes, content_type, Kind::Injection)
+    }
 
     fn enc(s: &str) -> String {
         s.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
@@ -549,8 +573,8 @@ mod tests {
         // Padding does not push the attack out of sight.
         let long = format!("a={}&q=%3Cscript%3E", "x".repeat(300_000));
         for (text, max, hit) in [("q=dune", 1000, None), (long.as_str(), 1_000_000, Some(Attack::Xss)), (long.as_str(), 1000, None)] {
-            let (got, body) = look(&Method::POST, &h, crate::proxy::full(text.to_string()), max).await.unwrap();
-            assert_eq!(got, hit);
+            let (got, body) = look(&Method::POST, &h, crate::proxy::full(text.to_string()), max, &[Kind::Injection]).await.unwrap();
+            assert_eq!(got.first().copied(), hit);
             assert_eq!(body.collect().await.unwrap().to_bytes(), text.as_bytes());
         }
     }

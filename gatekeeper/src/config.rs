@@ -22,6 +22,8 @@ pub struct Config {
     #[serde(default)]
     pub adaptive: AdaptiveConfig,
     #[serde(default)]
+    pub alerts: AlertsConfig,
+    #[serde(default)]
     pub events: EventsConfig,
     #[serde(default, rename = "rate_limits")]
     pub rate_limits: Vec<RateLimitConfig>,
@@ -194,6 +196,10 @@ pub struct PolicyConfig {
     pub public_api: PublicApiConfig,
     #[serde(default)]
     pub injection: InjectionConfig,
+    #[serde(default)]
+    pub probes: ProbesConfig,
+    #[serde(default)]
+    pub known_bad: KnownBadConfig,
 }
 
 /// One trusted application and the addresses it calls from.
@@ -274,6 +280,52 @@ pub enum InjectionMode {
     Watch,
     /// Refuse it.
     Block,
+}
+
+/// Refuses requests that look for a weak spot, such as `/.env` or
+/// `../../etc/passwd`. Off unless the library turns it on.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProbesConfig {
+    #[serde(default = "d_mode_off")]
+    pub mode: InjectionMode,
+}
+impl Default for ProbesConfig {
+    fn default() -> Self { toml::from_str("").unwrap() }
+}
+fn d_mode_off() -> InjectionMode { InjectionMode::Off }
+
+/// Visitors from networks on the known-bad address list (see `badlist`).
+/// Off unless the library turns it on.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KnownBadConfig {
+    #[serde(default)]
+    pub mode: KnownBadMode,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum KnownBadMode {
+    #[default]
+    Off,
+    /// Log them and let them through.
+    Watch,
+    /// The browser check on every page until passed.
+    Check,
+    /// Refuse them.
+    Block,
+}
+
+/// E-mail when an attack starts or the gatekeeper stops. The plugin sends it;
+/// the settings live here so they are checked and saved with the others.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AlertsConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub to: Vec<String>,
 }
 
 /// Blocks a country once its requests in the last 24 hours pass a limit.
