@@ -694,11 +694,15 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
 
     let blocked = matches!(decision.verdict, Verdict::Challenge | Verdict::Deny | Verdict::Throttle);
 
-    if !blocked && ctx.asset && ctx.page.starts_with(MISSING_FILE_PAGE) {
+    // Would get the check, but can't show it: a favicon or image, not a page.
+    let unshowable = decision.verdict == Verdict::Challenge && matches!(ctx.method, Method::GET | Method::HEAD);
+    if (!blocked || unshowable) && ctx.asset && ctx.page.starts_with(MISSING_FILE_PAGE) {
         // Apache sent a missing image, script or style to Koha's "not found"
         // page. A browser can't show that page in place of an image, and each
         // one costs Koha a full page render (a cover carousel with missing
         // covers kept a small instance's workers busy), so answer it here.
+        // The same goes for a visitor who still has to pass the check: the
+        // answer is fixed and never reaches Koha, so nothing is let through.
         let record = app.events.count_not_found(ctx.ip, now).then_some("notfound");
         app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
         if let Some(action) = record {
@@ -1243,7 +1247,7 @@ fn text_page(status: StatusCode, rt: &Runtime, lang: &Lang, title_key: &str, tex
     let foot = util::html_escape(lang.t("protected_by"));
     let code = lang.code;
     let html = format!(
-        "<!doctype html><html lang=\"{code}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><img class=\"mascot\" src=\"/koha-sentinel/mascot.svg?v={VERSION}\" alt=\"\" width=\"84\" height=\"105\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">{foot}</p></main></body></html>",
+        "<!doctype html><html lang=\"{code}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><link rel=\"icon\" href=\"data:,\"><title>{title} · {brand}</title><link rel=\"stylesheet\" href=\"/koha-sentinel/challenge.css?v={VERSION}\"></head><body><main class=\"card\"><img class=\"mascot\" src=\"/koha-sentinel/mascot.svg?v={VERSION}\" alt=\"\" width=\"84\" height=\"105\"><p class=\"brand\">{brand}</p><h1>{title}</h1><p>{text}</p><p class=\"foot\">{foot}</p></main></body></html>",
         brand = util::html_escape(&rt.cfg.challenge.brand),
     );
     let mut r = Response::new(full(html));
