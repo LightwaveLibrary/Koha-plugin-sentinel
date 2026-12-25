@@ -338,6 +338,7 @@ console.log("New protections and the safety check");
   check("a change clears the old report", (await report()) === "");
   await saveIt();
   check("Block without watching first is asked about", /without watching first/.test(await report()) && (await buttons()).includes("Save anyway"), await report());
+  check("and the report is brought into view", await page.$eval(".report", (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }));
   check("and nothing is saved yet", !((await stored()).policy.probes?.mode === "block"));
   await shot("safety-check-warning");
   await clickButton("Save anyway"); await wait(1500);

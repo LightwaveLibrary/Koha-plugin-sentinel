@@ -1,8 +1,12 @@
 <script>
   import { T } from "./i18n.js";
   import { checkText } from "./checks.js";
+  import { onMount } from "svelte";
   // What the safety check found, before settings go live.
   let { report, saving = false, saveAnyway, close } = $props();
+  // It opens below a long page: bring it to whoever pressed the button.
+  let box = $state();
+  onMount(() => { box.scrollIntoView({ block: "center" }); box.focus({ preventScroll: true }); });
   const checks = $derived(report.checks ?? []);
   const stop = $derived(checks.some((c) => c.level === "stop"));
   const warn = $derived(checks.some((c) => c.level === "warn"));
@@ -11,7 +15,7 @@
   const sorted = $derived([...checks].sort((a, b) => order[a.level] - order[b.level]));
 </script>
 
-<div class="report {stop ? 'stop' : warn ? 'warn' : 'ok'}" role="region" aria-label={T("sc_title")}>
+<div bind:this={box} tabindex="-1" class="report {stop ? 'stop' : warn ? 'warn' : 'ok'}" role="region" aria-label={T("sc_title")}>
   <h2>{T("sc_title")}</h2>
   <p>{stop ? T("sc_stop") : warn ? T("sc_warn") : T("sc_ok")}</p>
   <ul>
@@ -34,6 +38,7 @@
   .report { margin-top: 18px; padding: 14px 18px; border: 1px solid var(--ks-line-strong); border-left: 4px solid var(--ks-accent); border-radius: 10px; background: var(--ks-surface); }
   .report.warn { border-left-color: var(--ks-check); }
   .report.stop { border-left-color: var(--ks-stop); }
+  .report:focus { outline: none; }
   h2 { font-size: 15px; margin: 0 0 4px; }
   p { margin: 0 0 8px; font-size: 14px; }
   ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
