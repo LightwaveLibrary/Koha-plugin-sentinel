@@ -44,10 +44,30 @@ sub _relay {
     return _fail( $c, $res->{status} == 400 ? 400 : 500, $res->{json}{error} // 'The gatekeeper refused the request.' );
 }
 
+# Where this member of staff is: an address nothing may block by itself.
+sub _note_staff {
+    my ( $c, $plugin ) = @_;
+    my $h = $c->req->headers;
+    return $plugin->note_staff( $h->header('X-Forwarded-For'), $h->header('CF-Connecting-IP'), branches => 1 );
+}
+
+# Saves settings, or with $check only runs the safety check on them.
+sub _save_or_check {
+    my ( $c, $plugin, $settings, $check ) = @_;
+    _note_staff( $c, $plugin );
+    if ($check) {
+        my $r = $plugin->gatekeeper->check_config($settings);
+        return $c->render( status => 200, openapi => { ok => $r->{ok} ? 1 : 0, checks => $r->{checks} // [] } );
+    }
+    my $result = $plugin->save_settings($settings);
+    return $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+}
+
 sub dashboard {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
+        _note_staff( $c, $plugin ) unless $c->param('since');
         my $since  = ( $c->param('since')  // 0 )   =~ /\A(\d+)\z/ ? $1 : 0;
         my $window = ( $c->param('window') // 300 ) =~ /\A(\d+)\z/ ? $1 : 300;
         my $res    = $gk->admin( 'GET', "/api/v1/dashboard?since=$since&window=$window&limit=300&top=15" );
@@ -157,6 +177,7 @@ sub get_settings {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
+        _note_staff( $c, $plugin );
         return $c->render( status => 200, openapi => { settings => $plugin->settings } );
     } );
 }
@@ -172,6 +193,7 @@ sub get_defaults {
 sub put_settings {
     my $c = shift->openapi->valid_input or return;
     my $settings = $c->req->json;
+    my $check    = ref $settings eq 'HASH' ? delete $settings->{check} : undef;
     # The page sends the settings packed in one base64 field, so a web
     # firewall in front of Koha doesn't count each value as a field.
     if ( ref $settings eq 'HASH' && defined $settings->{packed} && keys %$settings == 1 ) {
@@ -182,12 +204,36 @@ sub put_settings {
     return _fail( $c, 400, 'Settings must be sent as a JSON object.' ) unless ref $settings eq 'HASH';
     return try {
         my $plugin = _plugin();
-        my $result = $plugin->save_settings($settings);
-        $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+        _save_or_check( $c, $plugin, $settings, $check );
     } catch {
         # Invalid settings are the administrator's to fix: say why.
         _fail( $c, 400, "$_" );
     };
+}
+
+# Downloads the list of known-bad networks now. Spamhaus allows one download
+# a day, so a list from the last hours is kept.
+sub known_bad {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => $gk->update_known_bad );
+    } );
+}
+
+# Sends a test mail to the addresses on the page, saved or not.
+sub test_alert {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts;
+    my $class = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts';
+    my $to = ( $c->req->json // {} )->{to};
+    return _fail( $c, 400, 'Enter an e-mail address first.' ) unless ref $to eq 'ARRAY' && @$to && @$to <= 10;
+    for my $a (@$to) { return _fail( $c, 400, 'One of these is not an e-mail address.' ) if ref $a || !$class->can('valid_address')->($a) }
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $sent = $class->can('deliver')->( $to, $class->can('compose')->( 'test', instance => $plugin->instance_name, link => $plugin->page_link ) );
+        return $c->render( status => 200, openapi => { ok => 1, sent => $sent } );
+    } );
 }
 
 # The built-in trusted services (uptime monitors) and the addresses shipped
@@ -341,8 +387,7 @@ sub settings_part {
         }
         my $settings = eval { JSON::PP->new->utf8->decode($bytes) };
         die "The settings could not be read. Try again.\n" unless ref $settings eq 'HASH';
-        my $result = $plugin->save_settings($settings);
-        $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+        _save_or_check( $c, $plugin, $settings, $b->{check} );
     } catch {
         _fail( $c, 400, "$_" );
     };

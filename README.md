@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.39-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.41-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -52,6 +52,10 @@ stopped and what gets through.
 | 🔑 **Login attempts** | After 10 login attempts in 5 minutes, an address needs the browser check to go on. Visitors who passed it get five times as many, since a whole library may share one address. |
 | 🔌 **Public API protection** | Optional and off by default. Reading items and records through Koha's public API then needs a passed browser check, and requests for more than 100 results are refused. Apps and services that use the API without signing in must be added under **Trusted applications** first. |
 | 💉 **SQL injection and XSS** | Looks for database commands and scripts in page addresses, searches and forms, and logs or blocks them. Starts in **Watch only**. Built around how library searches look, so `ti:"dune" and au:"herbert"` passes. The staff interface is not covered. |
+| 🕳️ **Exploit probes** | Optional and off by default. Refuses requests for `/.env`, `/.git`, `../../etc/passwd`, WordPress logins and shell commands on the first try. |
+| 🚫 **Known-bad networks** | Optional and off by default. Logs, checks or blocks visitors from networks on the [Spamhaus DROP](https://www.spamhaus.org/drop/) list, downloaded once a day. |
+| ✉️ **E-mail alerts** | Optional and off by default. A mail when an attack starts or the gatekeeper stops, through Koha's own mail settings. |
+| 🧯 **Safety check** | Every change is tried on simulated readers and on the addresses your staff use before it takes effect. Settings that would lock them out are refused. |
 | 🧾 **Header checks** | A "browser" that leaves out headers every real browser sends scores as suspicious and meets the check sooner. |
 | 🚧 **Missing-page scanners** | An address that hits 3 missing pages in 10 minutes is blocked for 24 hours. Readers who passed the browser check are never counted. |
 | 🪤 **Trap link** | A hidden link that people never see or follow. Crawlers that follow it are blocked for 24 hours. Search engines and your allow list are spared. |

@@ -29,7 +29,7 @@ my $JSON = JSON::PP->new->utf8->canonical;
 our @RULES = qw( catalog-check ai-crawlers verified-search-engines scripted-clients no-user-agent browser-headers facet-explosion deep-paging login-rate );
 # Rules the plugin comes with. The library's own rules and trusted applications
 # can carry its name, so theirs are not sent.
-my %BUILT_IN = map { $_ => 1 } @RULES, qw( overall-rate api-rate api no-language oai-rate search-rate search-rate-subnet catalog-rate under-attack oai sql-injection xss );
+my %BUILT_IN = map { $_ => 1 } @RULES, qw( overall-rate api-rate api no-language oai-rate search-rate search-rate-subnet catalog-rate under-attack oai sql-injection xss exploit-probe known-bad );
 our @LIMITS = qw( search catalog everything );
 
 # Every setting the report may suggest, and the values it may have. The
@@ -48,6 +48,8 @@ our %SETTING = (
     cloud_check            => { type => 'switch', about => 'browser check on every page for cloud and hosting networks' },
     public_api             => { type => 'switch', about => 'reading items and records in the public API needs a passed browser check. Stops apps, website widgets and discovery services that use this API without signing in, unless they are trusted first: always say so' },
     injection              => { type => 'choice', values => [qw( watch block )], about => 'what to do with SQL injection and cross-site scripting, logged as sql-injection and xss. watch = log only, block = refuse. Suggest block only when such hits were logged, and say to check them for ordinary searches first' },
+    probes                 => { type => 'choice', values => [qw( watch block )], about => 'what to do with requests that look for a weak spot (/.env, ../../etc/passwd, shell commands), logged as exploit-probe. off = only the missing pages limit applies, watch = log only, block = refuse on the first try. When it is off, suggest watch, never block' },
+    known_bad              => { type => 'choice', values => [qw( watch check block )], about => 'what to do with visitors from networks on the Spamhaus DROP list, logged as known-bad. off = not used, watch = log only, check = browser check on every page, block = refuse. When it is off, suggest watch, never check or block' },
     country_auto_block     => { type => 'switch', about => 'block a country by itself when it passes the daily limit' },
     country_daily_limit    => { type => 'int', min => 50, max => 10000000, about => 'requests a day from one country before that block' },
     under_attack_auto      => { type => 'switch', about => 'check everybody by itself while searches spike' },
@@ -75,6 +77,8 @@ sub current {
         cloud_check         => _on( $p->{cloud_check}{enabled}, 1 ),
         public_api          => _on( $p->{public_api}{enabled}, 0 ),
         injection           => $p->{injection}{mode} // 'watch',
+        probes              => $p->{probes}{mode} // 'off',
+        known_bad           => $p->{known_bad}{mode} // 'off',
         country_auto_block  => _on( $p->{country_auto_block}{enabled}, 0 ),
         country_daily_limit => $p->{country_auto_block}{requests} // 300,
         under_attack_auto   => _on( $a->{enabled}, 1 ),

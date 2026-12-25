@@ -2,10 +2,12 @@
 
 use crate::challenge::Challenger;
 use crate::clientip::{ClientIpResolver, canonical, parse_net, subnet_of};
-use crate::config::{Config, InjectionMode, Mode};
+use crate::badlist::BadList;
+use crate::config::{Config, InjectionMode, KnownBadMode, Mode};
 use crate::dnsverify::DnsVerifier;
 use crate::events::{Event, Events, KIND_SOLVED};
 use crate::i18n::{self, Lang};
+use crate::inject::{Attack, Kind};
 use crate::policy::{Decision, Policy, RequestView, Verdict};
 use crate::proxy::{Body, ProxyError, Upstream, full};
 use crate::ratelimit::RateLimiter;
@@ -17,9 +19,9 @@ use hyper::body::Incoming;
 use ipnet::IpNet;
 use serde::{Deserialize, Serialize};
 use std::net::IpAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -63,7 +65,11 @@ impl Runtime {
         }
         u32::from_str_radix(&cfg.server.socket_mode, 8).map_err(|_| "server.socket_mode must be octal, e.g. \"0660\"")?;
         let policy = Policy::compile(&cfg)?;
-        crate::safety::check(&cfg, &policy)?;
+        crate::safety::check_alerts(&cfg)?;
+        // Off lets everyone through, so it is always allowed.
+        if cfg.server.mode != Mode::Off {
+            crate::safety::check(&cfg, &policy)?;
+        }
         Ok(Runtime {
             policy,
             ips: ClientIpResolver::new(&cfg.client_ip)?,
@@ -200,6 +206,8 @@ pub struct Adaptive {
     count: AtomicU32,
     /// Unix seconds until which attack mode holds (set by the detector).
     pub until: AtomicU64,
+    /// When the detector last saw an attack begin.
+    pub began: AtomicU64,
     /// Manual override from the dashboard: unix seconds, u64::MAX = until switched off.
     pub forced_until: AtomicU64,
     pub last_rps: AtomicU32,
@@ -213,6 +221,9 @@ impl Adaptive {
         }
         let n = self.count.fetch_add(1, Relaxed) + 1;
         if n >= threshold.max(1) {
+            if self.until.load(Relaxed) <= now {
+                self.began.store(now, Relaxed);
+            }
             self.until.store(now + hold, Relaxed);
         }
     }
@@ -327,6 +338,45 @@ impl Relays {
     }
 }
 
+/// The settings that were last in use without trouble.
+pub const LAST_GOOD: &str = "config.last-good.json";
+
+fn says_off(v: &serde_json::Value) -> bool {
+    v["server"]["mode"].as_str().is_some_and(|m| m.eq_ignore_ascii_case("off"))
+}
+
+/// What to run when the settings file can't be used. Refusing to start would
+/// make Apache answer "service unavailable" for the whole catalog, so take
+/// the last settings that worked, or else let everything pass.
+fn fallback(path: &Path) -> Option<(Runtime, &'static str)> {
+    let raw: Option<serde_json::Value> = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok());
+    if let Ok(mut cfg) = Config::load(&path.with_file_name(LAST_GOOD)) {
+        // Switched off by hand in a file with another mistake: off it is.
+        if raw.as_ref().is_some_and(says_off) {
+            cfg.server.mode = Mode::Off;
+        }
+        if let Ok(rt) = Runtime::build(cfg) {
+            return Some((rt, "The last settings that worked are in use instead."));
+        }
+    }
+    let raw = raw?;
+    let mut v = serde_json::json!({});
+    for part in ["instance", "server", "routes"] {
+        if let Some(x) = raw.get(part) {
+            v[part] = x.clone();
+        }
+    }
+    v["server"]["mode"] = "off".into();
+    let dir = path.parent().unwrap_or(Path::new("."));
+    v["challenge"]["secret_file"] = dir.join("secret.key").to_string_lossy().into();
+    let mut cfg = Config::parse(&v.to_string()).ok()?;
+    if let Some(d) = raw["challenge"]["secret_file"].as_str() {
+        cfg.challenge.secret_file = dir.join(d);
+    }
+    cfg.server.admin_token_file = dir.join(&cfg.server.admin_token_file);
+    Runtime::build(cfg).ok().map(|rt| (rt, "Protection is off and everyone is let through until the settings are saved again."))
+}
+
 pub struct App {
     pub rt: ArcSwap<Runtime>,
     pub config_path: PathBuf,
@@ -338,6 +388,14 @@ pub struct App {
     pub adaptive: Adaptive,
     pub relays: Relays,
     pub geo: crate::geo::Geo,
+    pub bad: BadList,
+    pub staff: crate::staff::Staff,
+    /// Why the settings file isn't in use, when it isn't.
+    pub problem: Mutex<Option<String>>,
+    /// Requests seen, and how many carried the original address Sentinel's
+    /// Apache lines add (see `probe::ORIGINAL`).
+    pub seen: AtomicU64,
+    pub originals: AtomicU64,
     /// Requests that arrived through a Cloudflare edge, and the last time one did.
     pub cloudflare_seen: AtomicU64,
     pub cloudflare_last: AtomicU64,
@@ -358,15 +416,33 @@ pub struct App {
 
 impl App {
     pub fn new(config_path: PathBuf) -> Result<Arc<App>, String> {
-        let cfg = Config::load(&config_path).map_err(|e| e.to_string())?;
-        let rt = Runtime::build(cfg)?;
+        let dir = config_path.parent().map(PathBuf::from).unwrap_or_default();
+        let staff = crate::staff::Staff::load(dir.join("staff.json"));
+        let last_good = Config::load(&config_path.with_file_name(LAST_GOOD)).ok().and_then(|c| Runtime::build(c).ok());
+        let built = Config::load(&config_path).map_err(|e| e.to_string()).and_then(Runtime::build).and_then(|rt| {
+            // Settings edited by hand while the gatekeeper was stopped.
+            match last_good.as_ref().and_then(|old| crate::safety::staff_lockout(&rt, Some(old), &staff, now_secs(), |_| None)) {
+                Some(e) => Err(crate::safety::lockout_text(&e)),
+                None => Ok(rt),
+            }
+        });
+        let (rt, problem) = match built {
+            Ok(rt) => {
+                save_last_good(&config_path);
+                (rt, None)
+            }
+            Err(e) => {
+                let Some((rt, what)) = fallback(&config_path) else { return Err(e) };
+                tracing::error!("cannot use {}: {e}. {what}", config_path.display());
+                (rt, Some(format!("The settings file can't be used: {e} {what}")))
+            }
+        };
         let challenger = Challenger::from_file(&rt.cfg.challenge.secret_file)
             .map_err(|e| format!("secret file {}: {e}", rt.cfg.challenge.secret_file.display()))?;
         let admin_token = crate::challenge::load_or_create_token(&rt.cfg.server.admin_token_file)
             .map_err(|e| format!("admin token file {}: {e}", rt.cfg.server.admin_token_file.display()))?;
         let events = Events::new(rt.cfg.events.capacity, rt.cfg.events.allow_sample);
         events.configure(rt.cfg.events.allow_sample, rt.cfg.events.log_file.as_deref());
-        let dir = config_path.parent().map(PathBuf::from).unwrap_or_default();
         let _ = events.history.set(crate::history::History::new(dir.join("history"), rt.cfg.events.history_days, rt.cfg.events.history_mb));
         let shared_geo = rt.cfg.client_ip.shared_geo_dir.clone();
         Ok(Arc::new(App {
@@ -391,7 +467,12 @@ impl App {
                 a
             },
             relays: Relays::load(dir.join("auto-trusted.json")),
+            bad: BadList::new(vec![dir.join("geo"), shared_geo.clone()]),
             geo: crate::geo::Geo::new(dir.join("geo"), Some(shared_geo)),
+            staff,
+            problem: Mutex::new(problem),
+            seen: AtomicU64::new(0),
+            originals: AtomicU64::new(0),
             cloudflare_seen: AtomicU64::new(0),
             cloudflare_last: AtomicU64::new(0),
             misses: DashMap::new(),
@@ -409,9 +490,31 @@ impl App {
 
     /// Re-reads the config file. On error the running config stays in place.
     pub fn reload(&self) -> Result<(), String> {
-        let cfg = Config::load(&self.config_path).map_err(|e| e.to_string())?;
         let old = self.rt.load();
-        let rt = Runtime::build(cfg)?;
+        let built = Config::load(&self.config_path).map_err(|e| e.to_string()).and_then(Runtime::build).and_then(|rt| {
+            match crate::safety::staff_lockout(&rt, Some(&old), &self.staff, now_secs(), |ip| self.geo.lookup(ip)) {
+                Some(e) => Err(crate::safety::lockout_text(&e)),
+                None => Ok(rt),
+            }
+        });
+        let rt = match built {
+            Ok(rt) => rt,
+            Err(e) => {
+                // The emergency switch works whatever else is in the file.
+                let off = std::fs::read_to_string(&self.config_path).ok().and_then(|t| serde_json::from_str(&t).ok()).is_some_and(|v| says_off(&v));
+                if !off {
+                    return Err(e);
+                }
+                let mut cfg = old.cfg.clone();
+                cfg.server.mode = Mode::Off;
+                self.rt.store(Arc::new(Runtime::build(cfg)?));
+                tracing::warn!("switched off, although the settings file has a mistake: {e}");
+                *self.problem.lock().unwrap() = Some(format!("The settings file can't be used: {e} Protection is off."));
+                return Ok(());
+            }
+        };
+        save_last_good(&self.config_path);
+        *self.problem.lock().unwrap() = None;
         if rt.cfg.server.listen != old.cfg.server.listen || rt.cfg.server.admin_listen != old.cfg.server.admin_listen {
             tracing::warn!("listen addresses changed; they take effect after a restart");
         }
@@ -422,6 +525,7 @@ impl App {
         }
         self.rt.store(Arc::new(rt));
         self.geo.refresh();
+        self.bad.refresh();
         tracing::info!("configuration reloaded");
         Ok(())
     }
@@ -437,11 +541,18 @@ impl App {
         self.error_hits.retain(|_, t| s.saturating_sub(*t) < 60);
         self.countries.prune(s);
         self.regions.prune(s);
+        self.bad.refresh();
         if let Some(h) = self.events.history.get() {
             for name in h.prune(ms) {
                 tracing::info!("removed old event history {name}");
             }
         }
+    }
+
+    /// Enough requests came by to know that Apache doesn't add the original
+    /// address yet.
+    pub fn needs_apache_lines(&self) -> bool {
+        self.seen.load(Relaxed) >= 20 && self.originals.load(Relaxed) == 0
     }
 
     pub fn check_relays(&self) {
@@ -466,6 +577,14 @@ impl App {
             "none" => String::new(),
             _ => subnet_of(ip, rt.cfg.client_ip.ipv4_subnet, rt.cfg.client_ip.ipv6_subnet).to_string(),
         }
+    }
+}
+
+fn save_last_good(path: &Path) {
+    let to = path.with_file_name(LAST_GOOD);
+    let tmp = to.with_extension("tmp");
+    if let Err(e) = std::fs::copy(path, &tmp).and_then(|_| std::fs::rename(&tmp, &to)) {
+        tracing::warn!("cannot keep a copy of the settings in {}: {e}", to.display());
     }
 }
 
@@ -536,6 +655,12 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         use http_body_util::BodyExt;
         b.map_err(|e| Box::new(e) as crate::proxy::BoxError).boxed()
     });
+    app.seen.fetch_add(1, Relaxed);
+    // For Koha this header means nothing, so it goes no further.
+    let original = crate::probe::original(req.headers());
+    if req.headers_mut().remove(crate::probe::ORIGINAL).is_some() {
+        app.originals.fetch_add(1, Relaxed);
+    }
     let path = req.uri().path();
 
     if rt.cfg.server.mode == Mode::Off && !path.starts_with(INTERNAL_PREFIX) {
@@ -577,7 +702,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         (true, Some(cc), Some(name)) => (Some(format!("{cc}:{name}")), header("cf-ipcity")),
         _ => app.geo.place(&client.ip).unwrap_or((None, None)),
     };
-    let ctx = Ctx {
+    let mut ctx = Ctx {
         ip: client.ip,
         country,
         region,
@@ -628,7 +753,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         }
     }
 
-    let mut decision = match app.bans.find(&ctx.ip, now) {
+    // The library's own addresses are never blocked automatically.
+    let staff = app.staff.contains(&ctx.ip, now);
+    let mut decision = match app.bans.find(&ctx.ip, now).filter(|r| !(staff && automatic(r))) {
         Some(reason) => Decision { verdict: Verdict::Deny, rule: format!("ban: {reason}").into(), weight: 0, hot: false },
         None => {
             let view = RequestView {
@@ -674,33 +801,81 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         let hot = verdict == Verdict::Pass;
         decision = Decision { verdict, rule, weight: decision.weight, hot };
     }
-    // SQL injection and cross-site scripting. Skipped for the allow list,
-    // trusted applications and the library's own allow rules, which is how a
-    // page or program is exempted, and for what is refused already.
-    let mut suspected = None;
+    // The checks below are skipped for the allow list, trusted applications
+    // and the library's own allow rules, which is how an address, page or
+    // program is exempted, and for what is refused already.
+    // `noted`: rules that would have refused this but only watch.
+    let mut noted: Vec<&'static str> = Vec::new();
     let own_rule = |r: &str| !matches!(r, "default" | "api" | "oai" | "verified-search-engines");
     let settled = match decision.verdict {
         Verdict::Allow => own_rule(&decision.rule),
         Verdict::Deny | Verdict::Throttle => true,
         Verdict::Pass | Verdict::Challenge => false,
     };
-    if rt.cfg.policy.injection.mode != InjectionMode::Off && !settled {
-        suspected = crate::inject::in_address(&ctx.path, &ctx.query);
-        if suspected.is_none() {
+    // Networks on the published list of known-bad addresses.
+    let bad_mode = rt.cfg.policy.known_bad.mode;
+    if bad_mode != KnownBadMode::Off && !settled && app.bad.contains(&ctx.ip, now) {
+        match bad_mode {
+            KnownBadMode::Block if !staff => {
+                decision = Decision { verdict: Verdict::Deny, rule: KNOWN_BAD.into(), weight: decision.weight, hot: false };
+            }
+            KnownBadMode::Check => {
+                // Scripts calling the API can't answer a check.
+                if !has_pass && !ctx.page.starts_with("/api/") && decision.verdict != Verdict::Challenge {
+                    decision = Decision { verdict: Verdict::Challenge, rule: KNOWN_BAD.into(), weight: decision.weight, hot: decision.hot };
+                }
+            }
+            _ => noted.push(KNOWN_BAD),
+        }
+    }
+    // SQL injection, cross-site scripting and exploit probes.
+    let mut probed_path = false;
+    let modes = [(Kind::Injection, rt.cfg.policy.injection.mode), (Kind::Probe, rt.cfg.policy.probes.mode)];
+    if !settled && decision.verdict != Verdict::Deny {
+        let mut found: Vec<Attack> = Vec::new();
+        let mut unseen = Vec::new();
+        for (kind, mode) in modes {
+            if mode == InjectionMode::Off {
+                continue;
+            }
+            let mut hit = crate::inject::in_address(&ctx.path, &ctx.query, kind);
+            if kind == Kind::Probe {
+                probed_path = crate::probe::in_path(&ctx.path);
+                // Apache shows Koha's error page for a file that isn't there.
+                if let Some((path, query)) = original.as_ref().filter(|_| hit.is_none() && is_error_page(&ctx.page))
+                    && let Some(a) = crate::inject::in_address(path, query, kind)
+                {
+                    probed_path = crate::probe::in_path(path);
+                    // Log what was asked for, not the error page.
+                    (ctx.path, ctx.query) = (path.clone(), query.clone());
+                    hit = Some(a);
+                }
+                if hit.is_none() && crate::probe::in_headers(req.headers()) {
+                    hit = Some(Attack::Probe);
+                }
+            }
+            match hit {
+                Some(a) => found.push(a),
+                None => unseen.push(kind),
+            }
+        }
+        if !unseen.is_empty() {
             let (parts, body) = req.into_parts();
-            match crate::inject::look(&parts.method, &parts.headers, body, rt.cfg.server.max_body_bytes).await {
-                Ok((hit, body)) => {
-                    suspected = hit;
+            match crate::inject::look(&parts.method, &parts.headers, body, rt.cfg.server.max_body_bytes, &unseen).await {
+                Ok((hits, body)) => {
+                    found.extend(hits);
                     req = Request::from_parts(parts, body);
                 }
                 Err(_) => return plain(StatusCode::BAD_REQUEST, "The form did not arrive in full.\n"),
             }
         }
-        if let Some(attack) = suspected
-            && rt.cfg.policy.injection.mode == InjectionMode::Block
-        {
-            decision = Decision { verdict: Verdict::Deny, rule: attack.rule().into(), weight: decision.weight, hot: false };
-            suspected = None;
+        for attack in found {
+            let mode = if attack == Attack::Probe { modes[1].1 } else { modes[0].1 };
+            if mode != InjectionMode::Block {
+                noted.push(attack.rule());
+            } else if decision.verdict != Verdict::Deny {
+                decision = Decision { verdict: Verdict::Deny, rule: attack.rule().into(), weight: decision.weight, hot: false };
+            }
         }
     }
     if let Some(r) = ctx.region.as_deref() {
@@ -711,7 +886,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     {
         let r = decision.rule.as_ref();
         if !(r == "allow-list" || r.starts_with("app: ") || r == "deny-list" || r == "country-block" || r.starts_with("ban: ")) {
-            if app.countries.is_blocked(cc) {
+            if app.countries.is_blocked(cc) && !staff {
                 decision = Decision { verdict: Verdict::Deny, rule: "country-auto-block".into(), weight: 0, hot: false };
             } else {
                 let n = app.countries.note(cc, now);
@@ -747,10 +922,10 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         return plain(StatusCode::NOT_FOUND, "Not found");
     }
 
-    // Only watching for attacks: note this one, whatever happens to it next.
+    // Only watching: note it, whatever happens to the request next.
     let watched = |status| {
-        if let Some(attack) = suspected {
-            app.events.push(ctx.event("deny", attack.rule(), 0, true, status));
+        for rule in &noted {
+            app.events.push(ctx.event("deny", rule, 0, true, status));
         }
     };
 
@@ -773,7 +948,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         };
         app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
         watched(status);
-        if let Some(action) = record.filter(|_| suspected.is_none()) {
+        if let Some(action) = record.filter(|_| noted.is_empty()) {
             app.events.push(ctx.event(action, &decision.rule, decision.weight, false, status));
         }
         return resp;
@@ -787,6 +962,11 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         watched(status);
         app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, true, status));
         return resp;
+    }
+
+    // Someone trying the doors one by one is blocked like any other scanner.
+    if probed_path && decision.rule.as_ref() == crate::probe::RULE && pass_id.is_none() {
+        note_miss(&app, &rt, &ctx, Some(404), now);
     }
 
     let (req, body) = req.into_parts();
@@ -1074,6 +1254,16 @@ fn no_store(r: &mut Response<Body>) {
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
 }
 
+/// The rule name of the known-bad address list in the logs.
+pub const KNOWN_BAD: &str = "known-bad";
+
+const TRAP_REASON: &str = "followed the hidden trap link";
+
+/// A block the gatekeeper placed by itself.
+pub fn automatic(reason: &str) -> bool {
+    reason.contains(MISSING_PAGES_REASON) || reason == TRAP_REASON
+}
+
 const MISSING_PAGES_REASON: &str = " missing pages in ";
 
 /// Counts a missing page against the visitor and blocks the address once it
@@ -1083,7 +1273,7 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
     let c = &rt.cfg.policy.not_found_block;
     // Private addresses are relays or the library's own machines: never
     // blocked automatically.
-    if !c.enabled || c.after == 0 || crate::clientip::is_internal(&ctx.ip) || !counts_as_probe(&ctx.page, status) {
+    if !c.enabled || c.after == 0 || crate::clientip::is_internal(&ctx.ip) || app.staff.contains(&ctx.ip, now) || !counts_as_probe(&ctx.page, status) {
         return;
     }
     // IPv6 visitors rotate through their /64, so count and block the whole /64.
@@ -1131,7 +1321,7 @@ fn note_miss(app: &App, rt: &Runtime, ctx: &Ctx, status: Option<u16>, now: u64) 
 
 /// A crawler followed the hidden link: block its address (IPv6: its /64).
 fn sprung_trap(app: &App, rt: &Runtime, ctx: &Ctx, now: u64, relay_pending: bool) -> Response<Body> {
-    let exempt = rt.policy.allow_contains(ctx.ip) || SEARCH_ENGINE.is_match(&ctx.user_agent) || crate::clientip::is_internal(&ctx.ip);
+    let exempt = rt.policy.allow_contains(ctx.ip) || SEARCH_ENGINE.is_match(&ctx.user_agent) || crate::clientip::is_internal(&ctx.ip) || app.staff.contains(&ctx.ip, now);
     let monitor = rt.cfg.server.mode == Mode::Monitor || relay_pending;
     if !exempt && !monitor {
         let net = match ctx.ip {
@@ -1139,7 +1329,7 @@ fn sprung_trap(app: &App, rt: &Runtime, ctx: &Ctx, now: u64, relay_pending: bool
             ip => ipnet::IpNet::from(ip),
         };
         if crate::admin::ban_would_lock_out(app, &net).is_none() {
-            app.bans.add(Ban { net, expires: now + rt.cfg.policy.trap.block_secs, reason: "followed the hidden trap link".into(), created: now });
+            app.bans.add(Ban { net, expires: now + rt.cfg.policy.trap.block_secs, reason: TRAP_REASON.into(), created: now });
             tracing::info!(target = %net, "blocked: followed the trap link");
         }
     }

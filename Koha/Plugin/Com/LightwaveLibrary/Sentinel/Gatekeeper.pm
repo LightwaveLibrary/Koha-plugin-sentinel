@@ -240,12 +240,29 @@ sub validate_config {
     my ( $self, $config, $bin ) = @_;
     my $tmp = "$self->{state_dir}/.check.$$.json";
     $self->_write_file( $tmp, $JSON->encode( $self->_force_server_section($config) ) );
-    my ( $rc, $out ) = $self->_run( $bin // $self->current_bin, 'check', '--config', $tmp );
+    # The installed one also looks whether staff addresses would be shut out.
+    my ( $rc, $out ) = $self->_run( $bin // $self->current_bin, 'check', '--config', $tmp, $bin ? () : ( '--state', $self->{state_dir} ) );
     unlink $tmp;
     return undef if $rc == 0;
     $out =~ s/\A\s*error:\s*//;
     $out =~ s/\s+\z//;
     return $out || 'The gatekeeper rejected these settings.';
+}
+
+# The safety check on settings, without saving them: { ok, error, checks }.
+# The running gatekeeper knows the traffic, so it is asked first.
+sub check_config {
+    my ( $self, $config ) = @_;
+    my $body = $JSON->encode( $self->_force_server_section($config) );
+    my $res  = $self->admin( 'POST', '/api/v1/config/validate', $body, 30 );
+    return $res->{json} if $res->{ok} && ref $res->{json} eq 'HASH' && ref $res->{json}{checks} eq 'ARRAY';
+    my $tmp = "$self->{state_dir}/.check.$$.json";
+    $self->_write_file( $tmp, $body );
+    my ( $rc, $out ) = $self->_run( $self->current_bin, 'check', '--config', $tmp, '--state', $self->{state_dir}, '--json' );
+    unlink $tmp;
+    my $report = $rc == 0 ? eval { $JSON->decode($out) } : undef;
+    die "The settings could not be checked: $out\n" unless ref $report eq 'HASH';
+    return $report;
 }
 
 # True when version $a is older than version $b ("0.1.9" < "0.1.10").
@@ -298,7 +315,7 @@ sub apply_config {
         my $running = $self->running_version;
         my $installed = $self->installed_version;
         return $self->_restart_with( $body, $installed ) if version_older( $running, $installed );
-        my $res = $self->admin( 'PUT', '/api/v1/config', $body );
+        my $res = $self->admin( 'PUT', '/api/v1/config', $body, 30 );
         return { live => 1 } if $res->{ok};
         my $error = $res->{json}{error} // $res->{error} // 'The gatekeeper did not accept the settings.';
         # Settings this version knows and the running one does not.
@@ -497,6 +514,62 @@ sub update_country_db {
     die "Could not download the country database (" . join( '; ', @tried ) . "). The server needs to reach download.db-ip.com over HTTPS.\n";
 }
 
+# ---------------------------------------------------- known-bad networks --
+
+# Spamhaus DROP: networks taken over or run by criminals. Free to use for
+# everyone, with credit to Spamhaus and their date and copyright kept with
+# the data. One JSON object per line; the last one describes the list.
+our $KNOWN_BAD_URL = 'https://www.spamhaus.org/drop';
+my @KNOWN_BAD_FILES = qw( drop_v4.json drop_v6.json );
+
+# Downloads the list, for all instances on the server when possible. Spamhaus
+# asks not to fetch it more than once a day. The list in use stays when
+# anything about the new one looks wrong. Returns { ok, entries } or
+# { ok, fresh } or { ok, busy }.
+sub update_known_bad {
+    my ( $self, %args ) = @_;
+    my ( $dir, $shared ) = $self->geo_write_dir;
+    my $file = "$dir/known-bad.txt";
+    my $age  = -f $file ? time - ( stat $file )[9] : undef;
+    return { ok => 1, fresh => 1, shared => $shared } if defined $age && $age < ( $args{max_age} // 20 * 3600 );
+    require Fcntl;
+    open( my $lock, '>>', "$dir/.known-bad.lock" ) or die "Could not write in $dir: $!\n";
+    return { ok => 1, busy => 1, shared => $shared } unless flock( $lock, Fcntl::LOCK_EX() | Fcntl::LOCK_NB() );
+
+    require HTTP::Tiny;
+    my $http = HTTP::Tiny->new( timeout => 30, agent => 'koha-sentinel', max_size => 20_000_000 );
+    my $base = $args{url} // $KNOWN_BAD_URL;
+    my ( @nets, @about );
+    for my $name (@KNOWN_BAD_FILES) {
+        my $res = $http->get("$base/$name");
+        if ( !$res->{success} ) {
+            my $why = $res->{status} == 599 ? ( $res->{content} =~ s/\s+\z//r ) : "HTTP $res->{status}";
+            die "Could not download the list of known-bad networks from Spamhaus ($why). The server needs to reach www.spamhaus.org over HTTPS.\n";
+        }
+        my $found = 0;
+        for my $line ( grep { /\S/ } split /\n/, $res->{content} ) {
+            my $row = eval { $JSON->decode($line) };
+            die "Spamhaus sent something that is not its list of networks. The list in use was kept.\n" unless ref $row eq 'HASH';
+            if ( !defined $row->{cidr} ) {
+                my ( $when, $copyright ) = map { ( $_ // '' ) =~ s/[^\x20-\x7e]+/ /gr } @{$row}{qw( timestamp copyright )};
+                $when = POSIX::strftime( '%Y-%m-%d %H:%M UTC', gmtime $when ) if $when =~ /\A\d{9,11}\z/;
+                push @about, "$name, $when, $copyright" if length "$when$copyright";
+                next;
+            }
+            die "Spamhaus sent an entry that is not a network. The list in use was kept.\n" unless $row->{cidr} =~ m{\A[0-9A-Fa-f:.]{2,45}/\d{1,3}\z};
+            push @nets, $row->{cidr};
+            $found++;
+        }
+        die "Spamhaus sent an empty list. The list in use was kept.\n" unless $found;
+    }
+    my $tmp = "$file.tmp.$$";
+    $self->_write_file( $tmp, join '', map { "$_\n" } '# Spamhaus DROP (https://www.spamhaus.org/drop/)', ( map { "# $_" } @about ), @nets );
+    chmod 0644, $tmp;
+    rename( $tmp, $file ) or die "Could not place the list in $dir: $!\n";
+    close $lock;
+    return { ok => 1, entries => scalar @nets, shared => $shared };
+}
+
 # ----------------------------------------------------------- admin socket --
 
 sub is_running {
@@ -646,6 +719,9 @@ sub apache_config {
         . "<IfModule mod_proxy_http.c>\n"
         . "    ProxyPreserveHost On\n"
         . "    RequestHeader set X-FORWARDED-PROTO \"https\" env=HTTPS\n";
+    # The request as sent. For a file that isn't there Apache asks for Koha's
+    # error page, which would hide what a prober was after.
+    $conf .= "    RequestHeader set X-Sentinel-Request \"expr=%{THE_REQUEST}\"\n";
     for my $path (qw( /koha-sentinel/ /cgi-bin/koha /index.html /search /opac-search.pl /api )) {
         $conf .= "    ProxyPass $path \"$target$path\" retry=0\n";
     }
@@ -680,22 +756,50 @@ if ! id -nG "$i-koha" | grep -qw koha-sentinel; then
   koha-plack --restart "$i"
 fi
 
-# 3. Apache: route this instance's OPAC through the gatekeeper
+# 3. Before Apache sends anyone there: does the gatekeeper answer, with Koha
+#    behind it? If not, stop here. The OPAC is untouched up to this point.
+export SENTINEL_SOCK="/var/lib/koha/$i/sentinel"/gate.sock
+perl <<'CHECK' || { echo "The gatekeeper does not answer for $i, or can't reach Koha, so Apache was not changed."; echo "Look at: journalctl -u koha-sentinel\@$i -n 50"; exit 1; }
+use strict; use IO::Socket::UNIX;
+for my \$try (1 .. 30) {
+    sleep 1 if \$try > 1;
+    my \$s = IO::Socket::UNIX->new( Peer => \$ENV{SENTINEL_SOCK} ) or next;
+    local \$SIG{ALRM} = sub { shutdown \$s, 2 };
+    alarm 30;
+    print {\$s} "GET /cgi-bin/koha/opac-main.pl HTTP/1.1\\r\\nHost: localhost\\r\\nUser-Agent: Mozilla/5.0 (koha-sentinel setup)\\r\\nConnection: close\\r\\n\\r\\n";
+    my \$line = <\$s> // '';
+    alarm 0;
+    exit 0 if \$line =~ m{^HTTP/1.1 (\\d+)} && \$1 !~ /^50[234]/;
+}
+exit 1;
+CHECK
+
+# 4. Apache: route this instance's OPAC through the gatekeeper
 a2enmod -q proxy proxy_http headers rewrite
+cp -p "\$SITE" "\$SITE.before-sentinel"
+rm -f "\$SNIPPET.before"
+if [ -e "\$SNIPPET" ]; then cp -p "\$SNIPPET" "\$SNIPPET.before"; fi
+undo() {
+  cp -p "\$SITE.before-sentinel" "\$SITE"
+  if [ -e "\$SNIPPET.before" ]; then mv -f "\$SNIPPET.before" "\$SNIPPET"; else rm -f "\$SNIPPET"; fi
+  echo "\$1 The change was undone. Nothing was reloaded."
+  exit 1
+}
 cat > "\$SNIPPET" <<'CONF'
 ${apache}CONF
 if ! grep -q 'koha-sentinel-opac.conf' "\$SITE"; then
-  cp -p "\$SITE" "\$SITE.before-sentinel"
   sed -i "0,\\|^[[:space:]]*Include /etc/koha/apache-shared-opac-plack.conf|s||   Include \$SNIPPET\\n&|" "\$SITE"
 fi
-if apachectl configtest; then
-  systemctl reload apache2
-  echo "Koha Sentinel is active for $i."
-else
-  cp -p "\$SITE.before-sentinel" "\$SITE"
-  echo "Apache rejected the change, so it was undone. Nothing was reloaded."
-  exit 1
-fi
+# Only the OPAC may go through the gatekeeper, never the staff interface.
+awk 'tolower(\$1) ~ /^<virtualhost/ { opac = staff = 0 }
+     /^[[:space:]]*Include[[:space:]].*koha-sentinel-opac.conf/ { opac = 1 }
+     /^[[:space:]]*Include[[:space:]].*apache-shared-intranet/ { staff = 1 }
+     tolower(\$1) ~ /^<\\/virtualhost/ { if (opac && staff) bad = 1 }
+     END { exit bad }' "\$SITE" || undo "The site file has the OPAC and the staff interface in one VirtualHost, and Sentinel must not stand in front of the staff interface."
+apachectl configtest || undo "Apache rejected the change."
+systemctl reload apache2
+rm -f "\$SNIPPET.before"
+echo "Koha Sentinel is active for $i."
 KOHA_SENTINEL_SETUP
 SH
 }
@@ -731,7 +835,7 @@ SITE="/etc/apache2/sites-available/$i.conf"
 mkdir -p /var/backups/koha-sentinel
 cp -a "\$SITE" "/var/backups/koha-sentinel/$i.conf.\$(date +%Y%m%d%H%M%S)"
 sed -i '/koha-sentinel-opac\\.conf/d' "\$SITE"
-rm -f "/etc/koha/sites/$i/koha-sentinel-opac.conf"
+rm -f "/etc/koha/sites/$i/koha-sentinel-opac.conf" "/etc/koha/sites/$i/koha-sentinel-opac.conf.before"
 apachectl configtest && systemctl reload apache2
 
 # 2. Stop and remove this instance's gatekeeper

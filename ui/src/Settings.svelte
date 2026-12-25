@@ -58,6 +58,35 @@
     { id: "block", title: T("inj_block"), text: T("inj_block_text") },
     { id: "off", title: T("mode_off"), text: T("inj_off_text") },
   ];
+  const PROBES = [
+    { id: "off", title: T("mode_off"), text: T("pr_off_text") },
+    { id: "watch", title: T("mode_monitor"), text: T("pr_watch_text") },
+    { id: "block", title: T("inj_block"), text: T("pr_block_text") },
+  ];
+  const KNOWN_BAD = [
+    { id: "off", title: T("mode_off"), text: T("kb_off_text") },
+    { id: "watch", title: T("mode_monitor"), text: T("kb_watch_text") },
+    { id: "check", title: T("kb_check"), text: T("kb_check_text") },
+    { id: "block", title: T("inj_block"), text: T("kb_block_text") },
+  ];
+  // The list of known-bad networks, and alerts by e-mail.
+  const bad = $derived(live?.known_bad ?? {});
+  let kbBusy = $state(false), kbNote = $state(""), kbError = $state(false);
+  async function downloadBad() {
+    kbBusy = true; kbNote = ""; kbError = false;
+    try {
+      const r = await post("/known-bad");
+      kbNote = r.busy ? T("kb_busy") : r.fresh ? T("kb_fresh") : T("kb_downloaded", { count: compact(r.entries ?? 0) });
+      setTimeout(() => refresh?.(), 35000);
+    } catch (e) { kbNote = e.message; kbError = true; } finally { kbBusy = false; }
+  }
+  let alBusy = $state(false), alNote = $state(""), alError = $state(false);
+  async function testAlert() {
+    alBusy = true; alNote = ""; alError = false;
+    try { await post("/alerts/test", { to: $state.snapshot(draft.alerts.to) }); alNote = T("al_tested"); }
+    catch (e) { alNote = e.message; alError = true; } finally { alBusy = false; }
+  }
+
   // Rules worth a switch on the simple page, in plain words.
   const SWITCHES = [
     { name: "catalog-check", label: T("sw_catalog_check") },
@@ -217,6 +246,45 @@
     {/each}
   </div>
   <p class="ks-note" style="margin:12px 0 0">{T("inj_note")}</p>
+</div>
+
+<div class="ks-card probes">
+  <div class="ks-card-head"><h2>{T("pr_title")} <Help text={T("pr_help")} /></h2><span class="ks-sub">{T("pr_sub")}</span></div>
+  <div class="modes" role="radiogroup" aria-label={T("pr_title")}>
+    {#each PROBES as m (m.id)}
+      <label class="mode" class:active={draft.policy.probes.mode === m.id}>
+        <input type="radio" name="ks-probes" value={m.id} bind:group={draft.policy.probes.mode} />
+        <span class="t">{m.title}</span>
+        <span class="d">{m.text}</span>
+      </label>
+    {/each}
+  </div>
+  {#if draft.policy.probes.mode !== "off"}
+    {#if live?.needs_apache_lines}<p class="ks-note warn" style="margin:12px 0 0">{T("pr_apache")}</p>{/if}
+    <p class="ks-note" style="margin:12px 0 0">{T("pr_note")}</p>
+  {/if}
+</div>
+
+<div class="ks-card knownbad">
+  <div class="ks-card-head"><h2>{T("kb_title")} <Help text={T("kb_help")} /></h2><span class="ks-sub">{T("kb_sub")}</span></div>
+  <div class="modes four" role="radiogroup" aria-label={T("kb_title")}>
+    {#each KNOWN_BAD as m (m.id)}
+      <label class="mode" class:active={draft.policy.known_bad.mode === m.id}>
+        <input type="radio" name="ks-knownbad" value={m.id} bind:group={draft.policy.known_bad.mode} />
+        <span class="t">{m.title}</span>
+        <span class="d">{m.text}</span>
+      </label>
+    {/each}
+  </div>
+  {#if draft.policy.known_bad.mode !== "off"}
+    <p class="src dbline" class:on={bad.ready}>
+      {bad.entries ? (bad.ready ? T("kb_ready", { count: compact(bad.entries), when: new Date(bad.updated * 1000).toLocaleString(LANG, { dateStyle: "medium", timeStyle: "short" }) }) : T("kb_old")) : T("kb_missing")}
+      <button type="button" class="ks-btn small" disabled={kbBusy} onclick={downloadBad}>{kbBusy ? T("db_downloading") : T("db_download")}</button>
+      <a href="https://www.spamhaus.org/drop/" target="_blank" rel="noopener noreferrer">The Spamhaus Project</a>
+    </p>
+    {#if kbNote}<p class="ks-note {kbError ? 'error' : 'good'}">{kbNote}</p>{/if}
+    <p class="ks-note" style="margin:12px 0 0">{T("kb_note")}</p>
+  {/if}
 </div>
 
 <div class="ks-card">
@@ -446,13 +514,34 @@
   </Field>
 </div>
 
+<div class="ks-card alerts">
+  <div class="ks-card-head"><h2>{T("al_title")}</h2><span class="ks-sub">{T("al_sub")}</span></div>
+  <div class="switchrow alertswitch">
+    <label class="ks-switch">
+      <input type="checkbox" bind:checked={draft.alerts.enabled} />
+      <span class="track"></span>
+      <span>{T("al_switch")}</span>
+    </label>
+    <Help text={T("al_help")} />
+  </div>
+  {#if draft.alerts.enabled}
+    <Field label={T("al_to")} help={T("al_to_help")}>
+      <Lines bind:value={draft.alerts.to} placeholder="it@library.example.org" label={T("al_to")} />
+      <p class="dbline"><button type="button" class="ks-btn small" disabled={alBusy || !draft.alerts.to.length} onclick={testAlert}>{alBusy ? T("al_testing") : T("al_test")}</button></p>
+      {#if alNote}<p class="ks-note {alError ? 'error' : 'good'}">{alNote}</p>{/if}
+    </Field>
+    <p class="ks-note" style="margin:12px 0 0">{T("al_note")}</p>
+  {/if}
+</div>
+
 <style>
   .src { margin: 0 0 8px; font-size: 13px; color: var(--ks-muted); }
   .src.on { color: var(--ks-accent-ink); }
   .dbline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 
   .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 760px) { .modes { grid-template-columns: 1fr; } }
+  .modes.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .modes, .modes.four { grid-template-columns: 1fr; } }
   .mode { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--ks-line-strong); border-radius: 10px; cursor: pointer; margin: 0; font-weight: 400; position: relative; }
   .mode input { position: absolute; opacity: 0; }
   .mode .t { font-weight: 650; font-size: 15px; }

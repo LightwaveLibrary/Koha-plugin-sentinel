@@ -121,6 +121,7 @@ const staffActivity = (secs) => new Promise((resolve) => {
   child.stdin.end(JSON.stringify({ secs, log_files: [file], settings, cron_log: 1, proc: "/nonexistent" }));
 });
 
+const staff = () => admin("POST", "/api/v1/staff", { forwarded: "198.18.77.7", library: ["198.18.78.0/28"] });
 let upload = null;   // settings arriving in parts
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -155,7 +156,7 @@ http.createServer(async (req, res) => {
     return res.end("<html><head><style>:root{--color-bg-primary:#07354a}</style></head><body><h1>400 | Bad Request</h1><p>Too many arguments</p></body></html>");
   }
   if (req.method !== "GET" && req.headers["csrf-token"] !== "dev-token") return send(403, { error: "Wrong CSRF token" });
-  const p = url.pathname.slice(API.length);
+  const p = url.pathname.slice(API.length), check = json.check;
   const relay = (r) => r.ok ? send(200, r.json) : send(r.status === 400 ? 400 : r.status ? 500 : 503, { error: r.json?.error ?? "The gatekeeper is not running." });
   if (p === "/dashboard") {
     const r = await admin("GET", `/api/v1/dashboard?since=${Number(url.searchParams.get("since")) || 0}&window=300&limit=300&top=15`);
@@ -183,6 +184,11 @@ http.createServer(async (req, res) => {
   }
   if ((p === "/settings" && req.method === "PUT") || (p === "/settings/part" && json.policy)) {
     json.server = { ...settings.server, mode: json.server?.mode ?? settings.server.mode, upstream_timeout_secs: json.server?.upstream_timeout_secs };
+    await staff();
+    if (check) {
+      const v = await admin("POST", "/api/v1/config/validate", json);
+      return v.ok ? send(200, { ok: v.json.ok ? 1 : 0, checks: v.json.checks }) : send(400, { error: "The gatekeeper is not running." });
+    }
     const r = await admin("PUT", "/api/v1/config", json);
     if (!r.ok) return send(400, { error: r.json?.error ?? "The gatekeeper is not running." });
     settings = json; return send(200, { ok: 1, live: 1, settings });
@@ -197,6 +203,13 @@ http.createServer(async (req, res) => {
     return send(200, { ok: 1, month: "2026-12", bytes: 1 });
   }
   if (p === "/staff-activity") { const r = await staffActivity(Number(url.searchParams.get("secs")) || 86400); return r.error ? send(500, r) : send(200, r); }
+  if (p === "/known-bad" && req.method === "POST") {
+    if (fake.offline) return send(500, { error: "Could not download the list of known-bad networks from Spamhaus (HTTP 503). The server needs to reach www.spamhaus.org over HTTPS." });
+    mkdirSync(path.join(stateDir, "geo"), { recursive: true });
+    writeFileSync(path.join(stateDir, "geo", "known-bad.txt"), "198.18.99.0/24\n198.18.100.0/24\n");
+    return send(200, { ok: 1, entries: 2 });
+  }
+  if (p === "/alerts/test" && req.method === "POST") return fake.offline ? send(500, { error: "Connection refused" }) : send(200, { ok: 1, sent: json.to.length });
   if (p === "/ai") return send(200, { key_set: aiKey ? 1 : 0 });
   if (p === "/ai/key") {
     if (json.key && json.key !== "sk-dev-0123456789abcdef") return send(400, { error: "OpenAI did not accept this key, so it was not saved." });

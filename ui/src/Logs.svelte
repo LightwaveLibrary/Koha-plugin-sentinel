@@ -42,12 +42,14 @@
   const PAGES = ["home", "search", "record", "api", "account", "other"];
   const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
 
-  // The rules of the injection checks. Always offered, unlike the list of
+  // The rules that look for attacks. Always offered, unlike the list of
   // rules under the results, which only names the busiest ones.
   const ATTACKS = [
     { id: "sql-injection,xss", label: T("atk_any") },
     { id: "sql-injection", label: T("atk_sql") },
     { id: "xss", label: T("atk_xss") },
+    { id: "exploit-probe", label: T("atk_probe") },
+    { id: "known-bad", label: T("atk_bad") },
   ];
 
   let range = $state("24h");
