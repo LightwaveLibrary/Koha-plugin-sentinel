@@ -164,6 +164,17 @@ sudo koha-plack --start @@}}
 
 <section id="staff"><h2>The Staff activity tab</h2>
 <p>This tab shows what happens behind the catalog: staff at work, the tools they use, and the programs Koha runs by itself. It only looks. Staff pages never go through Sentinel, so nothing here is checked, slowed or blocked, and no setting in Sentinel can lock staff out.</p>
+<h3>Staff sign-in</h3>
+<p>Shows how Koha itself guards the staff site. Sentinel reads these settings and never changes them. <b>Change in Koha</b> opens the right one.</p>
+<ul><li><b>Two-factor sign-in</b> (<code>TwoFactorAuthentication</code>, since Koha 22.05). “Enable” lets each staff member turn it on. “Enforce” makes everyone set it up at their next sign-in. It needs an <code>encryption_key</code> in <code>koha-conf.xml</code>, and the tab says so if there is none.</li>
+<li><b>Lock after wrong passwords</b> (<code>FailedLoginAttempts</code>). Counts for the staff site and the catalog together. Anyone who knows a username can lock that account by typing wrong passwords, so don't set it very low. A new password unlocks the account.</li>
+<li><b>Log of wrong passwords</b> (<code>AuthFailureLog</code>). Koha's log viewer then shows them, with the username that was typed.</li>
+<li><b>Koha version</b>. Sentinel can't tell whether a newer one is out.</li></ul>
+<h3>Staff alerts</h3>
+<p>Three optional mails, all off at first. They only warn: nobody is blocked, slowed or signed out. They go to the addresses under <a href="#settings">E-mail alerts</a>, which must be on.</p>
+<ul><li><b>Many wrong passwords:</b> 10 or more at the staff login page within an hour. Needs <code>AuthFailureLog</code>. Koha doesn't note wrong two-factor codes, or tell wrong passwords sent to the API from those in the catalog, so neither counts.</li>
+<li><b>Sign-in from a new address:</b> a correct password entered from a network that staff haven't used before. When you switch it on, the networks Sentinel has already seen are taken as known. Expect a few of these mails at first.</li>
+<li><b>Unusually heavy use:</b> one address makes at least 2,000 requests in ten minutes, and three times the most of the four weeks before. The first look only learns what is usual. Imports from trusted applications, and jobs Koha runs by itself, don't count.</li></ul>
 <h3>Staff, programs and speed limits</h3>
 <p>Sentinel's speed limits apply to the catalog address only. An import tool that calls Koha's API at the <b>staff address</b> has no limit. The same tool at the <b>catalog address</b> shares the readers' limits and can be answered “too many requests”.</p>
 <p><b>Busiest staff computers and programs</b> shows each one's busiest minute and where it comes in. If a program is close to or over the limit at the catalog address, point it at the staff address. If that isn't possible, add its server under <a href="#settings">Trusted applications</a>.</p>
@@ -172,7 +183,7 @@ sudo koha-plack --start @@}}
 <p><b>Background jobs</b> are imports, batch changes and indexing that Koha carries out after a staff member starts them. <b>Koha's own programs</b> lists the scripts Koha runs on a schedule or all the time, with what each one does. Neither uses the web, so no speed limit applies to them.</p>
 <p>To see when scheduled programs last ran, turn on <b>CronjobLog</b> in Koha's system preferences. Some scripts don't report to that log, so “Not seen” doesn't prove that a script didn't run.</p>
 <h3>Where the numbers come from</h3>
-<p>Koha's own web log (<code>/var/log/koha/@@/plack.log</code> and the one before it), its job list and its cron log. They are read when you open the tab, and the tab stores nothing. When the web log is very large, only its newest part is read, and the tab says from when. The tab needs the <b>configure</b> permission, because it shows the addresses of staff computers. It never shows names, searches, patron records or the options a script was started with.</p></section>
+<p>Koha's own web log (<code>/var/log/koha/@@/plack.log</code> and the one before it), its job list and its cron log. They are read when you open the tab, and the tab stores nothing. While a staff alert is on, Sentinel also reads them every few minutes. It then remembers the networks staff signed in from for 90 days, and the busiest numbers of each day for 28 days. Switching the alert off deletes that. When the web log is very large, only its newest part is read, and the tab says from when. The tab needs the <b>configure</b> permission, because it shows the addresses of staff computers. It never shows names, searches, patron records or the options a script was started with.</p></section>
 
 <section id="settings"><h2>The Settings tab</h2>
 <p class="lead">Nothing on this tab takes effect until you choose Save changes. It then applies at once, with no restart.</p>
@@ -449,7 +460,7 @@ sudo koha-plack --status @@}}
 <section id="privacy"><h2>Privacy</h2>
 <p>These facts may help with your privacy notice.</p>
 <ul><li><b>In the logs:</b> time, IP address, country, region and city, page address including search words, browser name and outcome. Passwords and other submitted form fields are not logged.</li>
-<li><b>Staff activity:</b> shows staff computers' addresses and how busy they are, from logs Koha already keeps. The tab itself stores nothing.</li>
+<li><b>Staff activity:</b> shows staff computers' addresses and how busy they are, from logs Koha already keeps. The tab itself stores nothing. The optional staff alerts remember the networks staff signed in from for 90 days.</li>
 <li><b>Where and how long:</b> on your own server, for 5 days by default.</li>
 <li><b>Staff addresses:</b> the IP addresses your staff use are kept for 30 days so that they are not blocked by mistake. Names and what they did are not recorded.</li>
 <li><b>Cookies:</b> <code>koha_sentinel</code> remembers a passed check for up to 7 days. It holds an expiry time, a random number and a signature, and no personal details. If a browser is turned away as automated, <code>koha_sentinel_auto</code> is set for 5 minutes. Sentinel doesn't use either for tracking or advertising.</li>

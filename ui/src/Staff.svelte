@@ -1,7 +1,7 @@
 <script>
   // What staff, their tools and Koha's own programs do behind the catalog.
   // Read only: staff requests never pass through Sentinel.
-  import { get } from "./lib/api.js";
+  import { get, post } from "./lib/api.js";
   import { LANG, T, has } from "./lib/i18n.js";
   import { num, ago } from "./lib/format.js";
   import Help from "./lib/Help.svelte";
@@ -30,6 +30,33 @@
     catch (e) { error = e.message; } finally { busy = false; }
   }
   load();
+
+  // Koha's own sign-in settings, each with what it means now.
+  const koha = $derived(data?.koha);
+  const signIn = $derived(!koha ? [] : [
+    {
+      id: "two", title: T("si_2fa"), pref: koha.two_factor === "absent" ? "" : "TwoFactorAuthentication",
+      state: T(`si_2fa_${koha.two_factor}`), tone: { enforced: "ok", enabled: "ok", disabled: "check", absent: "idle" }[koha.two_factor],
+      text: T(`si_2fa_${koha.two_factor}_text`),
+      more: koha.staff_accounts != null && ["enabled", "enforced"].includes(koha.two_factor) ? T("si_2fa_count", { count: num(koha.staff_two_factor), total: num(koha.staff_accounts) }) : "",
+      warn: koha.two_factor !== "absent" && !koha.two_factor_key ? T("si_2fa_key") : "",
+    },
+    { id: "lock", title: T("si_lock"), pref: "FailedLoginAttempts", state: koha.lock_after ? T("si_lock_on", { count: num(koha.lock_after) }) : T("si_off"), tone: koha.lock_after ? "ok" : "check", text: T(koha.lock_after ? "si_lock_on_text" : "si_lock_off_text") },
+    { id: "log", title: T("si_log"), pref: "AuthFailureLog", state: T(koha.failure_log ? "si_on" : "si_off"), tone: koha.failure_log ? "ok" : "check", text: T(koha.failure_log ? "si_log_on_text" : "si_log_off_text") },
+    { id: "version", title: T("si_version"), state: koha.version || T("st_via_unknown"), tone: "idle", text: T("si_version_text") },
+    { id: "reach", title: T("si_reach"), state: T("st_via_unknown"), tone: "idle", text: T("si_reach_text") },
+  ]);
+  const prefLink = (name) => "/cgi-bin/koha/admin/preferences.pl?op=search&searchfield=" + name;
+
+  // The optional mails. A switch that can't work yet can't be turned on, but
+  // one that is on can always be turned off.
+  const ALERTS = ["logins", "addresses", "burst"];
+  let alBusy = $state(false), alError = $state("");
+  async function setAlert(kind, input) {
+    alBusy = true; alError = "";
+    try { data.alerts = await post("/staff-alerts", { kind, on: input.checked }); }
+    catch (e) { alError = e.message; input.checked = !!data.alerts.on[kind]; } finally { alBusy = false; }
+  }
 
   const when = (s) => new Date(s * 1000).toLocaleString(LANG, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const since = (s) => ago(Math.max(0, data.now - s));
@@ -64,6 +91,44 @@
 {#if error}<div class="ks-note error" style="margin:14px 0" role="alert">{error}</div>{/if}
 
 {#if data}
+  {#if koha}
+    <div class="ks-card signin">
+      <div class="ks-card-head"><h2>{T("si_title")}</h2></div>
+      <p class="ks-sub">{T("si_sub")}</p>
+      {#each signIn as s (s.id)}
+        <div class="setting" data-setting={s.id}>
+          <div class="what"><b>{s.title}</b><span class="ks-badge {s.tone}">{s.state}</span></div>
+          <div>
+            <p>{s.text}{#if s.more}{" "}{s.more}{/if}</p>
+            {#if s.warn}<p class="ks-note warn">{s.warn}</p>{/if}
+            {#if s.pref}<a href={prefLink(s.pref)} target="_blank" rel="noopener">{T("si_open")}: {s.pref}</a>{/if}
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
+  {#if data.alerts}
+    <div class="ks-card staffalerts">
+      <div class="ks-card-head"><h2>{T("sn_title")}</h2></div>
+      <p class="ks-sub">{T("sn_sub")}</p>
+      {#if !data.alerts.mail}<p class="ks-note">{T("sn_no_mail")}</p>{/if}
+      {#each ALERTS as kind (kind)}
+        {@const why = data.alerts.ready[kind]}
+        {@const on = !!data.alerts.on[kind]}
+        <div class="setting" data-alert={kind}>
+          <div class="what"><label class="ks-switch"><input type="checkbox" checked={on} disabled={alBusy || (!on && (!data.alerts.mail || !!why))} onchange={(e) => setAlert(kind, e.currentTarget)} /><span class="track"></span><b>{T(`sn_${kind}`)}</b></label></div>
+          <div>
+            <p>{T(`sn_${kind}_text`)}</p>
+            {#if why}<p class="ks-note {on ? 'warn' : ''}">{T(`sn_${why}`)}</p>{/if}
+          </div>
+        </div>
+      {/each}
+      {#if alError}<p class="ks-note error" role="alert">{alError}</p>{/if}
+      <p class="ks-sub">{T("al_note")}</p>
+    </div>
+  {/if}
+
   {#if data.log.state === "ok"}
     <div class="tiles">
       <div class="ks-card tile"><h3>{T("st_pages")}</h3><div class="v">{num(data.staff.pages)}</div></div>
@@ -156,7 +221,13 @@
   .tiles .tile { margin-top: 0 !important; }
   .tile h3 { color: var(--ks-muted) !important; font-size: 13px !important; }
   .tile .v { font-size: 28px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
-  .clients, .jobs, .programs { margin-top: 16px; }
+  .setting { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--ks-line); }
+  .setting p { margin: 0 0 4px; }
+  .setting .ks-note { margin: 6px 0; }
+  .setting .what { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px 10px; }
+  .setting input:disabled ~ * { opacity: 0.55; }
+  @media (max-width: 640px) { .setting { grid-template-columns: minmax(0, 1fr); } }
+  .signin, .staffalerts, .clients, .jobs, .programs { margin-top: 16px; }
   .scroll { overflow-x: auto; }
   /* A help bubble opens above the header; a scrolling box would cut it off. */
   @media (min-width: 981px) { .clients .scroll { overflow: visible; } }

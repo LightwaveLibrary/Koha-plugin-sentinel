@@ -284,22 +284,69 @@ sub staff_activity {
     my $secs = ( $c->param('secs') // '' ) =~ /\A(\d{4,6})\z/ && $1 >= 3600 && $1 <= 7 * 86400 ? $1 + 0 : 86400;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
-        my $dir = C4::Context->config('logdir') || '/var/log/koha/' . $gk->instance;
-        my %hosts;
-        for ( [ staffClientBaseURL => 'staff' ], [ OPACBaseURL => 'catalog' ] ) {
-            my ( $pref, $side ) = @$_;
-            my ($host) = ( C4::Context->preference($pref) // '' ) =~ m{\A(?:https?://)?([^/]+)}i or next;
-            $hosts{ lc $host } = $side;
-        }
-        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::report(
+        my $koha = _staff_settings();
+        my $report = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::report(
             secs       => $secs,
-            log_files  => [ "$dir/plack.log", "$dir/plack.log.1" ],
-            hosts      => \%hosts,
+            log_files  => $plugin->staff_logs,
+            hosts      => $plugin->staff_hosts,
             settings   => $plugin->settings,
             gatekeeper => $gk,
             dbh        => C4::Context->dbh,
             cron_log   => C4::Context->preference('CronjobLog'),
-        ) );
+        );
+        $report->{koha}   = $koha;
+        $report->{alerts} = _staff_alerts( $plugin, $koha, $report->{log} );
+        return $c->render( status => 200, openapi => $report );
+    } );
+}
+
+# Koha's own settings about signing in to the staff interface. Only read.
+sub _staff_settings {
+    require Koha;
+    return Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::sign_in(
+        dbh            => C4::Context->dbh,
+        pref           => sub { scalar C4::Context->preference( $_[0] ) },
+        encryption_key => scalar C4::Context->config('encryption_key'),
+        version        => eval { Koha::version() },
+    );
+}
+
+# The optional mails: which are on, and what keeps any from working.
+sub _staff_alerts {
+    my ( $plugin, $koha, $log ) = @_;
+    my $alerts = $plugin->settings->{alerts} // {};
+    my $on     = $plugin->staff_alerts;    # loads StaffAlerts
+    return {
+        mail  => $alerts->{enabled} && @{ $alerts->{to} // [] } ? 1 : 0,
+        on    => $on,
+        ready => Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAlerts::ready(
+            failure_log => $koha->{failure_log},
+            seen        => $plugin->staff_seen,
+            log         => { ok => $log->{state} eq 'ok', no_addresses => $log->{no_addresses} },
+        ),
+    };
+}
+
+# Switches one of the staff mails on or off. On is refused while it couldn't
+# work, so nobody relies on a warning that will never come.
+sub staff_alerts {
+    my $c = shift->openapi->valid_input or return;
+    my $body = $c->req->json // {};
+    my ( $kind, $want ) = ref $body eq 'HASH' ? @$body{qw( kind on )} : ();
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $on = $plugin->staff_alerts;
+        return _fail( $c, 400, 'There is no such alert.' ) unless defined $kind && !ref $kind && exists $on->{$kind};
+        require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff;
+        my $log = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::read_log( $plugin->staff_logs, time - 3600, {} );
+        my $now = _staff_alerts( $plugin, _staff_settings(), { state => $log->{ok} ? 'ok' : 'missing', no_addresses => $log->{no_addresses} } );
+        if ($want) {
+            return _fail( $c, 400, 'Switch on e-mail alerts under Settings first, with at least one address.' ) unless $now->{mail};
+            return _fail( $c, 400, 'This alert can\'t work yet. Reload the page to see what it needs.' ) if $now->{ready}{$kind};
+        }
+        $now->{on}{$kind} = $want ? 1 : 0;
+        $plugin->store_data( { staff_alerts => JSON::PP::encode_json( $now->{on} ) } );
+        return $c->render( status => 200, openapi => $now );
     } );
 }
 

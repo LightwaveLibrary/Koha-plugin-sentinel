@@ -22,7 +22,7 @@ use Try::Tiny;
 # previous version's helper modules in memory. Read those again too, or this
 # version's code would call the old ones.
 BEGIN {
-    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai Alerts Staff );
+    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai Alerts Staff StaffAlerts );
     local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ASubroutine \S+ redefined/ };
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 }
@@ -32,7 +32,7 @@ BEGIN {
 # is worked out from where this file is.
 my $BUNDLE_DIR = File::Spec->rel2abs(__FILE__) =~ s/\.pm\z//r;
 
-our $VERSION  = '0.1.42';
+our $VERSION  = '0.1.43';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -248,7 +248,8 @@ sub before_send_messages {
     my ( $self, $params ) = @_;
     # One notice sent straight from a page, not the regular job.
     return if ref $params eq 'HASH' && $params->{message_id};
-    eval { $self->check_alerts; 1 } or warn "Koha Sentinel: $@";
+    eval { $self->check_alerts; 1 }       or warn "Koha Sentinel: $@";
+    eval { $self->check_staff_alerts; 1 } or warn "Koha Sentinel: $@";
     return;
 }
 
@@ -276,6 +277,97 @@ sub check_alerts {
     }
     $self->store_data( { alert_state => encode_json($next) } );
     return scalar @$send;
+}
+
+# Mails about the staff interface (StaffAlerts.pm): which are switched on.
+sub staff_alerts {
+    my ($self) = @_;
+    my $on = eval { decode_json( $self->retrieve_data('staff_alerts') // '' ) } // {};
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAlerts;
+    return { map { $_ => $on->{$_} ? 1 : 0 } @Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAlerts::KINDS };
+}
+
+# Koha's own log folder for this instance: Plack's access log, newest first.
+sub staff_logs {
+    my ($self) = @_;
+    my $dir = C4::Context->config('logdir') || '/var/log/koha/' . $self->instance_name;
+    return [ "$dir/plack.log", "$dir/plack.log.1" ];
+}
+
+# Addresses staff signed in from, as the gatekeeper remembers them, or undef.
+sub staff_seen {
+    my ($self) = @_;
+    my $r = $self->gatekeeper->admin( 'GET', '/api/v1/staff', undef, 3 );
+    return $r->{ok} && ref $r->{json}{seen} eq 'ARRAY' ? $r->{json}{seen} : undef;
+}
+
+sub check_staff_alerts {
+    my ($self) = @_;
+    my $on = $self->staff_alerts;
+    # Without one on and nothing to forget there is nothing to do.
+    return 0 unless ( grep { $_ } values %$on ) || length( $self->retrieve_data('staff_alert_state') // '' ) > 2;
+    my $settings = $self->settings;
+    my $alerts   = $settings->{alerts} // {};
+    my $state    = eval { decode_json( $self->retrieve_data('staff_alert_state') // '' ) } // {};
+    # What is remembered goes when a switch does.
+    delete @$state{ grep { !$on->{$_} } keys %$state };
+    my $keep = sub { $self->store_data( { staff_alert_state => encode_json($state) } ) };
+    if ( !$alerts->{enabled} || !@{ $alerts->{to} // [] } || !grep { $_ } values %$on ) {
+        $keep->() if !%$state;
+        return 0;
+    }
+
+    my $staff = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff';
+    my $class = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAlerts';
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts;
+    my $now     = time;
+    my $trusted = $staff->can('trusted')->($settings);
+    my %check   = (
+        logins    => sub { $class->can('check_logins')->( $_[0], $class->can('failed_logins')->( C4::Context->dbh, $now ), $now ) },
+        addresses => sub { $class->can('check_addresses')->( $_[0], $self->staff_seen, $trusted, $now ) },
+        burst     => sub {
+            my ($mine) = @_;
+            # The first look learns from a day; later ones overlap a little.
+            my $from = $mine->{days} ? $mine->{looked} - 900 : 0;
+            $from = $now - 86400 if $from < $now - 86400;
+            $mine->{looked} = $now;
+            my $gk   = ( $settings->{server}{mode} // 'off' ) eq 'off' ? undef : $self->gatekeeper;
+            # Import tools staff have trusted, and calls at the catalog's address
+            # (or perhaps there), are not the staff site's.
+            my $skip = sub { $trusted->( $_[0]{ip} ) || $staff->can('_place')->( $_[0], $gk, $from ) ne 'staff' };
+            $class->can('check_burst')->( $mine, $staff->can('read_log')->( $self->staff_logs, $from, $self->staff_hosts ), $skip, $now );
+        },
+    );
+    my ( $sent, @errors ) = (0);
+    for my $kind ( grep { $on->{$_} } @Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAlerts::KINDS ) {
+        # One that fails is tried again next time and doesn't stop the others.
+        eval {
+            my $mine  = decode_json( encode_json( $state->{$kind} // {} ) );
+            my $found = $check{$kind}->($mine);
+            if ($found) {
+                my ( $subject, $text ) = $class->can('compose')->( $kind, $found, instance => $self->instance_name, link => $self->page_link );
+                Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts::deliver( $alerts->{to}, $subject, $text );
+                $sent++;
+            }
+            $state->{$kind} = $mine;
+            $keep->();
+            1;
+        } or push @errors, "$@";
+    }
+    die join( '', @errors ) if @errors;
+    return $sent;
+}
+
+# Which site a host name belongs to, from Koha's own address preferences.
+sub staff_hosts {
+    my ($self) = @_;
+    my %hosts;
+    for ( [ staffClientBaseURL => 'staff' ], [ OPACBaseURL => 'catalog' ] ) {
+        my ( $pref, $side ) = @$_;
+        my ($host) = ( eval { C4::Context->preference($pref) } // '' ) =~ m{\A(?:https?://)?([^/]+)}i or next;
+        $hosts{ lc $host } = $side;
+    }
+    return \%hosts;
 }
 
 # This plugin's page in the staff interface, for mails.
@@ -409,6 +501,7 @@ sub api_routes {
         '/apps/services'     => { get  => $route->( 'app_services', 'configure' ) },
         '/koha-check'        => { get  => $route->( 'koha_check',   'configure' ) },
         '/staff-activity'    => { get  => $route->( 'staff_activity', 'configure', parameters => [ $query->( 'secs', 'integer' ) ] ) },
+        '/staff-alerts'      => { post => $route->( 'staff_alerts', 'configure', parameters => [$body] ) },
         '/ai'                => { get  => $route->( 'ai_status',    'tool' ) },
         '/ai/key'            => { post => $route->( 'ai_key',       'configure', parameters => [$body] ) },
         '/ai/report'         => {

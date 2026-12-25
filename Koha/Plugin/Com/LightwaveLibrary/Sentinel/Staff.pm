@@ -187,6 +187,14 @@ sub _place {
     return $row->{api} >= 100 ? 'staff' : 'unknown';
 }
 
+# A test for addresses the settings trust: always allowed, or an application's.
+sub trusted {
+    my ($settings) = @_;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs;
+    my @free = ( @{ $settings->{policy}{allow_cidrs} // [] }, map { @{ $_->{cidrs} // [] } } grep { $_->{enabled} // 1 } @{ $settings->{policy}{apps} // [] } );
+    return sub { my ($ip) = @_; return scalar grep { Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs::covers( $_, $ip ) } @free };
+}
+
 # How a client stands against the catalog's speed limits.
 sub _standing {
     my ( $row, $limits, $trusted ) = @_;
@@ -286,6 +294,35 @@ sub programs {
     return [ ( map { my $g = $_; map { $row->( $_, $g ) } @{ $PROGRAMS{$g} } } @GROUPS ), map { $row->( $_, 'other' ) } sort keys %other ];
 }
 
+# ------------------------------------------------------- Koha's sign-in --
+
+# How Koha itself guards the staff login: two-factor sign-in, the lock after
+# wrong passwords, whether those are noted, and the version. Counts only.
+#   pref: sub, a preference's value     encryption_key: from koha-conf.xml
+sub sign_in {
+    my (%args) = @_;
+    my $pref = sub { my $v = eval { $args{pref}->( $_[0] ) }; return $v };
+    # Koha 22.05 had a plain 0 or 1; older ones don't have it at all.
+    my $two = $pref->('TwoFactorAuthentication');
+    $two = !defined $two ? 'absent' : $two =~ /\Aenforced\z/i ? 'enforced' : $two =~ /\A(?:enabled|1)\z/i ? 'enabled' : 'disabled';
+    my $key = $args{encryption_key} // '';
+    my ($tries) = ( $pref->('FailedLoginAttempts') // '' ) =~ /\A\s*(\d{1,6})\s*\z/;
+    my $staff = _rows(
+        $args{dbh},
+        q{SELECT COUNT(*) AS n, SUM(CASE WHEN auth_method = 'two-factor' THEN 1 ELSE 0 END) AS two FROM borrowers}
+            . q{ WHERE flags > 0 OR borrowernumber IN (SELECT borrowernumber FROM user_permissions)}
+    );
+    return {
+        version          => ( $args{version} // '' ) =~ /\A(\d+\.\d+\.\d+)/ ? $1 : '',
+        two_factor       => $two,
+        two_factor_key   => length $key && $key ne '__ENCRYPTION_KEY__' ? 1 : 0,
+        staff_accounts   => $staff ? ( $staff->[0]{n} // 0 ) + 0 : undef,
+        staff_two_factor => $staff ? ( $staff->[0]{two} // 0 ) + 0 : undef,
+        lock_after       => ( $tries // 0 ) + 0,
+        failure_log      => $pref->('AuthFailureLog') ? 1 : 0,
+    };
+}
+
 # ---------------------------------------------------------------- report --
 
 #   log_files: newest first     secs: how far back
@@ -299,9 +336,7 @@ sub report {
     my $log      = read_log( $args{log_files} // [], $from, $args{hosts} );
     my %limits   = ( api => _limit( $settings, 'api' ), all => _limit( $settings, 'everything' ) );
 
-    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs;
-    my @free = ( @{ $settings->{policy}{allow_cidrs} // [] }, map { @{ $_->{cidrs} // [] } } grep { $_->{enabled} // 1 } @{ $settings->{policy}{apps} // [] } );
-    my $trusted = sub { my ($ip) = @_; return scalar grep { Koha::Plugin::Com::LightwaveLibrary::Sentinel::Prefs::covers( $_, $ip ) } @free };
+    my $trusted = trusted($settings);
 
     my $clients = _clients($log);
     my $total   = @$clients;

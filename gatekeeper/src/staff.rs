@@ -106,6 +106,14 @@ impl Staff {
         seen.chain(l.library.iter().map(|n| (*n, None))).map(|(n, c)| (n.hosts().next().unwrap_or(n.addr()), c)).collect()
     }
 
+    /// Where staff were from outside the library's own networks, for the
+    /// optional mail about new addresses.
+    pub fn outside(&self, now: u64) -> Vec<Seen> {
+        let l = self.lists.read().unwrap();
+        let own = |s: &Seen| is_internal(&s.net.addr()) || l.library.iter().any(|n| n.contains(&s.net));
+        l.seen.iter().filter(|s| now.saturating_sub(s.last) < KEEP_SECS && !own(s)).cloned().collect()
+    }
+
     fn save(&self, l: &Lists) {
         let tmp = self.file.with_extension("json.tmp");
         let r = serde_json::to_vec(l).map_err(std::io::Error::other).and_then(|d| std::fs::write(&tmp, d)).and_then(|_| std::fs::rename(&tmp, &self.file));
@@ -137,5 +145,19 @@ mod tests {
         assert!(!s.contains(&ip("203.0.113.9"), 2000 + KEEP_SECS), "forgotten after a month");
         assert!(s.contains(&ip("198.51.100.3"), 2000 + KEEP_SECS), "branches stay");
         std::fs::remove_file(file).ok();
+    }
+
+    #[test]
+    fn outside_leaves_out_the_librarys_own_networks() {
+        let dir = std::env::temp_dir();
+        let s = Staff::load(dir.join(format!("ks-staff-outside-{}.json", std::process::id())));
+        s.set_library(vec!["198.51.100.0/24".parse().unwrap()]);
+        for a in ["198.51.100.7", "10.0.0.4", "203.0.113.9"] {
+            s.note(a.parse().unwrap(), Some("US".into()), 1000);
+        }
+        let nets = |now| s.outside(now).iter().map(|x| x.net.to_string()).collect::<Vec<_>>();
+        assert_eq!(nets(1000), ["203.0.113.9/32"]);
+        assert!(nets(1000 + KEEP_SECS).is_empty());
+        std::fs::remove_file(&s.file).ok();
     }
 }

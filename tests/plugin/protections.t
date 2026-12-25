@@ -202,6 +202,58 @@ start();
 $plugin->before_send_messages( {} );
 like( $mail[-1]{subject}, qr/running again/, 'back again' );
 
+# ------------------------------------------------------ staff alerts
+
+{
+    no warnings qw( redefine once );
+    my %pref = ( staffClientBaseURL => 'https://staff.example.org' );
+    local *C4::Context::preference = sub { $pref{ $_[1] } };
+    local *C4::Context::config     = sub { $_[1] eq 'logdir' ? "$tmp/log" : undef };
+    local *C4::Context::dbh        = sub { undef };
+    mkdir "$tmp/log";
+    open my $empty, '>', "$tmp/log/plack.log" or die $!;
+    close $empty;
+    my $sign_in = sub { $gk->admin( 'POST', '/api/v1/staff', encode_json( { forwarded => $_[0] } ) ) };
+    @mail = ();
+    $sign_in->('203.0.113.80');
+    $plugin->store_data( { staff_alerts => encode_json( { addresses => 1, logins => 1, burst => 1 } ) } );
+    $plugin->before_send_messages( {} );
+    is( scalar @mail, 0, 'the first look only learns' );
+    $sign_in->('203.0.113.99');
+    $plugin->before_send_messages( {} );
+    is( scalar @mail, 0, 'the same network is not new' );
+    $sign_in->('198.18.200.44');
+    {
+        local $SIG{__WARN__} = sub { };
+        $mail_down = 1;
+        $plugin->before_send_messages( {} );
+        $mail_down = 0;
+    }
+    $plugin->before_send_messages( {} );
+    is( scalar @mail, 2, 'a new one is, and a mail that failed is sent next time' );
+    like( $mail[0]{text_body}, qr/198\.18\.200\.44/, 'with the address' );
+    unlike( $mail[0]{text_body}, qr/203\.0\.113/, 'and only the new one' );
+    like( $mail[0]{text_body}, qr{https://staff\.example\.org/}, 'and a link' );
+    $plugin->before_send_messages( {} );
+    is( scalar @mail, 2, 'once' );
+    ok( !$gk->admin( 'GET', '/api/v1/bans' )->{json}{bans}[0], 'nobody is blocked' );
+
+    # One address reading far more than ever before.
+    my @stamp = localtime( time - 120 );
+    my $line  = POSIX::strftime( '198.51.100.77 - - [%d/%b/%Y:%H:%M:%S %z] "GET /intranet/members/moremember.pl?borrowernumber=5 HTTP/1.1" 200 1 "-" "python-requests/2.32"', @stamp ) . "\n";
+    open my $log, '>', "$tmp/log/plack.log" or die $!;
+    print {$log} $line x 2500;
+    close $log;
+    $plugin->before_send_messages( {} );
+    is( scalar @mail, 4, 'an unusual burst is written about' );
+    like( $mail[-1]{text_body}, qr{2500 requests.*python-requests/2\.32: 198\.51\.100\.77}s, 'with who and how much' );
+    unlike( $mail[-1]{text_body}, qr/borrowernumber|moremember/, 'and not what was read' );
+    $plugin->store_data( { staff_alerts => encode_json( {} ) } );
+    $plugin->before_send_messages( {} );
+    is( $data{staff_alert_state}, '{}', 'switched off, what was remembered is gone' );
+    is( decode_json( $data{settings} )->{alerts}{staff}, undef, "nothing is added to the gatekeeper's settings, so an older version can read them" );
+}
+
 # ------------------------------------------- going back to an older version
 
 my $raw = $data{settings};

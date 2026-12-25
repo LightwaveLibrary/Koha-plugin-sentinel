@@ -378,6 +378,7 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             }
             json_resp(StatusCode::OK, json!({ "ok": true, "noted": noted }))
         }
+        (&Method::GET, "/api/v1/staff") => json_resp(StatusCode::OK, json!({ "seen": app.staff.outside(now_secs()) })),
         (&Method::GET, "/api/v1/bans") => json_resp(StatusCode::OK, json!({ "bans": app.bans.list() })),
         (&Method::POST, "/api/v1/bans") => {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };

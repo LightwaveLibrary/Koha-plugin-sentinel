@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.42-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.43-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -54,7 +54,7 @@ stopped and what gets through.
 | 💉 **SQL injection and XSS** | Looks for database commands and scripts in page addresses, searches and forms, and logs or blocks them. Starts in **Watch only**. Built around how library searches look, so `ti:"dune" and au:"herbert"` passes. The staff interface is not covered. |
 | 🕳️ **Exploit probes** | Optional and off by default. Refuses requests for `/.env`, `/.git`, `../../etc/passwd`, WordPress logins and shell commands on the first try. |
 | 🚫 **Known-bad networks** | Optional and off by default. Logs, checks or blocks visitors from networks on the [Spamhaus DROP](https://www.spamhaus.org/drop/) list, downloaded once a day. |
-| ✉️ **E-mail alerts** | Optional and off by default. A mail when an attack starts or the gatekeeper stops, through Koha's own mail settings. |
+| ✉️ **E-mail alerts** | Optional and off by default. A mail when an attack starts or the gatekeeper stops, through Koha's own mail settings. Staff alerts can also warn about many wrong passwords, a sign-in from a new address or unusually heavy use of the staff site. They never block. |
 | 🧯 **Safety check** | Every change is tried on simulated readers and on the addresses your staff use before it takes effect. Settings that would lock them out are refused. |
 | 🧾 **Header checks** | A "browser" that leaves out headers every real browser sends scores as suspicious and meets the check sooner. |
 | 🚧 **Missing-page scanners** | An address that hits 3 missing pages in 10 minutes is blocked for 24 hours. Readers who passed the browser check are never counted. |
@@ -65,7 +65,7 @@ stopped and what gets through.
 | 📊 **Live tab** | *Stopped before Koha*, *What reached Koha* and why, top offenders, blocked addresses, rules at work, and a real-time feed with each visitor's country, region and city. |
 | 🕸️ **Spread-out crawler groups** | Bots that rent residential proxies (one hit per address) are grouped by browser fingerprint and shown as one attack. |
 | 🔎 **Logs tab** | Search by time, address or network, outcome, page, country, region, city and text. Timeline, top lists to click into, block from the results, CSV export. |
-| 👩‍💼 **Staff activity** | A read-only tab for the back office: staff pages, API programs and their busiest minute against the catalog limits, background jobs, and a list of Koha's own Perl programs with what each does. Read from Koha's own logs, so staff traffic still never goes through Sentinel. |
+| 👩‍💼 **Staff activity** | A read-only tab for the back office: staff pages, API programs and their busiest minute against the catalog limits, background jobs, and a list of Koha's own Perl programs with what each does. It also shows how Koha guards the staff login: two-factor sign-in, the lock after wrong passwords and the running version. Read from Koha's own logs, so staff traffic still never goes through Sentinel. |
 | 🤖 **Ai Log Analysis** | Optional, with your own OpenAI API key. One button on the Logs tab gives a plain-language report on suspicious activity, growing threats and slow pages, and suggests settings to review. |
 | 💾 **Shared lookup tables** | Country, network and city tables download by themselves each month. Every instance on a server shares one copy, memory-mapped, so it costs disk and memory only once. |
 | 🗂️ **Small on disk** | History is kept for **5 days** under a **100 MB** cap by default, trimmed automatically. Both can be changed. |

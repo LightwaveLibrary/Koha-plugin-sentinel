@@ -96,6 +96,20 @@ await tab("Staff activity"); await wait(1500);
   check("background jobs are listed", (await text(".jobs")).includes("Marc import commit batch"));
   const all = await page.$$eval(".programs tbody tr", (r) => r.length);
   check("Koha's own programs are explained", all > 40 && (await text(".programs")).includes("Calculates fines on overdue items."));
+  const dev = (b) => page.evaluate((u, x) => fetch(u, { method: "POST", body: x, headers: { "CSRF-TOKEN": "dev-token" } }), "/api/v1/contrib/sentinel/dev/staff", JSON.stringify(b));
+  const refresh = async () => { await clickButton("Refresh"); await wait(1500); };
+  const setting = (id) => text(`[data-setting="${id}"]`);
+  const box = (k) => page.$eval(`[data-alert="${k}"] input`, (i) => [i.checked, i.disabled].join());
+  check("Koha's own sign-in settings are shown with what they mean", /Optional.*9 of 42 accounts/s.test(await setting("two")) && /Off.*could then lock that account/s.test(await setting("lock")) && (await setting("version")).includes("25.05.17"), await text(".signin"));
+  check("each links to the setting in Koha", (await page.$$eval(".signin a", (a) => a.map((x) => x.getAttribute("href").split("searchfield=")[1]).join())) === "TwoFactorAuthentication,FailedLoginAttempts,AuthFailureLog");
+  check("staff alerts are off and say what they need first", (await box("burst")) === "false,true" && (await text(".staffalerts")).includes("First turn on e-mail alerts"));
+  await dev({ mail: true }); await refresh();
+  check("one that can't work can't be turned on", (await box("logins")) === "false,true" && (await box("addresses")) === "false,false" && (await text('[data-alert="logins"]')).includes("AuthFailureLog"));
+  await dev({ log: true }); await refresh();
+  await page.$eval('[data-alert="logins"] input', (i) => i.click()); await wait(500); await refresh();
+  check("a switch is kept", (await box("logins")) === "true,false" && (await box("addresses")) === "false,false");
+  await dev({ log: false }); await refresh();
+  check("one that stopped working says so and can be turned off", (await box("logins")) === "true,false" && !!(await page.$('[data-alert="logins"] .ks-note.warn')));
   await shot("staff");
   await page.$eval(".programs .ks-switch input", (i) => i.click()); await wait(200);
   check("and can be narrowed to those seen", (await page.$$eval(".programs tbody tr", (r) => r.length)) === 8);
@@ -103,6 +117,7 @@ await tab("Staff activity"); await wait(1500);
   check("the tab fits a phone", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await shot("staff-phone");
   await page.setViewport({ width: 1320, height: 900 });
+  await dev({ mail: false, log: false });
 }
 
 console.log("Settings");

@@ -92,6 +92,8 @@ const AI_ANSWER = {
 
 // Runs the plugin's own Staff.pm on a made-up web log. There is no Koha
 // database here, so jobs and cron runs are filled in afterwards.
+const staffOn = { logins: 0, addresses: 0, burst: 0 };
+const staffAlerts = () => ({ mail: settings.alerts?.enabled && settings.alerts.to.length ? 1 : 0, on: staffOn, ready: { logins: fake.failureLog ? "" : "no_failure_log", addresses: "", burst: "" } });
 const staffActivity = (secs) => new Promise((resolve) => {
   const now = Math.floor(Date.now() / 1000), M = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), two = (n) => String(n).padStart(2, "0");
   const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
@@ -116,6 +118,8 @@ const staffActivity = (secs) => new Promise((resolve) => {
     const ran = { "fines.pl": [1, 30000], "overdue_notices.pl": [1, 29000], "process_message_queue.pl": [96, 700], "cleanup_database.pl": [1, 28000], "build_holds_queue.pl": [24, 1500] };
     for (const p of r.programs) { if (ran[p.name]) [p.runs, p.last] = [ran[p.name][0], now - ran[p.name][1]]; if (["background_jobs_worker.pl", "es_indexer_daemon.pl"].includes(p.name)) p.running = 1; }
     r.programs.push({ name: "nightly_sis_sync.pl", group: "other", running: 0, runs: 1, last: now - 31000 });
+    r.koha = { version: "25.05.17", two_factor: "enabled", two_factor_key: 1, staff_accounts: 42, staff_two_factor: 9, lock_after: 0, failure_log: fake.failureLog ? 1 : 0 };
+    r.alerts = staffAlerts();
     resolve(r);
   });
   child.stdin.end(JSON.stringify({ secs, log_files: [file], settings, cron_log: 1, proc: "/nonexistent" }));
@@ -203,6 +207,12 @@ http.createServer(async (req, res) => {
     return send(200, { ok: 1, month: "2026-12", bytes: 1 });
   }
   if (p === "/staff-activity") { const r = await staffActivity(Number(url.searchParams.get("secs")) || 86400); return r.error ? send(500, r) : send(200, r); }
+  if (p === "/dev/staff") { if (json.mail !== undefined) settings.alerts = { enabled: json.mail, to: ["it@library.example.org"] }; if (json.log !== undefined) fake.failureLog = json.log; return send(200, {}); }
+  if (p === "/staff-alerts") {
+    const now = staffAlerts();
+    if (json.on && (!now.mail || now.ready[json.kind])) return send(400, { error: "This alert can't work yet. Reload the page to see what it needs." });
+    staffOn[json.kind] = json.on ? 1 : 0; return send(200, staffAlerts());
+  }
   if (p === "/known-bad" && req.method === "POST") {
     if (fake.offline) return send(500, { error: "Could not download the list of known-bad networks from Spamhaus (HTTP 503). The server needs to reach www.spamhaus.org over HTTPS." });
     mkdirSync(path.join(stateDir, "geo"), { recursive: true });
