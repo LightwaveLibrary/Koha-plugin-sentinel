@@ -450,7 +450,7 @@ try:
         open(src, "w").write("\n".join(rows * 1) + "\n")
         subprocess.check_call([BIN, "geo-build", "--kind", kind, "--input", src, "--output", os.path.join(SHARED, kind + ".bin")], stdout=subprocess.DEVNULL)
     filler = [f"10.{i // 256}.{i % 256}.0,10.{i // 256}.{i % 256}.255" for i in range(600)]
-    table("asn", [f"{r},{7922 + (i % 2)},\"Filler, Inc.\"" for i, r in enumerate(filler)] + ["192.0.2.0,192.0.2.255,16509,Amazon", "203.0.120.0,203.0.120.255,16509,Amazon", "203.0.123.0,203.0.123.255,136787,PacketHub"], "asn")
+    table("asn", [f"{r},{7922 + (i % 2)},\"Filler, Inc.\"" for i, r in enumerate(filler)] + ["192.0.2.0,192.0.2.255,16509,Amazon", "203.0.120.0,203.0.120.255,16509,Amazon", "203.0.123.0,203.0.123.255,136787,PacketHub", "203.0.124.0,203.0.124.255,9009,M247"], "asn")
     table("city", [f"{r},NA,US,Filler,Town,0,0" for r in filler] + ["203.0.121.0,203.0.121.255,NA,US,Texas,Austin,0,0", "203.0.122.0,203.0.122.255,NA,US,Ohio,\"Columbus, OH\",0,0"], "city")
     admin("POST", "/api/v1/reload")
     st = json.loads(admin("GET", "/api/v1/status")[2])
@@ -464,6 +464,11 @@ try:
     check("who browses on after passing it", s == 200 and "data-challenge" not in b, f"{s}")
     s, _, b = req("/cgi-bin/koha/opac-main.pl", ip="192.0.2.45")
     check("the allow list wins over the cloud check", s == 200 and "data-challenge" not in b, f"{s}")
+    req("/cgi-bin/koha/opac-main.pl", ip="203.0.124.9"); req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.172")
+    tags = {e["ip"]: e.get("vpn") for e in json.loads(admin("GET", "/api/v1/events?since=0&limit=5000")[2])["events"]}
+    check("the feed tags a VPN service's network as a VPN", tags.get("203.0.123.9") == {"sure": True, "network": "NordVPN"}, str(tags.get("203.0.123.9")))
+    check("and a host VPNs rent from as a possible one", tags.get("203.0.124.9") == {"sure": False, "network": "M247"}, str(tags.get("203.0.124.9")))
+    check("but not a plain cloud or an ordinary visitor", all(ip in tags and tags[ip] is None for ip in ("203.0.120.9", "203.0.113.172")), str(tags.get("203.0.120.9")))
     s, _, b = req("/api/v1/public/libraries", ip="203.0.120.9", accept="application/json")
     check("but not on API calls", "data-challenge" not in b and "challenge_required" not in b, b[:120])
     cfg["policy"]["cloud_check"] = {"enabled": True, "exempt_asns": [16509]}
