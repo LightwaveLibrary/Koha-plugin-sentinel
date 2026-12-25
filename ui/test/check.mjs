@@ -24,6 +24,11 @@ check("status pill says Protecting", (await text(".top .ks-badge")) === "Protect
 check("stat tiles show numbers", Number((await text(".tile .v")).replace(/\D/g, "")) > 0);
 check("chart has columns", (await page.$$eval("svg path", (p) => p.length)) > 3);
 check("feed lists stopped requests", (await page.$$eval(".feed tbody tr", (r) => r.length)) > 5);
+{
+  const rows = await page.$$eval(".feed tbody tr", (r) => r.map((x) => [x.cells[3].firstChild.textContent, !!x.querySelector(".attack")]));
+  check("SQL injection and XSS carry the red Attack tag, and nothing else does", rows.some((x) => x[1]) && rows.every(([why, tag]) => tag === ["sql-injection", "xss"].includes(why)), JSON.stringify(rows.slice(0, 5)));
+  await shot("live-attacks");
+}
 await clickButton("Not found"); await wait(300);
 check("Live has a Not found filter that shows only not-found pages", await page.$$eval(".feed tbody tr", (r) => r.length > 0 && r.every((x) => x.textContent.includes("Not found"))));
 await clickButton("Everything"); await wait(300);
@@ -232,6 +237,17 @@ check("clicking a top address filters to it", await page.$$eval(".results tbody 
 check("Logs: block buttons stay inside their table", await page.evaluate(() => [...document.querySelectorAll(".facets td.act .ks-btn")].every((b) => b.getBoundingClientRect().right <= b.closest("table").getBoundingClientRect().right + 1)));
 check("Logs: browsers get a readable name", await page.$$eval(".agents .ua-name", (c) => c.length > 0 && c.some((x) => /Chrome|GPTBot|Bytespider|python|Scrapy|Googlebot|AhrefsBot/.test(x.textContent))));
 check("Logs: All leaves not-found pages out", await page.$$eval(".results tbody tr", (r) => r.every((x) => !x.textContent.includes("Not found"))));
+await clickButton("Clear"); await wait(1000);
+{
+  const choose = async (v) => { await page.select(".attack-in", v); await wait(1000); return page.$$eval(".results tbody tr", (r) => r.map((x) => x.textContent)); };
+  const sql = await choose("sql-injection"), xss = await choose("xss"), both = await choose("sql-injection,xss");
+  check("Logs: the attack filter shows SQL injection only", sql.length > 0 && sql.every((t) => t.includes("sql-injection")), sql[0]);
+  check("Logs: or XSS only", xss.length > 0 && xss.every((t) => t.includes("xss")), xss[0]);
+  check("Logs: or both", both.some((t) => t.includes("sql-injection")) && both.some((t) => t.includes("xss")));
+  await shot("logs-attacks");
+  await clickButton("Clear"); await wait(1000);
+  check("Logs: Clear resets it", (await page.$eval(".attack-in", (s) => s.value)) === "");
+}
 await shot("logs");
 await page.$eval(".cc-in", (i) => { i.value = "ZZ"; i.dispatchEvent(new Event("input", { bubbles: true })); });
 await clickButton("Search"); await wait(1200);

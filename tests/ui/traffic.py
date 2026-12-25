@@ -24,6 +24,9 @@ while time.time() < end:
     if r < 0.06:   # scanners probing for files that are not there (each is blocked after 3)
         hit(random.choice(["/cgi-bin/koha/errors/404.pl", "/cgi-bin/koha/opac-detail.pl?biblionumber=999999"]), f"198.18.{random.randint(0, 255)}.{random.randint(1, 254)}", BROWSER)
         continue
+    if r < 0.08:   # someone trying SQL injection or a script
+        hit("/cgi-bin/koha/opac-main.pl?q=" + random.choice(["1%27+OR+%271%27=%271", "%3Cscript%3Ealert(1)%3C/script%3E"]), f"198.51.100.{random.randint(100, 120)}", BROWSER)
+        continue
     if r < 0.45:   # readers browsing light pages
         hit(random.choice(["/cgi-bin/koha/opac-main.pl", "/cgi-bin/koha/opac-user.pl", "/api/v1/app.pl/api/v1/public/libraries"]), f"198.51.100.{random.randint(2, 60)}", BROWSER, random.choice(["US", "US", "US", "CA", "GB", "MX"]))
     elif r < 0.6:  # readers searching (first visit meets the check)

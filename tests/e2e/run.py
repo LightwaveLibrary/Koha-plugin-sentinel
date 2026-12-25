@@ -650,6 +650,8 @@ try:
     check("watched by default: both reach Koha", a[0] == b[0] == 200 and '"path"' in a[2] and '"path"' in b[2], f"{a[0]} {b[0]}")
     h = hits(at)
     check("and are logged once each under their own names, not enforced, with Koha's answer", sorted((e["rule"], e["action"], e["monitor"], e["status"]) for e in h) == [("sql-injection", "deny", True, 200), ("xss", "deny", True, 200)], str(h))
+    found = lambda rule: [e["rule"] for e in json.loads(admin("GET", "/api/v1/logs?from=0&to=99999999999&action=%21notfound&rule=" + rule)[2])["result"]["events"]]
+    check("the log can be searched for one or both", found("sql-injection") == ["sql-injection"] and found("xss") == ["xss"] and sorted(found("sql-injection,xss")) == ["sql-injection", "xss"], str(found("sql-injection,xss")))
     at = seq(); s, _, b = req(SEARCH + urllib.parse.quote("' or 1=1-- -"), ip="198.51.107.1")
     check("one that meets the browser check is still noted", "data-challenge" in b and [e["rule"] for e in hits(at)] == ["sql-injection"])
     check("it can be set to block", set_inj("block") == 200)

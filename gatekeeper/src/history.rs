@@ -294,6 +294,9 @@ pub struct Query {
     pub limit: usize,
 }
 
+/// As a rule filter: every rule of the injection checks (see `inject`).
+const ANY_ATTACK: &str = "sql-injection,xss";
+
 impl Query {
     fn matches(&self, ev: &Value) -> bool {
         let s = |k: &str| ev.get(k).and_then(Value::as_str).unwrap_or("");
@@ -315,7 +318,7 @@ impl Query {
                 return false;
             }
         }
-        if self.rule.as_deref().is_some_and(|r| r != s("rule")) {
+        if self.rule.as_deref().is_some_and(|r| r != s("rule") && !(r == ANY_ATTACK && matches!(s("rule"), "sql-injection" | "xss"))) {
             return false;
         }
         if self.country.as_deref().is_some_and(|c| !c.eq_ignore_ascii_case(s("country"))) {

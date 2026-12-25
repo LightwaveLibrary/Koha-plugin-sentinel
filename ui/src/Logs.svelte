@@ -42,10 +42,19 @@
   const PAGES = ["home", "search", "record", "api", "account", "other"];
   const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
 
+  // The rules of the injection checks. Always offered, unlike the list of
+  // rules under the results, which only names the busiest ones.
+  const ATTACKS = [
+    { id: "sql-injection,xss", label: T("atk_any") },
+    { id: "sql-injection", label: T("atk_sql") },
+    { id: "xss", label: T("atk_xss") },
+  ];
+
   let range = $state("24h");
   // "All" leaves out not-found pages: they have their own tab.
   // svelte-ignore state_referenced_locally (only the starting filter)
   let f = $state({ ip: start?.ip ?? "", action: start?.action || "!notfound", rule: "", country: "", region: "", city: "", page: "", text: "" });
+  const attack = $derived(ATTACKS.some((a) => a.id === f.rule) ? f.rule : "");
   let data = $state(null);
   let events = $state([]);
   let error = $state("");
@@ -151,6 +160,12 @@
         {#each PAGES as p (p)}<option value={p}>{pageLabel(p)}</option>{/each}
       </select>
     </label>
+    <label><span>{T("f_attack")}</span>
+      <select class="ks-select attack-in" value={attack} onchange={(e) => { f.rule = e.currentTarget.value; search(); }}>
+        <option value="">{T("out_all")}</option>
+        {#each ATTACKS as a (a.id)}<option value={a.id}>{a.label}</option>{/each}
+      </select>
+    </label>
     <div class="buttons">
       <button type="submit" class="ks-btn primary" disabled={busy}>{busy ? T("searching") : T("search")}</button>
       <button type="button" class="ks-btn" onclick={clear}>{T("clear")}</button>
@@ -163,7 +178,7 @@
       <Help text={T("cc_btn_help")} />
     </p>
   {/if}
-  {#if f.rule}<p class="chip-line">{T("f_rule")}: <button type="button" class="ks-btn small" onclick={() => pick("rule", f.rule)}>{f.rule} ✕</button></p>{/if}
+  {#if f.rule && !attack}<p class="chip-line">{T("f_rule")}: <button type="button" class="ks-btn small" onclick={() => pick("rule", f.rule)}>{f.rule} ✕</button></p>{/if}
   {#if f.region || f.city}<p class="chip-line">{T("f_place")}:
     {#if f.region}<button type="button" class="ks-btn small" onclick={() => pickPlace("region", f.region)}>{after(f.region, 1)} ✕</button>{/if}
     {#if f.city}<button type="button" class="ks-btn small" onclick={() => pickPlace("city", f.city)}>{after(f.city, f.city.split(":").length > 2 ? 2 : 1)} ✕</button>{/if}
@@ -326,7 +341,7 @@
   .results th:nth-child(4) { width: 13%; }
   .results th:nth-child(6) { width: 18%; }
   .results td { overflow: hidden; text-overflow: ellipsis; }
-  .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }
+  .would { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ks-muted); }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
   .cc-in { text-transform: uppercase; }
   .more { display: flex; justify-content: center; padding-top: 12px; }
