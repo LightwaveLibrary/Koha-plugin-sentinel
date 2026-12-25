@@ -260,7 +260,7 @@
     {/each}
   </div>
   {#if draft.policy.probes.mode !== "off"}
-    {#if live?.needs_apache_lines}<p class="ks-note warn" style="margin:12px 0 0">{T("pr_apache")}</p>{/if}
+    {#if live?.needs_apache_lines}<p class="ks-note warn" style="margin:12px 0 0">{T("pr_apache", { tab: T("tab_setup"), button: T("script_show") })}</p>{/if}
     <p class="ks-note" style="margin:12px 0 0">{T("pr_note")}</p>
   {/if}
 </div>

@@ -341,6 +341,12 @@ check("status pill explains", (await text(".top .ks-badge")).startsWith("Running
 await shot("setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 1 }) }));
 
+await clickButton("Check again"); await wait(800);
+check("once connected, the setup script is out of the way", !(await page.$(".steps .cmd")) && (await text(".steps .script")).includes("Run it once more"));
+await clickButton("Show shell script"); await wait(200);
+check("and one button shows it", (await text(".steps .cmd pre")).includes("KOHA_SENTINEL_SETUP"));
+await shot("setup-again");
+
 console.log("Languages");
 const KEYLIKE = /\b(?:[a-z]+_){1,3}[a-z0-9]+\b/g;
 console.log("New protections and the safety check");
@@ -354,11 +360,12 @@ console.log("New protections and the safety check");
   const saveIt = async () => { await clickButton("Save changes"); await wait(1500); };
   check("the new protections start off", (await page.$$eval('input[name="ks-probes"]:checked, input[name="ks-knownbad"]:checked', (i) => i.map((x) => x.value).join())) === "off,off" && !(await page.$eval(".alertswitch input", (i) => i.checked)));
   await clickButton("Run safety check"); await wait(1200);
-  check("the safety check can be run at any time", /Nothing stands in the way|look at this first/.test(await report()) && /addresses your library uses/.test(await report()), await report());
+  check("the safety check can be run at any time", /Nothing stands in the way|look at this first/.test(await report()) && /address(es)? your library uses/.test(await report()), await report());
   await pickMode("ks-probes", "block"); await pickMode("ks-knownbad", "block"); await wait(200);
   check("a change clears the old report", (await report()) === "");
   await saveIt();
   check("Block without watching first is asked about", /without watching first/.test(await report()) && (await buttons()).includes("Save anyway"), await report());
+  check("the warning about the server script names the button that shows it", /You can save now/.test(await report()) && /“Show shell script”/.test(await report()) && !/\{\w+\}/.test(await report()), await report());
   check("and the report is brought into view", await page.$eval(".report", (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }));
   check("and nothing is saved yet", !((await stored()).policy.probes?.mode === "block"));
   await shot("safety-check-warning");

@@ -337,7 +337,7 @@ pub fn report(new: &Runtime, s: &Situation) -> Vec<Finding> {
             out.push(finding("warn", "no_list", &[], "The list of known-bad networks has not been downloaded yet, so that check does nothing until it has."));
         }
         if p.probes.mode != InjectionMode::Off && app.needs_apache_lines() {
-            out.push(finding("warn", "apache_lines", &[], "Probes for files outside the catalog, such as /.env, can't be seen yet. Run the setup commands once more to add the new Apache line."));
+            out.push(finding("warn", "apache_lines", &[], "Probes for files outside the catalog, such as /.env, can't be seen yet. You can save now; to see them, run the script under Setup & updates once more."));
         }
         if let Some(ban) = app.bans.list().into_iter().find(|b| (b.expires == 0 || b.expires > s.now) && !crate::app::automatic(&b.reason) && s.staff.overlaps(&b.net, s.now)) {
             out.push(finding("warn", "staff_banned", &[&ban.net], format!("{} is on your list of manual blocks and is an address your staff use.", ban.net)));

@@ -8,6 +8,7 @@
   let error = $state("");
   let note = $state("");
   let copied = $state("");
+  let script = $state(false);   // the setup script, once connected
   let showRemoval = $state(false);
 
   const s = $derived(setup?.status);
@@ -96,6 +97,18 @@
               <pre tabindex="0">{setup.setup_commands}</pre>
             </div>
             <p class="ks-sub">{T("then_check")}</p>
+          {:else}
+            <p class="ks-inline script">
+              <button type="button" class="ks-btn small" aria-expanded={script} onclick={() => (script = !script)}>{script ? T("script_hide") : T("script_show")}</button>
+              {#if s.live?.needs_apache_lines}<span class="ks-sub">{T("script_again")}</span>{/if}
+            </p>
+            {#if script}
+              <p>{T("ask_admin")}</p>
+              <div class="cmd">
+                <button type="button" class="ks-btn small" onclick={() => copy("setup", setup.setup_commands)}>{copied === "setup" ? T("copied") : T("copy")}</button>
+                <pre tabindex="0">{setup.setup_commands}</pre>
+              </div>
+            {/if}
           {/if}
         </div>
       </li>
@@ -166,6 +179,7 @@
 {/if}
 
 <style>
+  .script { margin-top: 10px !important; }
   .guides { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .emergency { border-color: #f0c4b9; }
   .target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
