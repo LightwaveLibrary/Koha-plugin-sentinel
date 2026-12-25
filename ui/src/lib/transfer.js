@@ -18,7 +18,7 @@ export const SECTIONS = {
     read: (s) => ({
       rules: structuredClone(s.rules ?? []),
       rate_limits: structuredClone(s.rate_limits ?? []),
-      policy: pick(s.policy, ["challenge_threshold", "deny_threshold", "strictness", "not_found_block", "trap"]),
+      policy: pick(s.policy, ["challenge_threshold", "deny_threshold", "strictness", "not_found_block", "trap", "injection"]),
       challenge: pick(s.challenge, ["difficulty", "attack_difficulty", "cookie_ttl_secs", "pass_budget", "reject_automation"]),
       adaptive: pick(s.adaptive, ["enabled", "hot_rps_threshold", "hold_secs"]),
     }),

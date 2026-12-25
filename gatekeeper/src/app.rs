@@ -2,7 +2,7 @@
 
 use crate::challenge::Challenger;
 use crate::clientip::{ClientIpResolver, canonical, parse_net, subnet_of};
-use crate::config::{Config, Mode};
+use crate::config::{Config, InjectionMode, Mode};
 use crate::dnsverify::DnsVerifier;
 use crate::events::{Event, Events, KIND_SOLVED};
 use crate::i18n::{self, Lang};
@@ -674,6 +674,35 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         let hot = verdict == Verdict::Pass;
         decision = Decision { verdict, rule, weight: decision.weight, hot };
     }
+    // SQL injection and cross-site scripting. Skipped for the allow list,
+    // trusted applications and the library's own allow rules, which is how a
+    // page or program is exempted, and for what is refused already.
+    let mut suspected = None;
+    let own_rule = |r: &str| !matches!(r, "default" | "api" | "oai" | "verified-search-engines");
+    let settled = match decision.verdict {
+        Verdict::Allow => own_rule(&decision.rule),
+        Verdict::Deny | Verdict::Throttle => true,
+        Verdict::Pass | Verdict::Challenge => false,
+    };
+    if rt.cfg.policy.injection.mode != InjectionMode::Off && !settled {
+        suspected = crate::inject::in_address(&ctx.path, &ctx.query);
+        if suspected.is_none() {
+            let (parts, body) = req.into_parts();
+            match crate::inject::look(&parts.method, &parts.headers, body, rt.cfg.server.max_body_bytes).await {
+                Ok((hit, body)) => {
+                    suspected = hit;
+                    req = Request::from_parts(parts, body);
+                }
+                Err(_) => return plain(StatusCode::BAD_REQUEST, "The form did not arrive in full.\n"),
+            }
+        }
+        if let Some(attack) = suspected
+            && rt.cfg.policy.injection.mode == InjectionMode::Block
+        {
+            decision = Decision { verdict: Verdict::Deny, rule: attack.rule().into(), weight: decision.weight, hot: false };
+            suspected = None;
+        }
+    }
     if let Some(r) = ctx.region.as_deref() {
         app.regions.note(r, now);
     }
@@ -718,6 +747,13 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         return plain(StatusCode::NOT_FOUND, "Not found");
     }
 
+    // Only watching for attacks: note this one, whatever happens to it next.
+    let watched = |status| {
+        if let Some(attack) = suspected {
+            app.events.push(ctx.event("deny", attack.rule(), 0, true, status));
+        }
+    };
+
     if !blocked {
         // Let through: count it once Koha has answered, so a "not found"
         // page is kept apart from the readers who reached the catalog.
@@ -736,7 +772,8 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
             app.events.count(decision.verdict.index(), ctx.ip, &decision.rule, now).then_some(decision.verdict.as_str())
         };
         app.events.note_client(ctx.ip, ctx.country.as_deref(), &ctx.user_agent);
-        if let Some(action) = record {
+        watched(status);
+        if let Some(action) = record.filter(|_| suspected.is_none()) {
             app.events.push(ctx.event(action, &decision.rule, decision.weight, false, status));
         }
         return resp;
@@ -747,6 +784,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
     if monitor {
         app.events.note_reached("monitor", false, &ctx.page);
         let (resp, status) = forward(&app, &rt, req, Some(&ctx)).await;
+        watched(status);
         app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, true, status));
         return resp;
     }
@@ -764,6 +802,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         }
         _ => text_page(StatusCode::FORBIDDEN, &rt, i18n::pick(&req.headers), "deny_title", "deny_text"),
     };
+    watched(Some(resp.status().as_u16()));
     app.events.push(ctx.event(decision.verdict.as_str(), &decision.rule, decision.weight, false, Some(resp.status().as_u16())));
     resp
 }

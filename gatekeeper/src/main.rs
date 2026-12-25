@@ -11,6 +11,7 @@ mod config;
 mod countrywatch;
 mod dnsverify;
 mod i18n;
+mod inject;
 mod login;
 mod events;
 mod geo;
@@ -183,6 +184,7 @@ fn main() {
 }
 
 async fn run(config: PathBuf) -> i32 {
+    inject::warm_up();
     let app = match App::new(config) {
         Ok(a) => a,
         Err(e) => {

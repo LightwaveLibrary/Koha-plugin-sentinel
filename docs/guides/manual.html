@@ -140,6 +140,7 @@ sudo koha-plack --start @@}}
 <tr><td>country-block, country-check, region-block, region-check</td><td>Your country and region choices.</td></tr>
 <tr><td>country-auto-block</td><td>The country passed your daily limit.</td></tr>
 <tr><td>public-api, public-api-size</td><td>Public API protection: no pass, or more than 100 results asked for at once.</td></tr>
+<tr><td>sql-injection, xss</td><td>The page address, a search or a form looked like an attack. See <a href="#injection">SQL injection and script attacks</a>.</td></tr>
 <tr><td>app: …</td><td>A trusted application, let through.</td></tr>
 <tr><td>verified-search-engines</td><td>Google, Bing or Apple, confirmed by DNS.</td></tr>
 <tr><td>default</td><td>Nothing objected, so it was let through.</td></tr>
@@ -226,6 +227,15 @@ sudo koha-plack --start @@}}
 <h3 id="publicapi">Public API</h3>
 <p><b>Off by default.</b> Koha's public API lets anyone read items and records without signing in, and one request can ask for all of them. Switched on, reading them needs a pass, and requests for more than 100 results at once are refused. Signed-in programs, the catalog's self-checkout window and the staff interface keep working.</p>
 <div class="warn"><p><b>It can break apps.</b> Mobile apps, website widgets and discovery services that read this API without signing in stop working. Add their addresses under Trusted applications first. To find out who uses it, switch it on in Watch only and look for <code>public-api</code> in Logs.</p></div>
+<h3 id="injection">SQL injection and script attacks</h3>
+<p>Sentinel looks at page addresses, searches and submitted forms for text that tries to run commands in Koha's database (SQL injection) or scripts in a reader's browser (cross-site scripting, XSS). Ordinary searches with quotes, colons and brackets are left alone.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Choice</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Watch only (default)</td><td>Logs what looks like an attack and lets it through.</td></tr>
+<tr><td>Block</td><td>Refuses it with “Access denied”, even after a passed browser check. While protection as a whole is on Watch only, nothing is blocked here either.</td></tr>
+<tr><td>Off</td><td>Looks for nothing.</td></tr></tbody></table></div>
+<p><b>Before you choose Block,</b> let it watch for a week or so. Then search Logs for the rules <code>sql-injection</code> and <code>xss</code>, and make sure no ordinary searches are among them. A hit in a submitted form shows the page but not what was typed, because forms can hold private details.</p>
+<p>Always allowed, Trusted applications and allow rules you add yourself skip this. So do password fields and the contents of uploaded files.</p>
+<div class="warn"><p><b>A second line of defense.</b> No filter catches every attack. Cookies and browser headers aren't looked at, and the staff interface doesn't go through Sentinel at all. Keep Koha on its latest security release, and limit the staff interface to your own networks.</p></div>
 <h3>Missing pages</h3>
 <div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
 <tr><td>Block addresses that keep hitting missing pages</td><td data-l="Default">On</td><td>Catches scanners that guess at page addresses.</td></tr>
@@ -329,6 +339,7 @@ sudo koha-plack --start @@}}
 <li><span><b>Rules, top to bottom.</b> Speed limits, named crawlers, search engines, suspicion points, and the browser check on catalog pages.</span></li>
 <li><span><b>Cloud networks.</b> If nothing has objected and there is no pass, the check.</span></li>
 <li><span><b>Public API protection,</b> if you switched it on.</span></li>
+<li><span><b>SQL injection and script attacks,</b> set to Block. This refuses a request even if it has a pass.</span></li>
 <li><span><b>Automatic country blocks,</b> except for allowed addresses, trusted applications and regions always let through.</span></li></ol></section>
 
 <section id="routine"><h2>Looking after it</h2>

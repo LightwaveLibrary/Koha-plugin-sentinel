@@ -48,7 +48,12 @@ pub async fn look(mut body: Body) -> Result<(bool, Body), BoxError> {
             seen.extend_from_slice(&data);
         }
     }
-    Ok((true, Resumed { start: Some(seen.into()), rest: body }.boxed()))
+    Ok((true, resume(seen, body)))
+}
+
+/// Puts what was already read back in front of the rest.
+pub fn resume(start: Vec<u8>, rest: Body) -> Body {
+    Resumed { start: Some(start.into()), rest }.boxed()
 }
 
 /// A body whose first part was already read.
