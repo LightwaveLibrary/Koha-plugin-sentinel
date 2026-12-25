@@ -312,6 +312,7 @@ TEXT
 }
 
 sub _schema {
+    my ( $list, $item ) = @_;
     my $object = sub { my %p = @_; return { type => 'object', properties => \%p, required => [ sort keys %p ], additionalProperties => JSON::PP::false } };
     my $string = { type => 'string' };
     my $enum   = sub { return { type => 'string', enum => [@_] } };
@@ -329,7 +330,9 @@ sub _schema {
                 addresses => { type => 'array', items => $string },
             ),
         },
-        recommendations => { type => 'array', items => $object->( setting => $enum->( sort keys %SETTING ), value => $string, reason => $string ) },
+        $list
+        ? ( $list => { type => 'array', items => $object->( %$item ) } )
+        : ( recommendations => { type => 'array', items => $object->( setting => $enum->( sort keys %SETTING ), value => $string, reason => $string ) } ),
     );
 }
 
@@ -397,19 +400,32 @@ sub start {
         now => $now, before => $before, let => $let, let_before => $let_before, dashboard => $dashboard, settings => $a{settings},
         minutes => int( ( $to - ( $first > $to - $secs ? $first : $to - $secs ) ) / 60 + 0.5 ),
     );
-    my $lang = ( $a{lang} // '' ) =~ /\A([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2})\z/ ? $1 : 'en';
+    my $id = _ask( %a, name => 'log_report', instructions => instructions( _lang( $a{lang} ) ), input => $summary, schema => _schema() );
+    return { id => $id, labels => $labels, from => $first > $to - $secs ? $first : $to - $secs, to => $to, requests => $now->{result}{total}, compared => $before ? 1 : 0 };
+}
+
+# A language tag that is safe to put in the instructions.
+sub _lang { return ( $_[0] // '' ) =~ /\A([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2})\z/ ? $1 : 'en' }
+
+# What is sent as the data, in one place so it can also be shown.
+sub encode_input { return $JSON->encode( $_[0] ) =~ s/([^\x00-\x7f]+)/?/gr }
+
+# Starts a report and returns its id.
+# Arguments: http, key, name, instructions, input, schema.
+sub _ask {
+    my (%a) = @_;
     my $res = _call( $a{http}, $a{key}, 'POST', '/responses', {
         model        => $MODEL,
         background   => JSON::PP::true,
         store        => JSON::PP::false,
         reasoning    => { effort => 'medium' },
         max_output_tokens => 12000,
-        instructions => instructions($lang),
-        input        => $JSON->encode($summary) =~ s/([^\x00-\x7f]+)/?/gr,
-        text         => { format => { type => 'json_schema', name => 'log_report', strict => JSON::PP::true, schema => _schema() } },
+        instructions => $a{instructions},
+        input        => encode_input( $a{input} ),
+        text         => { format => { type => 'json_schema', name => $a{name}, strict => JSON::PP::true, schema => $a{schema} } },
     } );
     die "OpenAI did not start the report. Try again.\n" unless valid_id( $res->{id} );
-    return { id => $res->{id}, labels => $labels, from => $first > $to - $secs ? $first : $to - $secs, to => $to, requests => $now->{result}{total}, compared => $before ? 1 : 0 };
+    return $res->{id};
 }
 
 sub valid_id { return ( $_[0] // '' ) =~ /\Aresp_[A-Za-z0-9_-]{8,200}\z/ ? 1 : 0 }
@@ -422,14 +438,14 @@ sub _text {
     return substr( $t, 0, $max );
 }
 
-# Asks for a report. Returns { status => 'working' } until it is ready.
-# Arguments: id, key, settings, home (countries most readers come from).
-sub report {
+# Asks for a report. Returns nothing until it is ready, then the checked
+# answer and what the model sent. Arguments: id, key, http.
+sub _answer {
     my (%a) = @_;
     die "That is not a report.\n" unless valid_id( $a{id} );
     my $res = _call( $a{http}, $a{key}, 'GET', "/responses/$a{id}" );
     my $status = $res->{status} // '';
-    return { status => 'working' } if $status eq 'queued' || $status eq 'in_progress';
+    return if $status eq 'queued' || $status eq 'in_progress';
     if ( $status ne 'completed' ) {
         my $why = _text( ref $res->{error} eq 'HASH' ? $res->{error}{message} : undef, 300 );
         die 'OpenAI did not finish the report' . ( length $why ? ": $why" : '. Try again.' ) . "\n";
@@ -452,16 +468,24 @@ sub report {
         };
         last if @findings == 6;
     }
-    return {
-        status => 'done',
-        report => {
-            verdict         => $one_of->( $r->{verdict}, qw( watch calm act ) ),
-            headline        => _text( $r->{headline}, 200 ),
-            summary         => _text( $r->{summary},  1200 ),
-            findings        => \@findings,
-            recommendations => suggestions( $r->{recommendations}, $a{settings}, $a{home} ),
+    return (
+        {
+            verdict  => $one_of->( $r->{verdict}, qw( watch calm act ) ),
+            headline => _text( $r->{headline}, 200 ),
+            summary  => _text( $r->{summary},  1200 ),
+            findings => \@findings,
         },
-    };
+        $r
+    );
+}
+
+# Asks for a report. Returns { status => 'working' } until it is ready.
+# Arguments: id, key, settings, home (countries most readers come from).
+sub report {
+    my (%a) = @_;
+    my ( $report, $r ) = _answer(%a) or return { status => 'working' };
+    $report->{recommendations} = suggestions( $r->{recommendations}, $a{settings}, $a{home} );
+    return { status => 'done', report => $report };
 }
 
 1;

@@ -3,8 +3,13 @@
   // Read only: staff requests never pass through Sentinel.
   import { get, post } from "./lib/api.js";
   import { LANG, T, has } from "./lib/i18n.js";
-  import { num, ago } from "./lib/format.js";
+  import { num, ago, prefLink } from "./lib/format.js";
+  import { analyse } from "./lib/ai.js";
+  import AiReport from "./lib/AiReport.svelte";
   import Help from "./lib/Help.svelte";
+
+  // ai: { report, busy, error }, kept by the page while tabs change.
+  let { ai = $bindable() } = $props();
 
   const RANGES = [
     { secs: 3600, label: T("range_1h") },
@@ -46,7 +51,22 @@
     { id: "version", title: T("si_version"), state: koha.version || T("st_via_unknown"), tone: "idle", text: T("si_version_text") },
     { id: "reach", title: T("si_reach"), state: T("st_via_unknown"), tone: "idle", text: T("si_reach_text") },
   ]);
-  const prefLink = (name) => "/cgi-bin/koha/admin/preferences.pl?op=search&searchfield=" + name;
+
+  // The AI report. Nothing is sent before the button is pressed; the preview
+  // shows the very text that would be.
+  let aiKey = $state(false), preview = $state(""), previewBusy = $state(false);
+  get("/ai").then((r) => (aiKey = !!r.key_set)).catch(() => {});
+  async function report() {
+    ai.busy = true; ai.error = ""; ai.report = null;
+    try { ai.report = await analyse(secs, { path: "/staff-ai" }); }
+    catch (e) { ai.error = e.message; } finally { ai.busy = false; }
+  }
+  async function showPreview() {
+    if (preview) { preview = ""; return; }
+    previewBusy = true; ai.error = "";
+    try { preview = JSON.stringify((await post("/staff-ai", { secs, preview: 1 })).preview, null, 1); }
+    catch (e) { ai.error = e.message; } finally { previewBusy = false; }
+  }
 
   // The optional mails. A switch that can't work yet can't be turned on, but
   // one that is on can always be turned off.
@@ -75,7 +95,7 @@
   <div class="ks-card-head">
     <h2>{T("st_title")} <Help text={T("st_help")} /></h2>
     <span class="ks-inline">
-      <select class="ks-select range" aria-label={T("f_range")} bind:value={secs} onchange={load}>
+      <select class="ks-select range" aria-label={T("f_range")} bind:value={secs} onchange={() => { preview = ""; load(); }}>
         {#each RANGES as r (r.secs)}<option value={r.secs}>{r.label}</option>{/each}
       </select>
       <button type="button" class="ks-btn" disabled={busy} onclick={load}>{busy ? T("searching") : T("st_refresh")}</button>
@@ -89,6 +109,23 @@
 </div>
 
 {#if error}<div class="ks-note error" style="margin:14px 0" role="alert">{error}</div>{/if}
+
+<div class="ks-card staffai">
+  <div class="ks-card-head"><h2>{T("sr_title")}</h2>
+    <span class="aibar">
+      {#if !aiKey}<span class="ks-sub">{T("ai_need_key")}</span>{/if}
+      <button type="button" class="ks-btn primary aibtn" disabled={!aiKey || ai.busy} onclick={report}>{ai.busy ? T("ai_busy") : "Ai Staff Log Analysis"}</button>
+    </span>
+  </div>
+  <p>{T("sr_sub")}</p>
+  <p class="ks-sub"><b>{T("sr_sent_title")}</b> {T("sr_sent")}</p>
+  <p class="ks-sub"><b>{T("sr_not_sent_title")}</b> {T("sr_not_sent")}</p>
+  <p class="more"><button type="button" class="ks-btn small" disabled={previewBusy} onclick={showPreview}>{previewBusy ? T("searching") : T(preview ? "sr_preview_hide" : "sr_preview")}</button></p>
+  {#if preview}<p class="ks-sub">{T("sr_preview_note")}</p><pre class="preview">{preview}</pre>{/if}
+</div>
+{#if ai.busy}<div class="ks-note" style="margin:14px 0" role="status">{T("ai_wait")}</div>{/if}
+{#if ai.error}<div class="ks-note error" style="margin:14px 0" role="alert">{ai.error}</div>{/if}
+{#if ai.report}{#key ai.report}<AiReport staff report={ai.report} close={() => (ai.report = null)} />{/key}{/if}
 
 {#if data}
   {#if koha}
@@ -227,7 +264,11 @@
   .setting .what { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px 10px; }
   .setting input:disabled ~ * { opacity: 0.55; }
   @media (max-width: 640px) { .setting { grid-template-columns: minmax(0, 1fr); } }
-  .signin, .staffalerts, .clients, .jobs, .programs { margin-top: 16px; }
+  .staffai p { margin: 0 0 6px; max-width: 95ch; }
+  .staffai .more { margin-top: 10px; }
+  .aibar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .preview { max-height: 420px; overflow: auto; margin: 8px 0 0; padding: 12px; border: 1px solid var(--ks-line); border-radius: 8px; background: var(--ks-bg); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .staffai, .signin, .staffalerts, .clients, .jobs, .programs { margin-top: 16px; }
   .scroll { overflow-x: auto; }
   /* A help bubble opens above the header; a scrolling box would cut it off. */
   @media (min-width: 981px) { .clients .scroll { overflow: visible; } }

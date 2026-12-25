@@ -397,6 +397,47 @@ sub ai_report {
     } );
 }
 
+# The AI report on the Staff activity tab. With "preview" nothing is sent: the
+# page shows what would be.
+sub staff_ai_start {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi;
+    my $b = $c->req->json // {};
+    $b = {} unless ref $b eq 'HASH';
+    my $secs = ( $b->{secs} // '' ) =~ /\A(\d{4,6})\z/ && $1 >= 3600 && $1 <= 7 * 86400 ? $1 + 0 : 86400;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $hosts = $plugin->staff_hosts;
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi::start(
+            secs      => $secs,
+            preview   => $b->{preview} ? 1 : 0,
+            key       => $b->{preview} ? undef : $plugin->ai_key,
+            lang      => $b->{lang},
+            log_files => $plugin->staff_logs,
+            hosts     => $hosts,
+            dbh       => C4::Context->dbh,
+            pref      => sub { scalar C4::Context->preference( $_[0] ) },
+            koha      => _staff_settings(),
+            seen      => $plugin->staff_seen,
+            library   => $plugin->branch_addresses,
+            trusted   => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::trusted( $plugin->settings ),
+            # Kept out of page names: this instance's name and host names.
+            names     => [ $plugin->instance_name, map { ( $_, grep { !/\A(?:www|staff|intranet|catalog|catalogue|opac|koha|library|com|org|net|edu|gov)\z/ } split /[.:]/ ) } keys %$hosts ],
+        ) );
+    } );
+}
+
+sub staff_ai_report {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi::report(
+            id => $c->param('id'), key => $plugin->ai_key, pref => sub { scalar C4::Context->preference( $_[0] ) },
+        ) );
+    } );
+}
+
 # Settings arrive in small pieces: compressed, base64, split into parts of
 # a couple of kilobytes, each sent as its own POST. A web firewall in front
 # of Koha (BunkerWeb, ModSecurity, Cloudflare) can refuse one large request

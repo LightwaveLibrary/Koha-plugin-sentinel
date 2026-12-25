@@ -35,6 +35,7 @@
   // The last AI report, kept while the page is open so a look at Settings
   // doesn't lose it. It is stored nowhere else.
   let ai = $state({ report: null, busy: false, error: "" });
+  let staffAi = $state({ report: null, busy: false, error: "" });
   function reviewSuggestions(list) { applySuggestions(draft, list); saveError = ""; savedNote = ""; tab = "settings"; window.scrollTo(0, 0); }
 
   // Fill in lists a gatekeeper older than this page does not send yet, so
@@ -248,7 +249,7 @@
   {:else if tab === "logs"}
     <Logs {setCountry} bind:ai review={draft ? reviewSuggestions : null} start={logStart} back={() => (tab = "live")} />
   {:else if tab === "staff"}
-    <Staff />
+    <Staff bind:ai={staffAi} />
   {:else if tab === "setup"}
     <Setup bind:setup {version} {guides} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}

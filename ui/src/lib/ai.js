@@ -9,25 +9,26 @@ import { countryName } from "./countries.js";
  * Has a report made about the last secs seconds. The answer names addresses
  * by labels (ADDR-1); the real ones stay on this side and are put back here.
  */
-export async function analyse(secs, { every = 2500, limit = 300000 } = {}) {
-  const job = await post("/ai/report", { secs, lang: LANG });
+export async function analyse(secs, { path = "/ai/report", every = 2500, limit = 300000 } = {}) {
+  const job = await post(path, { secs, lang: LANG });
   const until = Date.now() + limit;
   while (Date.now() < until) {
     await new Promise((r) => setTimeout(r, every));
-    const r = await get("/ai/report?id=" + encodeURIComponent(job.id));
+    const r = await get(path + "?id=" + encodeURIComponent(job.id));
     if (r.status === "done") return { ...named(r.report, job.labels), from: job.from, to: job.to, requests: job.requests, compared: job.compared };
   }
   throw new Error(T("ai_slow"));
 }
 
 export function named(report, labels) {
-  const real = (s) => s.replace(/\b(?:ADDR|NET)-\d+\b/g, (l) => labels[l] ?? l);
+  const real = (s) => s.replace(/\b(?:ADDR|NET|PROG)-\d+\b/g, (l) => labels[l] ?? l);
   return {
     ...report,
     headline: real(report.headline),
     summary: real(report.summary),
     findings: report.findings.map((f) => ({ ...f, title: real(f.title), detail: real(f.detail), addresses: [...new Set(f.addresses.map((l) => labels[l]).filter(Boolean))] })),
-    recommendations: report.recommendations.map((r) => ({ ...r, reason: real(r.reason) })),
+    recommendations: (report.recommendations ?? []).map((r) => ({ ...r, reason: real(r.reason) })),
+    advice: (report.advice ?? []).map((a) => ({ ...a, title: real(a.title), detail: real(a.detail) })),
   };
 }
 

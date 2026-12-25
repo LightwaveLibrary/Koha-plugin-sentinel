@@ -22,7 +22,7 @@ use Try::Tiny;
 # previous version's helper modules in memory. Read those again too, or this
 # version's code would call the old ones.
 BEGIN {
-    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai Alerts Staff StaffAlerts );
+    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai Alerts Staff StaffAlerts StaffAi );
     local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ASubroutine \S+ redefined/ };
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 }
@@ -32,7 +32,7 @@ BEGIN {
 # is worked out from where this file is.
 my $BUNDLE_DIR = File::Spec->rel2abs(__FILE__) =~ s/\.pm\z//r;
 
-our $VERSION  = '0.1.43';
+our $VERSION  = '0.1.44';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
@@ -502,6 +502,10 @@ sub api_routes {
         '/koha-check'        => { get  => $route->( 'koha_check',   'configure' ) },
         '/staff-activity'    => { get  => $route->( 'staff_activity', 'configure', parameters => [ $query->( 'secs', 'integer' ) ] ) },
         '/staff-alerts'      => { post => $route->( 'staff_alerts', 'configure', parameters => [$body] ) },
+        '/staff-ai'          => {
+            post => $route->( 'staff_ai_start',  'configure', parameters => [$body] ),
+            get  => $route->( 'staff_ai_report', 'configure', parameters => [ $query->('id') ] ),
+        },
         '/ai'                => { get  => $route->( 'ai_status',    'tool' ) },
         '/ai/key'            => { post => $route->( 'ai_key',       'configure', parameters => [$body] ) },
         '/ai/report'         => {

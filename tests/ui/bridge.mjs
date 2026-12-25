@@ -94,6 +94,25 @@ const AI_ANSWER = {
 // database here, so jobs and cron runs are filled in afterwards.
 const staffOn = { logins: 0, addresses: 0, burst: 0 };
 const staffAlerts = () => ({ mail: settings.alerts?.enabled && settings.alerts.to.length ? 1 : 0, on: staffOn, ready: { logins: fake.failureLog ? "" : "no_failure_log", addresses: "", burst: "" } });
+const STAFF_AI_ANSWER = {
+  verdict: "watch", headline: "One program read many item records during the night",
+  summary: "Staff activity looks ordinary for a library. One script stands out, and Koha does not note wrong passwords.",
+  findings: [{ kind: "suspicious", severity: "medium", title: "ADDR-1 made hundreds of API calls within minutes", detail: "A script at ADDR-1 made most of the API calls. This can be a planned export. Ask whoever runs your scripts whether they know it.", addresses: ["ADDR-1"] }],
+  advice: [
+    { preference: "AuthFailureLog", title: "Have Koha note wrong passwords", detail: "Without it, nobody can see someone guessing passwords. It has no drawback for staff." },
+    { preference: "none", title: "Ask who runs the script", detail: "If nobody knows it, change the password of the account it uses." },
+  ],
+};
+// Runs the plugin's own StaffAi.pm on the log staffActivity wrote.
+const staffAi = (call, args) => new Promise((resolve) => {
+  const child = execFile("perl", ["-I", root, "-I", path.join(root, "tests/plugin/stubs"), "-MJSON::PP", "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi", "-e", `
+    local $/; my $a = decode_json(<STDIN>);
+    $Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai::API = delete $a->{api};
+    my %p = ( TwoFactorAuthentication => "enabled", FailedLoginAttempts => "", AuthFailureLog => 0, BorrowersLog => 1 );
+    my $r = eval { Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi->can("${call}")->( %$a, pref => sub { $p{ $_[0] } }, koha => { version => "25.05.17" } ) };
+    print encode_json( $r // { error => "$@" } );`], (err, out) => resolve(err ? { error: String(err) } : JSON.parse(out)));
+  child.stdin.end(JSON.stringify({ api: `http://127.0.0.1:${port}/openai`, key: aiKey, log_files: [path.join(stateDir, "plack.log")], hosts: { "staff.example.org": "staff" }, names: ["lightwave"], seen: [], library: [], ...args }));
+});
 const staffActivity = (secs) => new Promise((resolve) => {
   const now = Math.floor(Date.now() / 1000), M = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), two = (n) => String(n).padStart(2, "0");
   const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
@@ -149,7 +168,7 @@ http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer sk-dev-0123456789abcdef") return send(401, { error: { message: "Incorrect API key provided" } });
     if (req.method === "POST") { aiAsked = json; aiPolls = 0; return send(200, { id: "resp_dev0123456789", status: "queued" }); }
     if (url.pathname.includes("/models/")) return send(200, { id: "dev" });
-    return send(200, ++aiPolls < 2 ? { status: "in_progress" } : { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(AI_ANSWER) }] }] });
+    return send(200, ++aiPolls < 2 ? { status: "in_progress" } : { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(aiAsked?.text?.format?.name === "staff_report" ? STAFF_AI_ANSWER : AI_ANSWER) }] }] });
   }
   if (!url.pathname.startsWith(API)) return send(404, { error: "not found" });
   // Stand-in for a web firewall in front of Koha (ModSecurity, as in
@@ -227,6 +246,10 @@ http.createServer(async (req, res) => {
   }
   if (p === "/ai/report") {
     const r = req.method === "POST" ? await ai("start", { secs: json.secs, lang: json.lang }) : await ai("report", { id: url.searchParams.get("id"), home: ["US"] });
+    return r.error ? send(500, r) : send(200, r);
+  }
+  if (p === "/staff-ai") {
+    const r = req.method === "POST" ? await staffAi("start", { secs: json.secs, lang: json.lang, preview: json.preview }) : await staffAi("report", { id: url.searchParams.get("id") });
     return r.error ? send(500, r) : send(200, r);
   }
   if (p === "/dev/ai-asked") return send(200, aiAsked ?? {});

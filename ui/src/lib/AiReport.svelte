@@ -2,12 +2,13 @@
   // The report "Ai Log Analysis" came back with.
   import { post } from "./api.js";
   import { T } from "./i18n.js";
-  import { num } from "./format.js";
+  import { num, prefLink } from "./format.js";
   import { settingName, settingValue } from "./ai.js";
 
   // review(list): put the chosen suggestions into Settings; missing when this
-  // person may not change settings.
-  let { report, showAddress, review, close } = $props();
+  // person may not change settings. staff: the report on the staff side, which
+  // offers advice and never a button that changes or blocks anything.
+  let { report, showAddress, review, close, staff = false } = $props();
 
   const VERDICT = { calm: "ok", watch: "check", act: "stop" };
   const SEVERITY = { low: "idle", medium: "check", high: "stop" };
@@ -25,7 +26,7 @@
   }
 </script>
 
-<section class="ks-card ai {VERDICT[report.verdict]}" aria-label="Ai Log Analysis">
+<section class="ks-card ai {VERDICT[report.verdict]}" aria-label={staff ? "Ai Staff Log Analysis" : "Ai Log Analysis"}>
   <div class="ks-card-head">
     <span class="ks-badge {VERDICT[report.verdict]}">{T(`ai_verdict_${report.verdict}`)}</span>
     <span class="ks-sub">{T("ai_period", { from: when(report.from), to: when(report.to), count: num(report.requests) })}</span>
@@ -45,9 +46,10 @@
         {#if f.addresses.length}
           <div class="addrs">
             {#each f.addresses as ip (ip)}
-              <span class="addr"><button type="button" class="ks-btn link ks-mono" onclick={() => showAddress(ip)}>{ip}</button>
+              {#if staff}<span class="addr ks-mono">{ip}</span>
+              {:else}<span class="addr"><button type="button" class="ks-btn link ks-mono" onclick={() => showAddress(ip)}>{ip}</button>
                 {#if blocked.includes(ip)}<span class="ks-sub">{T("ai_blocked")}</span>
-                {:else if !ip.includes("/")}<button type="button" class="ks-btn small danger" onclick={() => block(ip)} title={T("block24_title")}>{T("block24")}</button>{/if}</span>
+                {:else if !ip.includes("/")}<button type="button" class="ks-btn small danger" onclick={() => block(ip)} title={T("block24_title")}>{T("block24")}</button>{/if}</span>{/if}
             {/each}
           </div>
         {/if}
@@ -56,6 +58,20 @@
   </ul>
   {#if error}<p class="ks-note error" role="alert">{error}</p>{/if}
 
+  {#if staff}
+    <h3>{T("sr_advice")}</h3>
+    {#if !report.advice.length}<p class="ks-sub">{T("sr_no_advice")}</p>{/if}
+    <ul class="advice">
+      {#each report.advice as a, i (i)}
+        <li>
+          <strong>{a.title}</strong>
+          <p>{a.detail}</p>
+          {#if a.preference}<a href={prefLink(a.preference)} target="_blank" rel="noopener">{T("si_open")}: {a.preference}</a> <span class="ks-sub">{T("sr_now", { value: a.current })}</span>{/if}
+        </li>
+      {/each}
+    </ul>
+    <p class="foot">{T("sr_caution")}</p>
+  {:else}
   <h3>{T("ai_recommendations")}</h3>
   {#if !report.recommendations.length}<p class="ks-sub">{T("ai_no_recommendations")}</p>
   {:else}
@@ -76,6 +92,7 @@
     {#if review}<p class="go"><button type="button" class="ks-btn primary" disabled={!chosen.length} onclick={() => review($state.snapshot(chosen))}>{T("ai_review")}</button> <span class="ks-sub">{T("ai_review_note")}</span></p>{/if}
   {/if}
   <p class="foot">{T("ai_caution")} {T("ai_sent")}</p>
+  {/if}
 </section>
 
 <style>

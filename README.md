@@ -7,7 +7,7 @@
 **Keeps crawlers off your Koha OPAC, without getting in your readers' way.**
 
 ![Koha 26.11](https://img.shields.io/badge/Koha-26.11-2e7d5b?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.43-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.44-1f6feb?style=flat-square)
 ![Gatekeeper in Rust](https://img.shields.io/badge/gatekeeper-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)
 ![Dashboard in Svelte](https://img.shields.io/badge/dashboard-Svelte-ff3e00?style=flat-square&logo=svelte&logoColor=white)
 ![x86_64 and arm64](https://img.shields.io/badge/servers-x86__64%20%7C%20arm64-6e40c9?style=flat-square&logo=linux&logoColor=white)
@@ -67,6 +67,7 @@ stopped and what gets through.
 | 🔎 **Logs tab** | Search by time, address or network, outcome, page, country, region, city and text. Timeline, top lists to click into, block from the results, CSV export. |
 | 👩‍💼 **Staff activity** | A read-only tab for the back office: staff pages, API programs and their busiest minute against the catalog limits, background jobs, and a list of Koha's own Perl programs with what each does. It also shows how Koha guards the staff login: two-factor sign-in, the lock after wrong passwords and the running version. Read from Koha's own logs, so staff traffic still never goes through Sentinel. |
 | 🤖 **Ai Log Analysis** | Optional, with your own OpenAI API key. One button on the Logs tab gives a plain-language report on suspicious activity, growing threats and slow pages, and suggests settings to review. |
+| 🕵️ **Ai Staff Log Analysis** | Optional, with the same key. A button on the Staff activity tab looks for signs of trouble on the staff side and gives advice. It never changes or blocks anything, and shows beforehand exactly what is sent. |
 | 💾 **Shared lookup tables** | Country, network and city tables download by themselves each month. Every instance on a server shares one copy, memory-mapped, so it costs disk and memory only once. |
 | 🗂️ **Small on disk** | History is kept for **5 days** under a **100 MB** cap by default, trimmed automatically. Both can be changed. |
 | 🔁 **Real visitor addresses** | Finds a VPN relay or load balancer in front of Koha by itself and uses the real addresses it passes on. Never trusts a public address this way. |
@@ -158,7 +159,13 @@ otherwise.
 
 Upload the new `.kpz`. The plugin updates and restarts the gatekeeper by
 itself, and keeps the previous version for one-click rollback. There
-are no server commands to run.
+are normally no server commands to run. The release notes say when a feature
+needs the setup commands once more.
+
+To return to an older version, choose **Go back** on the **Setup & updates**
+tab first, then upload that version's `.kpz`. An older gatekeeper may not be
+able to read newer settings, so don't upload an older `.kpz` without going
+back first.
 
 ## 🔎 Logs
 
@@ -197,6 +204,21 @@ check. Nothing changes until you save.
 * **The key** is stored in Koha's database, encrypted when `koha-conf.xml` has
   an `encryption_key`. It is never sent back to the browser and is not part of
   settings exports.
+
+### Ai Staff Log Analysis
+
+<p align="center">
+  <img src="docs/screenshots/staff.png" alt="The Staff activity tab with an AI report on staff activity" width="820">
+</p>
+
+The button on the **Staff activity** tab reports on the staff side, from Koha's
+own logs. Staff pages say more about people than catalog pages do, so it sends
+less. IP addresses and unknown programs are labels. Only Koha's own page names
+are kept, and searches, record numbers, usernames and names are left out.
+`collect()` and `summary()` in
+[`StaffAi.pm`](Koha/Plugin/Com/LightwaveLibrary/Sentinel/StaffAi.pm) decide
+this, and **Show exactly what is sent** displays the result without sending it.
+The report only gives advice.
 
 The server needs to reach `api.openai.com` over HTTPS, and OpenAI charges your
 account for each report.

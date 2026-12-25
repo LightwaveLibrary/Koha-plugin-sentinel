@@ -39,14 +39,15 @@ sudo koha-plack --start @@}}
 <tr><td>github.com and *.githubusercontent.com</td><td>Lookup tables for countries, regions, cities and hosting networks</td></tr>
 <tr><td>download.db-ip.com</td><td>Fallback for the country table if GitHub can't be reached</td></tr>
 <tr><td>cdn.uptimerobot.com, my.pingdom.com, app.statuscake.com, incidents.betterstack.com</td><td>Address lists of the monitoring services you switch on</td></tr>
-<tr><td>api.openai.com</td><td>Ai Log Analysis, only if you add a key</td></tr>
+<tr><td>www.spamhaus.org</td><td>The list of known-bad networks, only if you switch it on</td></tr>
+<tr><td>api.openai.com</td><td>The AI reports, only if you add a key</td></tr>
 </tbody></table></div>
 <p>The server also needs working DNS, which is how Sentinel confirms that a visitor claiming to be Google, Bing or Apple really is.</p>
 <h3>Who can do what</h3>
 <p>Koha's own plugin permissions decide this.</p>
 <div class="tw"><table class="stack"><thead><tr><th>Permission under “plugins”</th><th>What it allows in Sentinel</th></tr></thead><tbody>
-<tr><td>tool</td><td>See Live and Logs, block an address for 24 hours, unblock, switch under-attack mode, and run an AI report</td></tr>
-<tr><td>configure</td><td>Staff activity, everything on Settings, Advanced and Setup &amp; updates, plus the buttons that change settings from other tabs, such as <b>Always block</b></td></tr>
+<tr><td>tool</td><td>See Live and Logs, block an address for 24 hours, unblock, switch under-attack mode, and run the AI report on the catalog log</td></tr>
+<tr><td>configure</td><td>Staff activity with its AI report and staff alerts, everything on Settings, Advanced and Setup &amp; updates, plus the buttons that change settings from other tabs, such as <b>Always block</b></td></tr>
 <tr><td>manage</td><td>Upload, enable and remove plugins in Koha</td></tr>
 </tbody></table></div></section>
 
@@ -155,7 +156,7 @@ sudo koha-plack --start @@}}
 {{img:ai-report|A sample AI report with findings and recommended settings|A sample report. Nothing changes until you review the suggestions and save.}}
 <h3>Set it up</h3>
 <ol><li>Create an API key at platform.openai.com. A ChatGPT subscription doesn't include one.</li><li>In <b>Settings</b>, under <b>AI log analysis</b>, paste the key and choose <b>Save key</b>.</li><li>On <b>Logs</b>, pick a time range and choose <b>Ai Log Analysis</b>. A report takes a minute or two at most. The other filters aren't used.</li></ol>
-<p>OpenAI charges your account for each report, usually a few cents. Anyone with the plugin's <b>tool</b> permission can run one.</p>
+<p>OpenAI charges your account for each report, usually a few cents. Anyone with the plugin's <b>tool</b> permission can run one. A separate report covers the staff side, see <a href="#staffai">AI report on staff activity</a>.</p>
 <h3>Use the report</h3>
 <p>Untick suggestions you don't want, then choose <b>Review in Settings</b>. The rest are filled in for you to check and save. AI can be wrong, so look a finding up in the log before you block anyone because of it.</p>
 <h3>What is sent</h3>
@@ -164,8 +165,15 @@ sudo koha-plack --start @@}}
 
 <section id="staff"><h2>The Staff activity tab</h2>
 <p>This tab shows what happens behind the catalog: staff at work, the tools they use, and the programs Koha runs by itself. It only looks. Staff pages never go through Sentinel, so nothing here is checked, slowed or blocked, and no setting in Sentinel can lock staff out.</p>
+{{img:staff|The Staff activity tab with an AI report and advice|The Staff activity tab with a sample AI report.}}
+<h3 id="staffai">AI report on staff activity</h3>
+<p><b>Ai Staff Log Analysis</b> has OpenAI look for suspicious activity on the staff side: password guessing, many patron records opened from one address, unusual exports or changes, and scanners. It uses the period chosen at the top of the tab and the same OpenAI key as <a href="#ai">Ai Log Analysis</a>. It gives advice, sometimes with a link to a Koha setting. It can't change anything or block anyone.</p>
+<ul><li><b>Sent:</b> counts from Koha's web log and Koha's own log: requests by hour, Koha page, kind of program and country, wrong passwords and changes Koha noted, types of background jobs, the Koha version, and the Koha settings that guard signing in.</li>
+<li><b>Never sent:</b> IP addresses and the names of unknown programs, which are replaced by labels, and names, usernames, searches, record numbers and your library's name. Text that a visitor wrote into an address isn't sent either.</li>
+<li><b>Show exactly what is sent</b> shows the data for the chosen period without sending it.</li></ul>
+<p>OpenAI can keep what it receives for up to 30 days. AI can be wrong, and one address can be a whole building. Check a finding with the people involved, and don't use the report to judge a person's work. Tell your staff that you use it, if your library's rules ask for that.</p>
 <h3>Staff sign-in</h3>
-<p>Shows how Koha itself guards the staff site. Sentinel reads these settings and never changes them. <b>Change in Koha</b> opens the right one.</p>
+<p>This card shows how Koha itself guards the staff site. Sentinel reads these settings and never changes them. <b>Change in Koha</b> opens the right one.</p>
 <ul><li><b>Two-factor sign-in</b> (<code>TwoFactorAuthentication</code>, since Koha 22.05). “Enable” lets each staff member turn it on. “Enforce” makes everyone set it up at their next sign-in. It needs an <code>encryption_key</code> in <code>koha-conf.xml</code>, and the tab says so if there is none.</li>
 <li><b>Lock after wrong passwords</b> (<code>FailedLoginAttempts</code>). Counts for the staff site and the catalog together. Anyone who knows a username can lock that account by typing wrong passwords, so don't set it very low. A new password unlocks the account.</li>
 <li><b>Log of wrong passwords</b> (<code>AuthFailureLog</code>). Koha's log viewer then shows them, with the username that was typed.</li>
@@ -401,8 +409,9 @@ sudo koha-plack --start @@}}
 <p>Koha's nightly plugin job, part of the standard packages, refreshes the monitoring lists every night and the lookup tables about once a month.</p>
 <h3 id="update">Updating</h3>
 <ol><li>Upload the new <code>.kpz</code> over the old one. Don't uninstall first.</li><li>Open <b>Setup &amp; updates</b> and check that <b>Gatekeeper running</b> shows the new version. If not, choose <b>Update gatekeeper</b>.</li></ol>
-<p>There are normally no server commands to run for an update. From 0.1.39 or earlier, <a href="#probes">Exploit probes</a> needs the setup commands once more.</p>
+<p>There are normally no server commands to run for an update. If you are coming from 0.1.39 or earlier and want to use <a href="#probes">Exploit probes</a>, run the setup commands once more: in <b>Setup &amp; updates</b>, choose <b>Show shell script</b>. Everything else works without it.</p>
 <p>Your settings are kept and brought up to date. If the new gatekeeper causes trouble, <b>Go back to</b> the earlier version on the same tab. If the older gatekeeper can't read your current settings, Sentinel puts back the ones from before the update and keeps your protection mode. Changes you made since the update are then lost.</p>
+<div class="warn"><p><b>To return to an older version, choose Go back first.</b> Then upload the <code>.kpz</code> of the version it went back to. Don't upload an older <code>.kpz</code> without going back first: an older gatekeeper may not be able to read the newer settings, and the catalog could become unreachable.</p></div>
 <h3>Backups</h3>
 <p>Settings live in Koha's database, so your normal Koha backup includes them. Logs and temporary blocks are files under <code>/var/lib/koha/@@/sentinel</code>. A settings export from the Advanced tab is a handy extra copy.</p>
 <h3 id="shared">Buildings that share an address</h3>
@@ -464,7 +473,7 @@ sudo koha-plack --status @@}}
 <li><b>Where and how long:</b> on your own server, for 5 days by default.</li>
 <li><b>Staff addresses:</b> the IP addresses your staff use are kept for 30 days so that they are not blocked by mistake. Names and what they did are not recorded.</li>
 <li><b>Cookies:</b> <code>koha_sentinel</code> remembers a passed check for up to 7 days. It holds an expiry time, a random number and a signature, and no personal details. If a browser is turned away as automated, <code>koha_sentinel_auto</code> is set for 5 minutes. Sentinel doesn't use either for tracking or advertising.</li>
-<li><b>Sent elsewhere:</b> no visitor addresses are sent for country lookups. To confirm a search engine, the server makes a DNS lookup of that visitor's address. The AI report is covered under <a href="#ai">Ai Log Analysis</a>.</li></ul></section>
+<li><b>Sent elsewhere:</b> no visitor addresses are sent for country lookups. To confirm a search engine, the server makes a DNS lookup of that visitor's address. The AI reports are covered under <a href="#ai">Ai Log Analysis</a> and <a href="#staffai">AI report on staff activity</a>. Alerts go out through Koha's own mail server, and the one about a new address names that address.</li></ul></section>
 
 <section id="files"><h2>Files and commands</h2>
 <div class="tw"><table class="stack"><thead><tr><th>Location</th><th>What it is</th></tr></thead><tbody>

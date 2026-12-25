@@ -44,6 +44,8 @@ my %AREA = (
     admin      => 'admin',
 );
 
+sub is_area { return exists $AREA{ $_[0] } ? 1 : 0 }
+
 my %MONTH;
 @MONTH{qw( Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec )} = 0 .. 11;
 
@@ -76,9 +78,10 @@ sub _program {
     return substr( $name // 'unknown', 0, 60 );
 }
 
-# Reads @$files (newest first) back to $from and adds everything up.
+# Reads @$files (newest first) back to $from and adds everything up. $each,
+# when given, also gets every request that isn't the catalog's.
 sub read_log {
-    my ( $files, $from, $hosts ) = @_;
+    my ( $files, $from, $hosts, $each ) = @_;
     local $/ = "\n";
     my %r = ( ok => 0, from => undef, capped => 0, pages => 0, api => 0, catalog => 0, areas => {}, clients => {}, svc => { count => 0, last => 0 } );
     my $from_minute = int( $from / 60 );
@@ -99,8 +102,8 @@ sub read_log {
         }
         my $first;
         while ( my $line = <$fh> ) {
-            my ( $ip, $stamp, $zone, $path, $referer, $ua ) =
-                $line =~ m{\A(\S+) \S+ .*?\[([^\]]{17}):\d\d ([+-]\d{4})\] "\S+ ([^\s"?]*)[^"]*" \d+ \S+(?: "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)")?}
+            my ( $ip, $stamp, $zone, $method, $path, $query, $status, $size, $referer, $ua ) =
+                $line =~ m{\A(\S+) \S+ .*?\[([^\]]{17}):\d\d ([+-]\d{4})\] "(\S+) ([^\s"?]*)([^"]*)" (\d+) (\S+)(?: "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)")?}
                 or next;
             my $minute = $minutes{"$stamp $zone"} //= _minute( $stamp, $zone ) // next;
             $first //= $minute;
@@ -117,6 +120,7 @@ sub read_log {
             if ( $side eq 'catalog' ) { $r{catalog}++; $catalog_minute{$minute}++; next }
 
             $lines++;
+            $each->( { ip => $ip, minute => $minute, method => $method, path => $path, query => $query, status => $status, size => $size, side => $side, ua => $ua, api => $is_api } ) if $each;
             $no_address++ if $ip eq '-' || $ip =~ /\A(?:127\.|::1\z)/;
             if ($is_api) { $r{api}++ }
             else {
