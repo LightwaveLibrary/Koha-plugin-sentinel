@@ -112,15 +112,17 @@ sudo koha-plack --start @@}}
 <h3>Most stopped addresses</h3><p><b>Block 24 h</b> refuses everything from an address for a day. For an IPv6 address it blocks the visitor's whole /64 network, because one connection can use all of it. A <b>Crawler group</b> or <b>Proxy</b> label replaces the button where a block would be useless or would shut everyone out.</p>
 <h3>Blocked addresses</h3><p>Addresses blocked by staff, for hitting missing pages or for following the hidden link. Each shows the reason and the time left. <b>Unblock</b> lifts it at once.</p>
 <h3>Live feed</h3><p>Single requests as they happen. Filter by <b>Stopped</b>, <b>Browser checks</b>, <b>Allowed</b>, <b>Not found</b> or <b>Everything</b>, and use <b>Pause</b> to hold the list still. Stopped requests are always listed. Allowed ones are sampled: the first from each address, then one in 20.</p>
-<p>A <b>VPN</b> tag marks an address on a VPN service's own network, such as NordVPN or Proton VPN. <b>Possible VPN</b> marks a hosting company that rents servers to VPN services and to others, so it may be a person or a script. Point at the tag to see the network's name. A VPN that runs through home connections gets no tag. The tags need the network table, which arrives by itself while <b>Check visitors from cloud and hosting networks</b> is on.</p>
+<p>A red <b>Attack</b> tag marks a request that looked like <a href="#injection">SQL injection or a script attack</a>. If “not enforced” stands beside it, it was only logged and reached Koha or met the browser check.</p>
+<p>A <b>VPN</b> tag marks an address on a VPN service's own network, such as NordVPN or Proton VPN. <b>Possible VPN</b> marks a hosting company that rents servers to VPN services and to others, so it may be a person or a script. Point at the tag to see the network's name. A VPN that runs through home connections gets no VPN tag. The tags need the network table, which arrives by itself while <b>Check visitors from cloud and hosting networks</b> is on.</p>
 {{img:live-feed|The live feed table|The Why column names the rule that decided.}}
 <ul><li><b>View log detail</b> opens the logs for that address.</li><li><b>Always block</b>, on allowed rows, adds the address to <b>Always blocked</b> in Settings with no end date. Remove it there to undo it.</li></ul></section>
 
 <section id="logs"><h2>The Logs tab</h2>
 <p>Logs keeps every stopped request and a sample of allowed ones, for 5 days by default. Use it to answer “who was that?” and “why was this reader stopped?”</p>
 {{img:logs-top|The Logs tab with filters, timeline and top lists|Filters at the top, a timeline, then lists you can click to narrow the results.}}
-<ul><li><b>Filters:</b> time, outcome, address or network, text, country and page. The text filter searches page addresses and browser names.</li>
+<ul><li><b>Filters:</b> time, outcome, address or network, text, country, page and attack type. The text filter searches page addresses and browser names.</li>
 <li><b>Lists:</b> click an address, rule, country, region, city, page or browser to filter by it. Click again to clear it.</li>
+<li><b>Attack type</b> shows only what the <a href="#injection">SQL injection and script checks</a> flagged, whether it was blocked or only logged.</li>
 <li><b>Outcome “All”</b> leaves out “not found” pages. Choose <b>Not found</b> to see those.</li>
 <li><b>Country buttons:</b> with a two-letter country in the filter, <b>Block</b> and <b>Always check</b> appear and save straight away.</li>
 <li><b>Export CSV</b> saves the requests now listed. Choose <b>Load older</b> first if you want more than the newest 200.</li></ul>
@@ -233,7 +235,7 @@ sudo koha-plack --start @@}}
 <tr><td>Watch only (default)</td><td>Logs what looks like an attack and lets it through.</td></tr>
 <tr><td>Block</td><td>Refuses it with “Access denied”, even after a passed browser check. While protection as a whole is on Watch only, nothing is blocked here either.</td></tr>
 <tr><td>Off</td><td>Looks for nothing.</td></tr></tbody></table></div>
-<p><b>Before you choose Block,</b> let it watch for a week or so. Then search Logs for the rules <code>sql-injection</code> and <code>xss</code>, and make sure no ordinary searches are among them. A hit in a submitted form shows the page but not what was typed, because forms can hold private details.</p>
+<p><b>Before you choose Block,</b> let it watch for a week or so. Then choose <b>SQL injection or XSS</b> under <b>Attack type</b> in Logs, and make sure no ordinary searches are among them. A hit in a submitted form shows the page but not what was typed, because forms can hold private details.</p>
 <p>Always allowed, Trusted applications and allow rules you add yourself skip this. So do password fields and the contents of uploaded files.</p>
 <div class="warn"><p><b>A second line of defense.</b> No filter catches every attack. Cookies and browser headers aren't looked at, and the staff interface doesn't go through Sentinel at all. Keep Koha on its latest security release, and limit the staff interface to your own networks.</p></div>
 <h3>Missing pages</h3>

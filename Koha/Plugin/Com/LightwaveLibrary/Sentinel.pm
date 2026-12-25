@@ -32,7 +32,7 @@ BEGIN {
 # is worked out from where this file is.
 my $BUNDLE_DIR = File::Spec->rel2abs(__FILE__) =~ s/\.pm\z//r;
 
-our $VERSION  = '0.1.38';
+our $VERSION  = '0.1.39';
 our $metadata = {
     name            => 'Koha Sentinel',
     author          => 'Lightwave Library',
