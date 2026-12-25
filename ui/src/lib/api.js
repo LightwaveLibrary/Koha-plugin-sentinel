@@ -54,7 +54,10 @@ export const del = (p) => call("DELETE", p);
  */
 export const PART_SIZE = 2000;
 
-export async function putSettings(settings) {
+/** Runs the safety check on settings without saving them: { ok, checks }. */
+export const checkSettings = (settings) => putSettings(settings, true);
+
+export async function putSettings(settings, check = false) {
   let bytes = new TextEncoder().encode(JSON.stringify(settings));
   let format = "json";
   if (typeof CompressionStream === "function") {
@@ -71,7 +74,7 @@ export async function putSettings(settings) {
   const upload = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
   let last;
   for (let index = 0; index < count; index++) {
-    last = await call("POST", "/settings/part", { upload, index, count, format, data: packed.slice(index * PART_SIZE, (index + 1) * PART_SIZE) });
+    last = await call("POST", "/settings/part", { upload, index, count, format, ...(check ? { check: 1 } : {}), data: packed.slice(index * PART_SIZE, (index + 1) * PART_SIZE) });
   }
   return last;
 }

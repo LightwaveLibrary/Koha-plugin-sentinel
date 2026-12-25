@@ -422,7 +422,7 @@ impl App {
         let built = Config::load(&config_path).map_err(|e| e.to_string()).and_then(Runtime::build).and_then(|rt| {
             // Settings edited by hand while the gatekeeper was stopped.
             match last_good.as_ref().and_then(|old| crate::safety::staff_lockout(&rt, Some(old), &staff, now_secs(), |_| None)) {
-                Some(e) => Err(e),
+                Some(e) => Err(crate::safety::lockout_text(&e)),
                 None => Ok(rt),
             }
         });
@@ -493,7 +493,7 @@ impl App {
         let old = self.rt.load();
         let built = Config::load(&self.config_path).map_err(|e| e.to_string()).and_then(Runtime::build).and_then(|rt| {
             match crate::safety::staff_lockout(&rt, Some(&old), &self.staff, now_secs(), |ip| self.geo.lookup(ip)) {
-                Some(e) => Err(e),
+                Some(e) => Err(crate::safety::lockout_text(&e)),
                 None => Ok(rt),
             }
         });

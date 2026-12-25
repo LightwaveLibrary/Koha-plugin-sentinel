@@ -682,6 +682,8 @@ try:
 
     print("Known-bad networks, exploit probes and staff addresses")
     mode = cfg["server"]["mode"]; before = json.loads(json.dumps(cfg))
+    # Earlier tests set off a spike on a fast machine; it is not wanted here.
+    cfg["adaptive"]["enabled"] = False; admin("POST", "/api/v1/attack", {"on": False})
     def use(**policy):
         """Saves like the plugin does; returns (status, {code: level})."""
         cfg["server"]["mode"] = policy.pop("mode", "enforce")

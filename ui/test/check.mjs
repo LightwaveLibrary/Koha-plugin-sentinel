@@ -76,7 +76,7 @@ check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]',
 
 console.log("Settings");
 await tab("Settings");
-check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch):not(.apiswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch):not(.apiswitch):not(.alertswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
 check("public API protection starts off", await page.$eval(".apiswitch input", (i) => !i.checked));
 check("the login limit shows 10 per five minutes", await page.$$eval(".field", (fs) => fs.some((f) => /^\s*Login attempts/.test(f.textContent) && f.querySelector("input[type=number]")?.value === "10")));
 check("nothing to save at first", (await text(".savebar .msg")) === "All changes are saved.");
@@ -322,6 +322,46 @@ await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "
 
 console.log("Languages");
 const KEYLIKE = /\b(?:[a-z]+_){1,3}[a-z0-9]+\b/g;
+console.log("New protections and the safety check");
+{
+  await page.goto(URL + "?view=settings", { waitUntil: "networkidle0" }); await wait(600);
+  const pickMode = (name, value) => page.evaluate((n, v) => document.querySelector(`input[name="${n}"][value="${v}"]`).click(), name, value);
+  const report = () => page.evaluate(() => document.querySelector(".report")?.textContent.replace(/\s+/g, " ") ?? "");
+  const buttons = () => page.$$eval(".report button", (b) => b.map((x) => x.textContent.trim()));
+  const stored = () => page.evaluate(async () => (await (await fetch("/api/v1/contrib/sentinel/settings")).json()).settings);
+  const lines = (label, v) => page.evaluate((l, text) => { const t = [...document.querySelectorAll("textarea")].find((x) => x.getAttribute("aria-label") === l); t.value = text; t.dispatchEvent(new Event("input", { bubbles: true })); }, label, v);
+  const saveIt = async () => { await clickButton("Save changes"); await wait(1500); };
+  check("the new protections start off", (await page.$$eval('input[name="ks-probes"]:checked, input[name="ks-knownbad"]:checked', (i) => i.map((x) => x.value).join())) === "off,off" && !(await page.$eval(".alertswitch input", (i) => i.checked)));
+  await clickButton("Run safety check"); await wait(1200);
+  check("the safety check can be run at any time", /Nothing stands in the way|look at this first/.test(await report()) && /addresses your library uses/.test(await report()), await report());
+  await pickMode("ks-probes", "block"); await pickMode("ks-knownbad", "block"); await wait(200);
+  check("a change clears the old report", (await report()) === "");
+  await saveIt();
+  check("Block without watching first is asked about", /without watching first/.test(await report()) && (await buttons()).includes("Save anyway"), await report());
+  check("and nothing is saved yet", !((await stored()).policy.probes?.mode === "block"));
+  await shot("safety-check-warning");
+  await clickButton("Save anyway"); await wait(1500);
+  check("Save anyway saves", (await stored()).policy.probes.mode === "block" && (await stored()).policy.known_bad.mode === "block" && (await text(".savebar .msg")).startsWith("Saved."), await text(".savebar .msg"));
+  check("the list was fetched on the way", /networks on the list/.test(await page.$eval(".knownbad", (e) => e.textContent)) || /not been downloaded/.test(await page.$eval(".knownbad", (e) => e.textContent)));
+  await wait(6200);
+  const denied = (await stored()).policy.deny_cidrs;
+  await lines("Always blocked networks", [...denied, "198.18.77.0/24"].join("\n")); await wait(200);
+  await saveIt();
+  check("blocking the staff's own address is refused, with the address and rule", /could lock people out/.test(await report()) && /198\.18\.77\.7/.test(await report()) && !(await buttons()).includes("Save anyway"), await report());
+  check("nothing was saved", (await stored()).policy.deny_cidrs.length === denied.length);
+  await shot("safety-check-stop");
+  await clickButton("Discard changes"); await wait(300);
+  await page.evaluate(() => document.querySelector(".alertswitch input").click()); await wait(200); await saveIt();
+  check("alerts need an address", /no address to send them to/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  await lines("Send to", "it@library.example.org\nnot an address"); await saveIt();
+  check("a mistyped one is named", /"not an address"/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  await lines("Send to", "it@library.example.org"); await wait(200); await clickButton("Send a test"); await wait(600);
+  check("a test mail can be sent before saving", /Test sent/.test(await page.$eval(".alerts", (e) => e.textContent)));
+  await saveIt(); if ((await buttons()).includes("Save anyway")) { await clickButton("Save anyway"); await wait(1500); }
+  check("alerts save", (await stored()).alerts?.enabled === true, await text(".savebar .msg"));
+  await shot("settings-new");
+}
+
 for (const [lang, live, settings] of [["es-ES", "En directo", "Ajustes"], ["fr-FR", "En direct", "Réglages"], ["cy-GB", "Byw", "Gosodiadau"], ["gd", "Beò", "Roghainnean"], ["ga", "Beo", "Socruithe"]]) {
   for (const view of ["live", "logs", "settings", "advanced", "setup"]) {
     await page.goto(URL + `?view=${view}&lang=${lang}`, { waitUntil: "networkidle0" });

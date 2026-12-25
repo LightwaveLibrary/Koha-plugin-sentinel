@@ -222,14 +222,18 @@ fn staff_refused(new: &Runtime, staff: &Staff, now: u64, lookup: impl Fn(&IpAddr
 
 /// Why `new` may not go live: it would shut out an address the library uses,
 /// which the settings in use now do not.
-pub fn staff_lockout(new: &Runtime, old: Option<&Runtime>, staff: &Staff, now: u64, lookup: impl Fn(&IpAddr) -> Option<String>) -> Option<String> {
+pub fn staff_lockout(new: &Runtime, old: Option<&Runtime>, staff: &Staff, now: u64, lookup: impl Fn(&IpAddr) -> Option<String>) -> Option<(IpAddr, String)> {
     if new.cfg.server.mode != Mode::Enforce {
         return None;
     }
     staff_refused(new, staff, now, lookup)
         .into_iter()
         .find(|(ip, country, _)| !old.is_some_and(|o| o.cfg.server.mode == Mode::Enforce && at(o, *ip, country.as_deref()).is_some()))
-        .map(|(ip, _, rule)| format!("These settings would block {ip}, an address your library's staff use (rule \"{rule}\"). Nothing was changed. Take the address, or its country or region, off the blocked list, or add it to Never check or block."))
+        .map(|(ip, _, rule)| (ip, rule))
+}
+
+pub fn lockout_text((ip, rule): &(IpAddr, String)) -> String {
+    format!("These settings would block {ip}, an address your library's staff use (rule \"{rule}\"). Nothing was changed. Take the address, or its country or region, off the blocked list, or add it to Always allowed.")
 }
 
 /// One line of the report shown before settings go live.
@@ -275,7 +279,7 @@ pub fn report(new: &Runtime, s: &Situation) -> Vec<Finding> {
     let lookup = |ip: &IpAddr| s.app.and_then(|a| a.geo.lookup(ip));
     let known = s.staff.samples(s.now).len();
     if let Some(e) = staff_lockout(new, s.old, s.staff, s.now, lookup) {
-        out.push(stop("staff_blocked", e));
+        out.push(finding("stop", "staff_blocked", &[&e.0, &e.1], lockout_text(&e)));
     } else {
         let hit = staff_refused(new, s.staff, s.now, lookup);
         match hit.first() {

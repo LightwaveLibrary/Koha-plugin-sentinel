@@ -112,7 +112,7 @@ sudo koha-plack --start @@}}
 <h3>Most stopped addresses</h3><p><b>Block 24 h</b> refuses everything from an address for a day. For an IPv6 address it blocks the visitor's whole /64 network, because one connection can use all of it. A <b>Crawler group</b> or <b>Proxy</b> label replaces the button where a block would be useless or would shut everyone out.</p>
 <h3>Blocked addresses</h3><p>Addresses blocked by staff, for hitting missing pages or for following the hidden link. Each shows the reason and the time left. <b>Unblock</b> lifts it at once.</p>
 <h3>Live feed</h3><p>Single requests as they happen. Filter by <b>Stopped</b>, <b>Browser checks</b>, <b>Allowed</b>, <b>Not found</b> or <b>Everything</b>, and use <b>Pause</b> to hold the list still. Stopped requests are always listed. Allowed ones are sampled: the first from each address, then one in 20.</p>
-<p>A red <b>Attack</b> tag marks a request that looked like <a href="#injection">SQL injection or a script attack</a>. If “not enforced” stands beside it, it was only logged and reached Koha or met the browser check.</p>
+<p>A red <b>Attack</b> tag marks a request that looked like <a href="#injection">SQL injection or a script attack</a> or an <a href="#probes">exploit probe</a>, or came from a <a href="#knownbad">known-bad network</a>. If “not enforced” stands beside it, it was only logged and reached Koha or met the browser check.</p>
 <p>A <b>VPN</b> tag marks an address on a VPN service's own network, such as NordVPN or Proton VPN. <b>Possible VPN</b> marks a hosting company that rents servers to VPN services and to others, so it may be a person or a script. Point at the tag to see the network's name. A VPN that runs through home connections gets no VPN tag. The tags need the network table, which arrives by itself while <b>Check visitors from cloud and hosting networks</b> is on.</p>
 {{img:live-feed|The live feed table|The Why column names the rule that decided.}}
 <ul><li><b>View log detail</b> opens the logs for that address.</li><li><b>Always block</b>, on allowed rows, adds the address to <b>Always blocked</b> in Settings with no end date. Remove it there to undo it.</li></ul></section>
@@ -122,7 +122,7 @@ sudo koha-plack --start @@}}
 {{img:logs-top|The Logs tab with filters, timeline and top lists|Filters at the top, a timeline, then lists you can click to narrow the results.}}
 <ul><li><b>Filters:</b> time, outcome, address or network, text, country, page and attack type. The text filter searches page addresses and browser names.</li>
 <li><b>Lists:</b> click an address, rule, country, region, city, page or browser to filter by it. Click again to clear it.</li>
-<li><b>Attack type</b> shows only what the <a href="#injection">SQL injection and script checks</a> flagged, whether it was blocked or only logged.</li>
+<li><b>Attack type</b> shows only what the <a href="#injection">SQL injection and script checks</a>, the <a href="#probes">exploit probe check</a> or the <a href="#knownbad">known-bad networks</a> flagged, whether it was blocked or only logged.</li>
 <li><b>Outcome “All”</b> leaves out “not found” pages. Choose <b>Not found</b> to see those.</li>
 <li><b>Country buttons:</b> with a two-letter country in the filter, <b>Block</b> and <b>Always check</b> appear and save straight away.</li>
 <li><b>Export CSV</b> saves the requests now listed. Choose <b>Load older</b> first if you want more than the newest 200.</li></ul>
@@ -143,6 +143,8 @@ sudo koha-plack --start @@}}
 <tr><td>country-auto-block</td><td>The country passed your daily limit.</td></tr>
 <tr><td>public-api, public-api-size</td><td>Public API protection: no pass, or more than 100 results asked for at once.</td></tr>
 <tr><td>sql-injection, xss</td><td>The page address, a search or a form looked like an attack. See <a href="#injection">SQL injection and script attacks</a>.</td></tr>
+<tr><td>exploit-probe</td><td>The request looked for a weak spot. See <a href="#probes">Exploit probes</a>.</td></tr>
+<tr><td>known-bad</td><td>The visitor's network is on the Spamhaus DROP list. See <a href="#knownbad">Known-bad networks</a>.</td></tr>
 <tr><td>app: …</td><td>A trusted application, let through.</td></tr>
 <tr><td>verified-search-engines</td><td>Google, Bing or Apple, confirmed by DNS.</td></tr>
 <tr><td>default</td><td>Nothing objected, so it was let through.</td></tr>
@@ -162,7 +164,13 @@ sudo koha-plack --start @@}}
 
 <section id="settings"><h2>The Settings tab</h2>
 <p class="lead">Nothing on this tab takes effect until you choose Save changes. It then applies at once, with no restart.</p>
-<p>Every field has a <b>?</b> with a short explanation. Before saving, Sentinel tests your settings against simulated readers on desktops and phones. If they would lock people out, it refuses to save and says why.</p>
+<p>Every field has a <b>?</b> with a short explanation.</p>
+<h3 id="safety">The safety check</h3>
+<p>Every change is checked before it takes effect, whether you save it here, import it or make it with one click elsewhere. You can also choose <b>Run safety check</b> at any time without saving. It tries your settings on simulated readers on desktops and phones, and on the addresses your own staff use.</p>
+<ul><li><b>Refused:</b> settings that would block ordinary browsers, the relay in front of Koha, the country most readers come from, or an address your staff use. Nothing is saved, and the report names the address and the rule.</li>
+<li><b>A warning:</b> for example a new rule set to Block that you haven't watched first, or one that would have refused people who passed the browser check in the last 7 days. You decide whether to save anyway.</li></ul>
+<p><b>Which addresses count as staff?</b> The address of anyone signed in to the staff interface, for 30 days, and the IP addresses set for your libraries in Koha. Sentinel never blocks these by itself: not for missing pages, the hidden link, a country limit or a known-bad network. You can't block them by hand on the Live tab either. Speed limits, the browser check and Block for attacks still apply to single requests.</p>
+<p>The staff interface itself never goes through Sentinel. This protects your staff when they use the public catalog.</p>
 <h3>Protection</h3>
 {{img:s-mode|Watch only, Protect and Off|The three modes.}}
 <div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>What happens</th></tr></thead><tbody>
@@ -238,6 +246,18 @@ sudo koha-plack --start @@}}
 <p><b>Before you choose Block,</b> let it watch for a week or so. Then choose <b>SQL injection or XSS</b> under <b>Attack type</b> in Logs, and make sure no ordinary searches are among them. A hit in a submitted form shows the page but not what was typed, because forms can hold private details.</p>
 <p>Always allowed, Trusted applications and allow rules you add yourself skip this. So do password fields and the contents of uploaded files.</p>
 <div class="warn"><p><b>A second line of defense.</b> No filter catches every attack. Cookies and browser headers aren't looked at, and the staff interface doesn't go through Sentinel at all. Keep Koha on its latest security release, and limit the staff interface to your own networks.</p></div>
+<h3 id="probes">Exploit probes</h3>
+<p><b>Off by default.</b> Looks for requests that search for a weak spot, not a book: private files such as <code>/.env</code> and <code>/.git</code>, programs that aren't installed (WordPress, phpMyAdmin), paths out of the web folder such as <code>../../etc/passwd</code>, and shell commands. Block refuses the first try. Without it, a scanner is only blocked after several missing pages.</p>
+<p>Choose <b>Watch only</b> first. After a week or so, choose <b>Exploit probe</b> under <b>Attack type</b> in Logs, make sure no ordinary searches are among them, and then choose <b>Block</b>.</p>
+<div class="warn"><p><b>Updating from 0.1.39 or earlier?</b> Run the setup commands on <b>Setup &amp; updates</b> once more. They add one line that tells Sentinel which missing file was asked for. Until then, probes for files outside the catalog can't be recognized. Everything else works without it.</p></div>
+<h3 id="knownbad">Known-bad networks</h3>
+<p><b>Off by default.</b> Uses the <a href="https://www.spamhaus.org/drop/">DROP list by The Spamhaus Project</a>, which names networks run or taken over by criminals. It doesn't list home connections or phone networks. The list is free to use, and your server downloads it once a day. Nothing about your readers is sent to Spamhaus.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Choice</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Off (default)</td><td>The list is not used.</td></tr>
+<tr><td>Watch only</td><td>Logs visitors from these networks and lets them through. Start here.</td></tr>
+<tr><td>Check</td><td>They need a pass on every page.</td></tr>
+<tr><td>Block</td><td>Refuses them with “Access denied”.</td></tr></tbody></table></div>
+<p>If a download fails or looks wrong, the list in use stays. A list older than 14 days is no longer used.</p>
 <h3>Missing pages</h3>
 <div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
 <tr><td>Block addresses that keep hitting missing pages</td><td data-l="Default">On</td><td>Catches scanners that guess at page addresses.</td></tr>
@@ -255,6 +275,9 @@ sudo koha-plack --start @@}}
 <li><b>Set every country</b> checks or blocks them all, so you can then tap the ones to spare.</li></ul>
 <p><b>Always check</b> is the gentler choice: people get in, crawlers don't. The more specific choice wins, so you can block a country and still let one of its regions through. Sentinel won't let you block the country most of your readers come from, unless you first set the regions that cover most of its traffic to Always check or Always let through.</p>
 <p><b>Block countries automatically</b> is off by default. When on, a country is blocked after more than 300 requests in 24 hours, or the limit you set. The card shows which countries would be blocked today, so look before you switch it on. Switching it off doesn't lift blocks already made; use <b>Unblock</b>.</p>
+<h3 id="alerts">E-mail alerts</h3>
+<p><b>Off by default.</b> Sends a mail when Sentinel notices an attack by itself (at most one every 6 hours), when the gatekeeper stops, when it runs again, and when its settings can't be used. Enter up to 10 addresses and choose <b>Send a test</b>.</p>
+<p>Mails go through Koha's own mail server settings, from the address in the <code>KohaAdminEmailAddress</code> preference. They go out with Koha's regular notices, every 15 minutes on a standard installation, so that job must be running. If the whole server is down, no mail can be sent. The mails are in English.</p>
 <h3>Log history</h3>
 <p>Keep 1 to 30 days (default 5), and 5 to 5,000 MB (default 100). When the logs reach the size limit, the oldest days go first. If a single day fills it, writing pauses until the next day, which starts at midnight UTC.</p>
 <h3 id="attack">Under-attack mode</h3>
@@ -341,7 +364,8 @@ sudo koha-plack --start @@}}
 <li><span><b>Rules, top to bottom.</b> Speed limits, named crawlers, search engines, suspicion points, and the browser check on catalog pages.</span></li>
 <li><span><b>Cloud networks.</b> If nothing has objected and there is no pass, the check.</span></li>
 <li><span><b>Public API protection,</b> if you switched it on.</span></li>
-<li><span><b>SQL injection and script attacks,</b> set to Block. This refuses a request even if it has a pass.</span></li>
+<li><span><b>Known-bad networks,</b> set to Check or Block.</span></li>
+<li><span><b>SQL injection, script attacks and exploit probes,</b> set to Block. This refuses a request even if it has a pass.</span></li>
 <li><span><b>Automatic country blocks,</b> except for allowed addresses, trusted applications and regions always let through.</span></li></ol></section>
 
 <section id="routine"><h2>Looking after it</h2>
@@ -354,7 +378,7 @@ sudo koha-plack --start @@}}
 <p>Koha's nightly plugin job, part of the standard packages, refreshes the monitoring lists every night and the lookup tables about once a month.</p>
 <h3 id="update">Updating</h3>
 <ol><li>Upload the new <code>.kpz</code> over the old one. Don't uninstall first.</li><li>Open <b>Setup &amp; updates</b> and check that <b>Gatekeeper running</b> shows the new version. If not, choose <b>Update gatekeeper</b>.</li></ol>
-<p>There are no server commands to run for an update.</p>
+<p>There are normally no server commands to run for an update. From 0.1.39 or earlier, <a href="#probes">Exploit probes</a> needs the setup commands once more.</p>
 <p>Your settings are kept and brought up to date. If the new gatekeeper causes trouble, <b>Go back to</b> the earlier version on the same tab. If the older gatekeeper can't read your current settings, Sentinel puts back the ones from before the update and keeps your protection mode. Changes you made since the update are then lost.</p>
 <h3>Backups</h3>
 <p>Settings live in Koha's database, so your normal Koha backup includes them. Logs and temporary blocks are files under <code>/var/lib/koha/@@/sentinel</code>. A settings export from the Advanced tab is a handy extra copy.</p>
@@ -394,6 +418,9 @@ sudo koha-plack --restart @@}}
 <tr><td>Readers are checked too often</td><td>Lower Strictness, or raise <b>Remember readers for</b> and <b>Pages per check</b>. Check that under-attack mode isn't on.</td></tr>
 <tr><td>Crawlers still get through</td><td>On Live, see why they reached Koha. Then raise Strictness, or set their country to Always check.</td></tr>
 <tr><td>Countries show nothing</td><td>There is no Cloudflare, and the country table is off or not downloaded. See <a href="#countries">Countries and regions</a>.</td></tr>
+<tr><td>“The settings file can't be used”</td><td>The file was damaged or edited by hand. The gatekeeper runs with the last settings that worked, or lets everyone through. Open Settings, check them, make a change and save.</td></tr>
+<tr><td>The setup commands say Apache was not changed</td><td>The gatekeeper didn't answer or couldn't reach Koha, so the catalog was left as it was. Follow the command they print.</td></tr>
+<tr><td>Known-bad list download fails</td><td>The server can't reach www.spamhaus.org over HTTPS.</td></tr>
 <tr><td>Table download fails</td><td>The server can't reach github.com and *.githubusercontent.com over HTTPS.</td></tr>
 <tr><td>“Not saved: …”</td><td>Read the reason. Settings that would lock readers out are refused on purpose.</td></tr>
 <tr><td>The Ai Log Analysis button stays gray</td><td>No key is saved. Add one under <b>Settings</b>. If the button is still gray after that, run <code>sudo koha-plack --restart @@</code>.</td></tr>
@@ -411,6 +438,7 @@ sudo koha-plack --status @@}}
 <p>These facts may help with your privacy notice.</p>
 <ul><li><b>In the logs:</b> time, IP address, country, region and city, page address including search words, browser name and outcome. Passwords and other submitted form fields are not logged.</li>
 <li><b>Where and how long:</b> on your own server, for 5 days by default.</li>
+<li><b>Staff addresses:</b> the IP addresses your staff use are kept for 30 days so that they are not blocked by mistake. Names and what they did are not recorded.</li>
 <li><b>Cookies:</b> <code>koha_sentinel</code> remembers a passed check for up to 7 days. It holds an expiry time, a random number and a signature, and no personal details. If a browser is turned away as automated, <code>koha_sentinel_auto</code> is set for 5 minutes. Sentinel doesn't use either for tracking or advertising.</li>
 <li><b>Sent elsewhere:</b> no visitor addresses are sent for country lookups. To confirm a search engine, the server makes a DNS lookup of that visitor's address. The AI report is covered under <a href="#ai">Ai Log Analysis</a>.</li></ul></section>
 
@@ -421,8 +449,10 @@ sudo koha-plack --status @@}}
 <tr><td><code>…/bin/current</code></td><td>The gatekeeper in use. The previous version is kept beside it.</td></tr>
 <tr><td><code>…/history/</code></td><td>The logs, one file a day</td></tr>
 <tr><td><code>…/bans.json</code>, <code>country-blocks.json</code></td><td>Temporary blocks and automatic country blocks</td></tr>
+<tr><td><code>…/config.last-good.json</code></td><td>The last settings that worked, used if the settings file is damaged</td></tr>
+<tr><td><code>…/staff.json</code></td><td>Addresses your staff use, which are never blocked by themselves</td></tr>
 <tr><td><code>…/secret.key</code>, <code>admin.token</code></td><td>Private keys. Don't share them. A new <code>secret.key</code> cancels every pass.</td></tr>
-<tr><td><code>/var/lib/koha-sentinel/geo/</code></td><td>Lookup tables, shared by all instances</td></tr>
+<tr><td><code>/var/lib/koha-sentinel/geo/</code></td><td>Lookup tables and the known-bad list, shared by all instances</td></tr>
 <tr><td><code>/etc/koha/sites/@@/koha-sentinel-opac.conf</code></td><td>The Apache settings that route the catalog through Sentinel</td></tr>
 <tr><td><code>/etc/systemd/system/koha-sentinel@.service</code></td><td>The service file, shared by all instances</td></tr>
 </tbody></table></div>
