@@ -74,6 +74,27 @@ check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]',
   check("the Logs tab itself starts unfiltered", (await page.$eval('.filters input[placeholder="198.51.100.0/24"]', (i) => i.value)) === "");
 }
 
+console.log("Staff activity");
+await tab("Staff activity"); await wait(1500);
+{
+  const rows = await page.$$eval(".clients tbody tr", (r) => r.map((x) => [...x.cells].map((c) => c.textContent.trim())));
+  const row = (ip) => rows.find((r) => r[0] === ip) ?? [];
+  check("a program over the limit at the catalog address stands out", row("10.20.0.40")[2] === "Catalog address" && row("10.20.0.40")[6] === "Over the limit", JSON.stringify(row("10.20.0.40")));
+  check("a busier one at the staff address has no limit", row("10.20.0.41")[2] === "Staff address" && row("10.20.0.41")[6] === "No limit", JSON.stringify(row("10.20.0.41")));
+  check("it says how to fix that", (await text(".clients .ks-note.warn")).includes("Trusted applications"));
+  check("readers' requests are counted apart", (await page.$$eval(".tiles .tile", (t) => t.map((x) => x.textContent)))[3].includes("Catalog requests"));
+  check("background jobs are listed", (await text(".jobs")).includes("Marc import commit batch"));
+  const all = await page.$$eval(".programs tbody tr", (r) => r.length);
+  check("Koha's own programs are explained", all > 40 && (await text(".programs")).includes("Calculates fines on overdue items."));
+  await shot("staff");
+  await page.$eval(".programs .ks-switch input", (i) => i.click()); await wait(200);
+  check("and can be narrowed to those seen", (await page.$$eval(".programs tbody tr", (r) => r.length)) === 8);
+  await page.setViewport({ width: 390, height: 844 }); await wait(300);
+  check("the tab fits a phone", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await shot("staff-phone");
+  await page.setViewport({ width: 1320, height: 900 });
+}
+
 console.log("Settings");
 await tab("Settings");
 check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch):not(.apiswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
@@ -323,12 +344,12 @@ await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "
 console.log("Languages");
 const KEYLIKE = /\b(?:[a-z]+_){1,3}[a-z0-9]+\b/g;
 for (const [lang, live, settings] of [["es-ES", "En directo", "Ajustes"], ["fr-FR", "En direct", "Réglages"], ["cy-GB", "Byw", "Gosodiadau"], ["gd", "Beò", "Roghainnean"], ["ga", "Beo", "Socruithe"]]) {
-  for (const view of ["live", "logs", "settings", "advanced", "setup"]) {
+  for (const view of ["live", "logs", "staff", "settings", "advanced", "setup"]) {
     await page.goto(URL + `?view=${view}&lang=${lang}`, { waitUntil: "networkidle0" });
     await wait(view === "live" ? 2500 : 900);
     if (view === "advanced") await page.evaluate(() => document.querySelector(".rule .name")?.click());
     const body = await page.$eval("#koha-sentinel", (e) => e.innerText);
-    const leaks = (body.match(KEYLIKE) || []).filter((w) => !/^(koha|opac|cgi|ks|search|rate|catalog|deep|ai|no|under|verified|facet|scripted|api|overall)/.test(w));
+    const leaks = (body.replace(/[\w.-]+\.p[lm]\b/g, "").match(KEYLIKE) || []).filter((w) => !/^(koha|opac|cgi|ks|search|rate|catalog|deep|ai|no|under|verified|facet|scripted|api|overall)/.test(w));
     if (view === "live") check(`${lang}: tabs translated`, ((t) => t.includes(live) && t.includes(settings))(await page.$$eval('[role="tab"]', (t) => t.map((x) => x.textContent.trim()))));
     check(`${lang} ${view}: no untranslated keys showing`, leaks.length === 0, leaks.slice(0, 5).join(", "));
   }

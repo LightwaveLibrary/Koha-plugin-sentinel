@@ -61,6 +61,7 @@ stopped and what gets through.
 | 📊 **Live tab** | *Stopped before Koha*, *What reached Koha* and why, top offenders, blocked addresses, rules at work, and a real-time feed with each visitor's country, region and city. |
 | 🕸️ **Spread-out crawler groups** | Bots that rent residential proxies (one hit per address) are grouped by browser fingerprint and shown as one attack. |
 | 🔎 **Logs tab** | Search by time, address or network, outcome, page, country, region, city and text. Timeline, top lists to click into, block from the results, CSV export. |
+| 👩‍💼 **Staff activity** | A read-only tab for the back office: staff pages, API programs and their busiest minute against the catalog limits, background jobs, and a list of Koha's own Perl programs with what each does. Read from Koha's own logs, so staff traffic still never goes through Sentinel. |
 | 🤖 **Ai Log Analysis** | Optional, with your own OpenAI API key. One button on the Logs tab gives a plain-language report on suspicious activity, growing threats and slow pages, and suggests settings to review. |
 | 💾 **Shared lookup tables** | Country, network and city tables download by themselves each month. Every instance on a server shares one copy, memory-mapped, so it costs disk and memory only once. |
 | 🗂️ **Small on disk** | History is kept for **5 days** under a **100 MB** cap by default, trimmed automatically. Both can be changed. |

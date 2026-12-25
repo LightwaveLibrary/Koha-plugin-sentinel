@@ -230,6 +230,33 @@ sub app_fetch {
     };
 }
 
+# The Staff activity tab. Read only, and only when someone asks: staff
+# requests never pass through Sentinel.
+sub staff_activity {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff;
+    my $secs = ( $c->param('secs') // '' ) =~ /\A(\d{4,6})\z/ && $1 >= 3600 && $1 <= 7 * 86400 ? $1 + 0 : 86400;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $dir = C4::Context->config('logdir') || '/var/log/koha/' . $gk->instance;
+        my %hosts;
+        for ( [ staffClientBaseURL => 'staff' ], [ OPACBaseURL => 'catalog' ] ) {
+            my ( $pref, $side ) = @$_;
+            my ($host) = ( C4::Context->preference($pref) // '' ) =~ m{\A(?:https?://)?([^/]+)}i or next;
+            $hosts{ lc $host } = $side;
+        }
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::report(
+            secs       => $secs,
+            log_files  => [ "$dir/plack.log", "$dir/plack.log.1" ],
+            hosts      => \%hosts,
+            settings   => $plugin->settings,
+            gatekeeper => $gk,
+            dbh        => C4::Context->dbh,
+            cron_log   => C4::Context->preference('CronjobLog'),
+        ) );
+    } );
+}
+
 # "Ai Log Analysis". The key itself is never sent back, only whether there is one.
 sub ai_status {
     my $c = shift->openapi->valid_input or return;

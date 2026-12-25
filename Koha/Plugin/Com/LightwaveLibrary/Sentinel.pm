@@ -22,7 +22,7 @@ use Try::Tiny;
 # previous version's helper modules in memory. Read those again too, or this
 # version's code would call the old ones.
 BEGIN {
-    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai );
+    delete $INC{"Koha/Plugin/Com/LightwaveLibrary/Sentinel/$_.pm"} for qw( Gatekeeper Apps Prefs Ai Staff );
     local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ASubroutine \S+ redefined/ };
     require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Gatekeeper;
 }
@@ -329,6 +329,7 @@ sub api_routes {
         '/country-db'        => { post => $route->( 'country_db',   'configure' ) },
         '/apps/services'     => { get  => $route->( 'app_services', 'configure' ) },
         '/koha-check'        => { get  => $route->( 'koha_check',   'configure' ) },
+        '/staff-activity'    => { get  => $route->( 'staff_activity', 'configure', parameters => [ $query->( 'secs', 'integer' ) ] ) },
         '/ai'                => { get  => $route->( 'ai_status',    'tool' ) },
         '/ai/key'            => { post => $route->( 'ai_key',       'configure', parameters => [$body] ) },
         '/ai/report'         => {

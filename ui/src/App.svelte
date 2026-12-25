@@ -6,6 +6,7 @@
   import Advanced from "./Advanced.svelte";
   import Setup from "./Setup.svelte";
   import Logs from "./Logs.svelte";
+  import Staff from "./Staff.svelte";
   import { T } from "./lib/i18n.js";
   import { applySuggestions } from "./lib/ai.js";
   import { problems } from "./lib/validate.js";
@@ -17,6 +18,7 @@
   const TABS = [
     { id: "live", label: T("tab_live") },
     { id: "logs", label: T("tab_logs") },
+    { id: "staff", label: T("tab_staff") },
     { id: "settings", label: T("tab_settings") },
     { id: "advanced", label: T("tab_advanced") },
     { id: "setup", label: T("tab_setup") },
@@ -204,7 +206,8 @@
     <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} {openLogs} />
   {:else if tab === "logs"}
     <Logs {setCountry} bind:ai review={draft ? reviewSuggestions : null} start={logStart} back={() => (tab = "live")} />
-
+  {:else if tab === "staff"}
+    <Staff />
   {:else if tab === "setup"}
     <Setup bind:setup {version} {guides} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}
