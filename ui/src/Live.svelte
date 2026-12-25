@@ -375,11 +375,12 @@
   .tile.attack.on .v { color: var(--ks-stop); }
   .ua { color: var(--ks-muted); font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .groups .gua { max-width: 640px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  @media (max-width: 1100px) { .groups .gua { max-width: 42vw; } }
   .groups .cc:first-child { margin-left: 0; }
   .groups td.r { white-space: nowrap; vertical-align: top; }
   .place { font-size: 11px; color: var(--ks-muted); max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
-  .attack { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--ks-stop); border-radius: 4px; padding: 0 5px; }
+  span.attack { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--ks-stop); border-radius: 4px; padding: 0 5px; }
   .vpn { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ks-muted); border: 1px dashed var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
   .vpn.sure { color: var(--ks-check); background: var(--ks-check-soft); border: 1px solid transparent; }
   .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }

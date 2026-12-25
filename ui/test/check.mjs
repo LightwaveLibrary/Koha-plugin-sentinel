@@ -49,6 +49,9 @@ await page.setViewport({ width: 820, height: 1180 }); await wait(300);
 {
   const cut = await page.$$eval(".feed .acts", (cells) => { const box = document.querySelector(".feed").getBoundingClientRect(); return cells.filter((c) => [...c.querySelectorAll("button")].some((b) => b.getBoundingClientRect().right > box.right + 1 || b.offsetWidth > 180)).length; });
   check("on a tablet the feed's buttons are whole and no wider than they need", cut === 0, cut + " rows");
+  const wide = await page.$$eval(".groups", (t) => t.filter((x) => x.getBoundingClientRect().right > x.closest(".ks-card").getBoundingClientRect().right).length).catch(String);
+  check("and the crawler groups stay inside their card", wide === 0, String(wide));
+  check("the Under-attack tile is not coloured like an Attack tag", await page.$eval(".tile.attack:not(.on)", (e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelectorAll(".tile")[1]).backgroundColor));
   await shot("live-tablet");
 }
 await page.setViewport({ width: 1320, height: 900 });
