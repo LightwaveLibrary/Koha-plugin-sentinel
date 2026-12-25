@@ -354,7 +354,9 @@
 <style>
   tr.leaving { opacity: 0.45; transition: opacity 3.5s ease-in; }
   .nowrap { white-space: nowrap; }
-  .acts .ks-btn { display: block; width: 100%; }
+  /* !important: the shared button style names the page's id, which wins over
+     a class. Without it both buttons take the full width side by side. */
+  .acts .ks-btn { display: flex !important; justify-content: center; width: 100%; }
   .acts .ks-btn + .ks-btn { margin-top: 4px; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }

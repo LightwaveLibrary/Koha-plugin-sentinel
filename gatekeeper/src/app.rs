@@ -647,6 +647,16 @@ fn forwarded_chain(h: &http::HeaderMap) -> String {
     util::truncate(&s, 200).to_string()
 }
 
+/// The setup script asks for the catalog's home page over the gatekeeper's own
+/// socket, to see that Koha answers. That is no visitor, so it is not counted
+/// or logged. Apache always names the visitor, so none can pass for it.
+fn setup_check<B>(peer: Option<IpAddr>, req: &Request<B>) -> bool {
+    peer.is_none()
+        && req.uri() == "/cgi-bin/koha/opac-main.pl"
+        && req.headers().get(header::USER_AGENT).is_some_and(|v| v == "Mozilla/5.0 (koha-sentinel setup)")
+        && !["x-forwarded-for", "x-forwarded-host", "cf-connecting-ip"].iter().any(|h| req.headers().contains_key(*h))
+}
+
 /// Entry point for every request Apache hands us.
 pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>) -> Response<Body> {
     let started = Instant::now();
@@ -655,6 +665,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         use http_body_util::BodyExt;
         b.map_err(|e| Box::new(e) as crate::proxy::BoxError).boxed()
     });
+    if setup_check(peer, &req) {
+        return forward(&app, &rt, req, None).await.0;
+    }
     app.seen.fetch_add(1, Relaxed);
     // For Koha this header means nothing, so it goes no further.
     let original = crate::probe::original(req.headers());

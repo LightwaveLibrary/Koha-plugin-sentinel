@@ -76,6 +76,19 @@ try:
     s, h, b = req("/cgi-bin/koha/opac-main.pl")
     check("home page is proxied untouched", s == 200 and json.loads(b)["path"] == "/opac/opac-main.pl", f"{s} {b[:80]}")
     check("Host and X-Forwarded-For reach Koha", (lambda hh: hh.get("host") == "catalog.example.org" and hh.get("x-forwarded-for") == "203.0.113.10")({k.lower(): v for k, v in json.loads(b)["headers"].items()}))
+    bare = {"X-Forwarded-For": None, "X-Forwarded-Proto": None, "Host": "localhost"}
+    setup_ua = "Mozilla/5.0 (koha-sentinel setup)"
+    check("the setup script's own check reaches Koha", req("/cgi-bin/koha/opac-main.pl", ua=setup_ua, headers=bare)[0] == 200)
+    req("/cgi-bin/koha/opac-main.pl", ip="203.0.113.250", ua=setup_ua)
+    req("/cgi-bin/koha/opac-main.pl", headers=bare)
+    def logged():
+        events = json.loads(admin("GET", "/api/v1/logs?from=0&to=99999999999")[2])["result"]["events"]
+        return [e["ip"] for e in events if e["ip"] in ("0.0.0.0", "203.0.113.250")]
+    for _ in range(60):
+        if len(logged()) >= 2: break
+        time.sleep(0.1)
+    time.sleep(0.5)
+    check("it is not logged, but a visitor using its name is", sorted(logged()) == ["0.0.0.0", "203.0.113.250"], str(logged()))
     s, h, b = req(SEARCH)
     check("first search gets the challenge page", s == 200 and "data-challenge" in b and h.get("Cache-Control") == "no-store", f"{s}")
     (s, h, _), ch, nonce, redir = solve_challenge(b, "203.0.113.10")

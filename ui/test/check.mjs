@@ -45,6 +45,13 @@ await clickButton("Allowed"); await wait(300);
     check("then its allowed rows leave the table", await page.evaluate((ip) => ![...document.querySelectorAll(".feed tbody tr")].some((r) => r.cells[1].querySelector(".ks-mono").textContent === ip && r.querySelector("td:nth-child(3)").textContent.includes("Allowed")), ip));
   }
 }
+await page.setViewport({ width: 820, height: 1180 }); await wait(300);
+{
+  const cut = await page.$$eval(".feed .acts", (cells) => { const box = document.querySelector(".feed").getBoundingClientRect(); return cells.filter((c) => [...c.querySelectorAll("button")].some((b) => b.getBoundingClientRect().right > box.right + 1 || b.offsetWidth > 180)).length; });
+  check("on a tablet the feed's buttons are whole and no wider than they need", cut === 0, cut + " rows");
+  await shot("live-tablet");
+}
+await page.setViewport({ width: 1320, height: 900 });
 await clickButton("Stopped"); await wait(300);
 check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
 // Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
