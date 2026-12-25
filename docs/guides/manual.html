@@ -112,6 +112,7 @@ sudo koha-plack --start @@}}
 <h3>Most stopped addresses</h3><p><b>Block 24 h</b> refuses everything from an address for a day. For an IPv6 address it blocks the visitor's whole /64 network, because one connection can use all of it. A <b>Crawler group</b> or <b>Proxy</b> label replaces the button where a block would be useless or would shut everyone out.</p>
 <h3>Blocked addresses</h3><p>Addresses blocked by staff, for hitting missing pages or for following the hidden link. Each shows the reason and the time left. <b>Unblock</b> lifts it at once.</p>
 <h3>Live feed</h3><p>Single requests as they happen. Filter by <b>Stopped</b>, <b>Browser checks</b>, <b>Allowed</b>, <b>Not found</b> or <b>Everything</b>, and use <b>Pause</b> to hold the list still. Stopped requests are always listed. Allowed ones are sampled: the first from each address, then one in 20.</p>
+<p>A <b>VPN</b> tag marks an address on a VPN service's own network, such as NordVPN or Proton VPN. <b>Possible VPN</b> marks a hosting company that rents servers to VPN services and to others, so it may be a person or a script. Point at the tag to see the network's name. A VPN that runs through home connections gets no tag. The tags need the network table, which arrives by itself while <b>Check visitors from cloud and hosting networks</b> is on.</p>
 {{img:live-feed|The live feed table|The Why column names the rule that decided.}}
 <ul><li><b>View log detail</b> opens the logs for that address.</li><li><b>Always block</b>, on allowed rows, adds the address to <b>Always blocked</b> in Settings with no end date. Remove it there to undo it.</li></ul></section>
 
@@ -205,7 +206,7 @@ sudo koha-plack --start @@}}
 <tr><td>Proxies and relays in front of Koha</td><td data-l="Default">This server</td><td>See <a href="#relays">Relays and Cloudflare</a>. Keep <code>127.0.0.1</code> and <code>::1</code>.</td></tr>
 <tr><td>Find a relay by itself</td><td data-l="Default">On</td><td>Trusts a private relay that carries most of your visitors.</td></tr>
 <tr><td>Always blocked</td><td data-l="Default">Empty</td><td>Addresses refused outright, with no end date.</td></tr>
-<tr><td>Check visitors from cloud and hosting networks</td><td data-l="Default">On</td><td>Asks visitors from AWS, Google Cloud, Azure, Hetzner, OVH and similar networks for the check on every page until they pass. Needs the network table.</td></tr>
+<tr><td>Check visitors from cloud and hosting networks</td><td data-l="Default">On</td><td>Asks visitors from AWS, Google Cloud, Azure, Hetzner, OVH and similar networks, and from many commercial VPN services, for the check on every page until they pass. Verified search engines are spared. Needs the network table.</td></tr>
 <tr><td>Leave these networks alone</td><td data-l="Default">Empty</td><td>AS numbers to skip, such as a partner's hosting company.</td></tr>
 <tr><td>Also check these networks</td><td data-l="Default">Empty</td><td>More AS numbers to treat as hosting networks.</td></tr>
 </tbody></table></div>

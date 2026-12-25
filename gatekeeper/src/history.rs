@@ -376,7 +376,7 @@ mod tests {
 
     fn ev(ts: u64, ip: &str, action: &'static str, path: &str) -> Event {
         Event {
-            seq: 0, ts, ip: ip.parse().unwrap(), country: Some("US".into()), region: None, city: None, method: "GET".into(), path: path.into(),
+            seq: 0, ts, ip: ip.parse().unwrap(), country: Some("US".into()), region: None, city: None, vpn: None, method: "GET".into(), path: path.into(),
             query: "q=dune".into(), user_agent: "TestBot/1".into(), action, rule: "catalog-check".into(), weight: 0,
             monitor: false, status: None, micros: 0, forwarded: String::new(),
         }

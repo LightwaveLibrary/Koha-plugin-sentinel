@@ -21,6 +21,9 @@ pub struct Event {
     pub region: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub city: Option<String>,
+    /// Set when the visitor's network belongs to, or may carry, a VPN service.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vpn: Option<crate::cloud::Vpn>,
     pub method: String,
     pub path: String,
     pub query: String,
@@ -484,7 +487,7 @@ mod tests {
 
     fn ev(action: &'static str) -> Event {
         Event {
-            seq: 0, ts: 0, ip: "203.0.113.1".parse().unwrap(), country: None, region: None, city: None,
+            seq: 0, ts: 0, ip: "203.0.113.1".parse().unwrap(), country: None, region: None, city: None, vpn: None,
             method: "GET".into(), path: "/".into(), query: String::new(), user_agent: String::new(),
             action, rule: "r".into(), weight: 0, monitor: false, status: None, micros: 0,
             forwarded: String::new(),

@@ -327,7 +327,7 @@
               {@const a = ACTIONS[e.action] ?? { key: e.action, tone: "idle" }}
               <tr class:leaving={wasAllowed(e) && alwaysBlocked.includes(e.ip)}>
                 <td class="ks-mono">{clock(e.ts)}</td>
-                <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc" title={placeTitle(e)}>{e.country}</span>{/if}{#if e.city || e.region}<div class="place">{placeTitle(e)}</div>{/if}</td>
+                <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc" title={placeTitle(e)}>{e.country}</span>{/if}{#if e.vpn}<span class="vpn" class:sure={e.vpn.sure} title={T(e.vpn.sure ? "vpn_title" : "vpn_maybe_title", { network: e.vpn.network })}>{T(e.vpn.sure ? "vpn_tag" : "vpn_maybe_tag")}</span>{/if}{#if e.city || e.region}<div class="place">{placeTitle(e)}</div>{/if}</td>
                 <td><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
                 <td>{why(e)}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
@@ -376,6 +376,8 @@
   .groups td.r { white-space: nowrap; vertical-align: top; }
   .place { font-size: 11px; color: var(--ks-muted); max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
+  .vpn { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ks-muted); border: 1px dashed var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
+  .vpn.sure { color: var(--ks-check); background: var(--ks-check-soft); border: 1px solid transparent; }
   .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }
   .chips { display: inline-flex; border: 1px solid var(--ks-line-strong); border-radius: 7px; overflow: hidden; }
   .chips button { border: 0; background: var(--ks-surface); padding: 4px 11px; font: 600 12.5px/1.4 inherit; color: var(--ks-muted); cursor: pointer; border-left: 1px solid var(--ks-line); }

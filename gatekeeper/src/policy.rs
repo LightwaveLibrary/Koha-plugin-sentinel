@@ -203,6 +203,17 @@ impl Policy {
         region.is_some_and(|r| self.allow_regions.contains(&r.trim().to_lowercase()))
     }
 
+    /// A crawler that an allow rule vouches for by DNS, such as a genuine
+    /// Bingbot, on any page rather than only the pages that rule covers.
+    pub async fn verified_crawler(&self, user_agent: &str, ip: IpAddr, dns: &crate::dnsverify::DnsVerifier) -> bool {
+        for r in self.rules.iter().filter(|r| r.action == Action::Allow && !r.negate && !r.dns_suffixes.is_empty()) {
+            if r.ua_regex.as_ref().is_some_and(|re| re.is_match(user_agent)) && dns.verify(ip, &r.dns_suffixes).await {
+                return true;
+            }
+        }
+        false
+    }
+
     /// True when some rule needs to know whether a request is a login.
     pub fn watches_logins(&self) -> bool {
         self.rules.iter().any(|r| r.login_attempt)
@@ -508,6 +519,18 @@ mod tests {
             assert_eq!(eval(&p, &rl, "/cgi-bin/koha/ilsdi.pl", "", ua, "198.51.100.8", false).await.verdict, Verdict::Challenge);
         }
         assert_eq!(eval(&p, &RateLimiter::default(), "/cgi-bin/koha/oai.pl", "", "GPTBot/1.0", "198.51.100.7", false).await.verdict, Verdict::Deny);
+    }
+
+    #[tokio::test]
+    async fn only_dns_confirmed_crawlers_are_vouched_for() {
+        let cfg = Config::parse(&include_str!("../assets/default-config.json").replace("{{INSTANCE}}", "t")).unwrap();
+        let p = Policy::compile(&cfg).unwrap();
+        let (bing, fake) = ("192.0.2.10".parse().unwrap(), "192.0.2.11".parse().unwrap());
+        let dns = DnsVerifier::with_hosts(&[(bing, Some("msnbot-192-0-2-10.search.msn.com")), (fake, Some("vm.cloudapp.azure.com"))]);
+        let ua = "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)";
+        assert!(p.verified_crawler(ua, bing, &dns).await);
+        assert!(!p.verified_crawler(ua, fake, &dns).await, "borrowed the name");
+        assert!(!p.verified_crawler("Mozilla/5.0 Firefox/140.0", bing, &dns).await, "not a crawler's name");
     }
 
     #[tokio::test]

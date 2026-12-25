@@ -474,6 +474,8 @@ struct Ctx {
     country: Option<String>,
     region: Option<String>,
     city: Option<String>,
+    /// The network (AS number) the address belongs to, when known.
+    asn: Option<u32>,
     method: Method,
     /// As sent, for the logs.
     path: String,
@@ -496,6 +498,8 @@ impl Ctx {
             country: self.country.clone(),
             region: self.region.clone(),
             city: self.city.clone(),
+            // A trusted application is known by name; its host says nothing more.
+            vpn: if rule.starts_with("app: ") { None } else { self.asn.and_then(crate::cloud::vpn) },
             method: self.method.as_str().to_string(),
             path: util::truncate(&self.path, 200).to_string(),
             query: util::truncate(&self.query, 300).to_string(),
@@ -578,6 +582,7 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         country,
         region,
         city,
+        asn: app.geo.asn(&client.ip),
         method: req.method().clone(),
         path: path.to_string(),
         page: util::page_path(path),
@@ -648,7 +653,9 @@ pub async fn handle(app: Arc<App>, peer: Option<IpAddr>, req: Request<Incoming>)
         && decision.verdict == Verdict::Allow
         && decision.rule.as_ref() == "default"
         && !ctx.page.starts_with("/api/")
-        && app.geo.asn(&ctx.ip).is_some_and(|a| rt.cloud_asns.contains(&a))
+        && ctx.asn.is_some_and(|a| rt.cloud_asns.contains(&a))
+        // Bing crawls from Microsoft's network, which is also Azure's.
+        && !rt.policy.verified_crawler(&ctx.user_agent, ctx.ip, &app.dns).await
     {
         decision = Decision { verdict: Verdict::Challenge, rule: "cloud-network".into(), weight: 0, hot: false };
     }
