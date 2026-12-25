@@ -44,10 +44,30 @@ sub _relay {
     return _fail( $c, $res->{status} == 400 ? 400 : 500, $res->{json}{error} // 'The gatekeeper refused the request.' );
 }
 
+# Where this member of staff is: an address nothing may block by itself.
+sub _note_staff {
+    my ( $c, $plugin ) = @_;
+    my $h = $c->req->headers;
+    return $plugin->note_staff( $h->header('X-Forwarded-For'), $h->header('CF-Connecting-IP'), branches => 1 );
+}
+
+# Saves settings, or with $check only runs the safety check on them.
+sub _save_or_check {
+    my ( $c, $plugin, $settings, $check ) = @_;
+    _note_staff( $c, $plugin );
+    if ($check) {
+        my $r = $plugin->gatekeeper->check_config($settings);
+        return $c->render( status => 200, openapi => { ok => $r->{ok} ? 1 : 0, checks => $r->{checks} // [] } );
+    }
+    my $result = $plugin->save_settings($settings);
+    return $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+}
+
 sub dashboard {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
+        _note_staff( $c, $plugin ) unless $c->param('since');
         my $since  = ( $c->param('since')  // 0 )   =~ /\A(\d+)\z/ ? $1 : 0;
         my $window = ( $c->param('window') // 300 ) =~ /\A(\d+)\z/ ? $1 : 300;
         my $res    = $gk->admin( 'GET', "/api/v1/dashboard?since=$since&window=$window&limit=300&top=15" );
@@ -157,6 +177,7 @@ sub get_settings {
     my $c = shift->openapi->valid_input or return;
     return _with( $c, sub {
         my ( $plugin, $gk ) = @_;
+        _note_staff( $c, $plugin );
         return $c->render( status => 200, openapi => { settings => $plugin->settings } );
     } );
 }
@@ -172,6 +193,7 @@ sub get_defaults {
 sub put_settings {
     my $c = shift->openapi->valid_input or return;
     my $settings = $c->req->json;
+    my $check    = ref $settings eq 'HASH' ? delete $settings->{check} : undef;
     # The page sends the settings packed in one base64 field, so a web
     # firewall in front of Koha doesn't count each value as a field.
     if ( ref $settings eq 'HASH' && defined $settings->{packed} && keys %$settings == 1 ) {
@@ -182,12 +204,36 @@ sub put_settings {
     return _fail( $c, 400, 'Settings must be sent as a JSON object.' ) unless ref $settings eq 'HASH';
     return try {
         my $plugin = _plugin();
-        my $result = $plugin->save_settings($settings);
-        $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+        _save_or_check( $c, $plugin, $settings, $check );
     } catch {
         # Invalid settings are the administrator's to fix: say why.
         _fail( $c, 400, "$_" );
     };
+}
+
+# Downloads the list of known-bad networks now. Spamhaus allows one download
+# a day, so a list from the last hours is kept.
+sub known_bad {
+    my $c = shift->openapi->valid_input or return;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => $gk->update_known_bad );
+    } );
+}
+
+# Sends a test mail to the addresses on the page, saved or not.
+sub test_alert {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts;
+    my $class = 'Koha::Plugin::Com::LightwaveLibrary::Sentinel::Alerts';
+    my $to = ( $c->req->json // {} )->{to};
+    return _fail( $c, 400, 'Enter an e-mail address first.' ) unless ref $to eq 'ARRAY' && @$to && @$to <= 10;
+    for my $a (@$to) { return _fail( $c, 400, 'One of these is not an e-mail address.' ) if ref $a || !$class->can('valid_address')->($a) }
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $sent = $class->can('deliver')->( $to, $class->can('compose')->( 'test', instance => $plugin->instance_name, link => $plugin->page_link ) );
+        return $c->render( status => 200, openapi => { ok => 1, sent => $sent } );
+    } );
 }
 
 # The built-in trusted services (uptime monitors) and the addresses shipped
@@ -228,6 +274,80 @@ sub app_fetch {
     } catch {
         _fail( $c, 400, "$_" );
     };
+}
+
+# The Staff activity tab. Read only, and only when someone asks: staff
+# requests never pass through Sentinel.
+sub staff_activity {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff;
+    my $secs = ( $c->param('secs') // '' ) =~ /\A(\d{4,6})\z/ && $1 >= 3600 && $1 <= 7 * 86400 ? $1 + 0 : 86400;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $koha = _staff_settings();
+        my $report = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::report(
+            secs       => $secs,
+            log_files  => $plugin->staff_logs,
+            hosts      => $plugin->staff_hosts,
+            settings   => $plugin->settings,
+            gatekeeper => $gk,
+            dbh        => C4::Context->dbh,
+            cron_log   => C4::Context->preference('CronjobLog'),
+        );
+        $report->{koha}   = $koha;
+        $report->{alerts} = _staff_alerts( $plugin, $koha, $report->{log} );
+        return $c->render( status => 200, openapi => $report );
+    } );
+}
+
+# Koha's own settings about signing in to the staff interface. Only read.
+sub _staff_settings {
+    require Koha;
+    return Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::sign_in(
+        dbh            => C4::Context->dbh,
+        pref           => sub { scalar C4::Context->preference( $_[0] ) },
+        encryption_key => scalar C4::Context->config('encryption_key'),
+        version        => eval { Koha::version() },
+    );
+}
+
+# The optional mails: which are on, and what keeps any from working.
+sub _staff_alerts {
+    my ( $plugin, $koha, $log ) = @_;
+    my $alerts = $plugin->settings->{alerts} // {};
+    my $on     = $plugin->staff_alerts;    # loads StaffAlerts
+    return {
+        mail  => $alerts->{enabled} && @{ $alerts->{to} // [] } ? 1 : 0,
+        on    => $on,
+        ready => Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAlerts::ready(
+            failure_log => $koha->{failure_log},
+            seen        => $plugin->staff_seen,
+            log         => { ok => $log->{state} eq 'ok', no_addresses => $log->{no_addresses} },
+        ),
+    };
+}
+
+# Switches one of the staff mails on or off. On is refused while it couldn't
+# work, so nobody relies on a warning that will never come.
+sub staff_alerts {
+    my $c = shift->openapi->valid_input or return;
+    my $body = $c->req->json // {};
+    my ( $kind, $want ) = ref $body eq 'HASH' ? @$body{qw( kind on )} : ();
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $on = $plugin->staff_alerts;
+        return _fail( $c, 400, 'There is no such alert.' ) unless defined $kind && !ref $kind && exists $on->{$kind};
+        require Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff;
+        my $log = Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::read_log( $plugin->staff_logs, time - 3600, {} );
+        my $now = _staff_alerts( $plugin, _staff_settings(), { state => $log->{ok} ? 'ok' : 'missing', no_addresses => $log->{no_addresses} } );
+        if ($want) {
+            return _fail( $c, 400, 'Switch on e-mail alerts under Settings first, with at least one address.' ) unless $now->{mail};
+            return _fail( $c, 400, 'This alert can\'t work yet. Reload the page to see what it needs.' ) if $now->{ready}{$kind};
+        }
+        $now->{on}{$kind} = $want ? 1 : 0;
+        $plugin->store_data( { staff_alerts => JSON::PP::encode_json( $now->{on} ) } );
+        return $c->render( status => 200, openapi => $now );
+    } );
 }
 
 # "Ai Log Analysis". The key itself is never sent back, only whether there is one.
@@ -277,6 +397,47 @@ sub ai_report {
     } );
 }
 
+# The AI report on the Staff activity tab. With "preview" nothing is sent: the
+# page shows what would be.
+sub staff_ai_start {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi;
+    my $b = $c->req->json // {};
+    $b = {} unless ref $b eq 'HASH';
+    my $secs = ( $b->{secs} // '' ) =~ /\A(\d{4,6})\z/ && $1 >= 3600 && $1 <= 7 * 86400 ? $1 + 0 : 86400;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        my $hosts = $plugin->staff_hosts;
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi::start(
+            secs      => $secs,
+            preview   => $b->{preview} ? 1 : 0,
+            key       => $b->{preview} ? undef : $plugin->ai_key,
+            lang      => $b->{lang},
+            log_files => $plugin->staff_logs,
+            hosts     => $hosts,
+            dbh       => C4::Context->dbh,
+            pref      => sub { scalar C4::Context->preference( $_[0] ) },
+            koha      => _staff_settings(),
+            seen      => $plugin->staff_seen,
+            library   => $plugin->branch_addresses,
+            trusted   => Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::trusted( $plugin->settings ),
+            # Kept out of page names: this instance's name and host names.
+            names     => [ $plugin->instance_name, map { ( $_, grep { !/\A(?:www|staff|intranet|catalog|catalogue|opac|koha|library|com|org|net|edu|gov)\z/ } split /[.:]/ ) } keys %$hosts ],
+        ) );
+    } );
+}
+
+sub staff_ai_report {
+    my $c = shift->openapi->valid_input or return;
+    require Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi;
+    return _with( $c, sub {
+        my ( $plugin, $gk ) = @_;
+        return $c->render( status => 200, openapi => Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi::report(
+            id => $c->param('id'), key => $plugin->ai_key, pref => sub { scalar C4::Context->preference( $_[0] ) },
+        ) );
+    } );
+}
+
 # Settings arrive in small pieces: compressed, base64, split into parts of
 # a couple of kilobytes, each sent as its own POST. A web firewall in front
 # of Koha (BunkerWeb, ModSecurity, Cloudflare) can refuse one large request
@@ -314,8 +475,7 @@ sub settings_part {
         }
         my $settings = eval { JSON::PP->new->utf8->decode($bytes) };
         die "The settings could not be read. Try again.\n" unless ref $settings eq 'HASH';
-        my $result = $plugin->save_settings($settings);
-        $c->render( status => 200, openapi => { ok => 1, live => $result->{live} ? 1 : 0, settings => $plugin->settings } );
+        _save_or_check( $c, $plugin, $settings, $b->{check} );
     } catch {
         _fail( $c, 400, "$_" );
     };

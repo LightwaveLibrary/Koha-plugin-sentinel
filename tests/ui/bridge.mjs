@@ -4,7 +4,7 @@
 //
 //   node tests/ui/bridge.mjs <state dir> <port>
 import http from "node:http";
-import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { execFileSync, execFile } from "node:child_process";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -90,6 +90,61 @@ const AI_ANSWER = {
   ],
 };
 
+// Runs the plugin's own Staff.pm on a made-up web log. There is no Koha
+// database here, so jobs and cron runs are filled in afterwards.
+const staffOn = { logins: 0, addresses: 0, burst: 0 };
+const staffAlerts = () => ({ mail: settings.alerts?.enabled && settings.alerts.to.length ? 1 : 0, on: staffOn, ready: { logins: fake.failureLog ? "" : "no_failure_log", addresses: "", burst: "" } });
+const STAFF_AI_ANSWER = {
+  verdict: "watch", headline: "One program read many item records during the night",
+  summary: "Staff activity looks ordinary for a library. One script stands out, and Koha does not note wrong passwords.",
+  findings: [{ kind: "suspicious", severity: "medium", title: "ADDR-1 made hundreds of API calls within minutes", detail: "A script at ADDR-1 made most of the API calls. This can be a planned export. Ask whoever runs your scripts whether they know it.", addresses: ["ADDR-1"] }],
+  advice: [
+    { preference: "AuthFailureLog", title: "Have Koha note wrong passwords", detail: "Without it, nobody can see someone guessing passwords. It has no drawback for staff." },
+    { preference: "none", title: "Ask who runs the script", detail: "If nobody knows it, change the password of the account it uses." },
+  ],
+};
+// Runs the plugin's own StaffAi.pm on the log staffActivity wrote.
+const staffAi = (call, args) => new Promise((resolve) => {
+  const child = execFile("perl", ["-I", root, "-I", path.join(root, "tests/plugin/stubs"), "-MJSON::PP", "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi", "-e", `
+    local $/; my $a = decode_json(<STDIN>);
+    $Koha::Plugin::Com::LightwaveLibrary::Sentinel::Ai::API = delete $a->{api};
+    my %p = ( TwoFactorAuthentication => "enabled", FailedLoginAttempts => "", AuthFailureLog => 0, BorrowersLog => 1 );
+    my $r = eval { Koha::Plugin::Com::LightwaveLibrary::Sentinel::StaffAi->can("${call}")->( %$a, pref => sub { $p{ $_[0] } }, koha => { version => "25.05.17" } ) };
+    print encode_json( $r // { error => "$@" } );`], (err, out) => resolve(err ? { error: String(err) } : JSON.parse(out)));
+  child.stdin.end(JSON.stringify({ api: `http://127.0.0.1:${port}/openai`, key: aiKey, log_files: [path.join(stateDir, "plack.log")], hosts: { "staff.example.org": "staff" }, names: ["lightwave"], seen: [], library: [], ...args }));
+});
+const staffActivity = (secs) => new Promise((resolve) => {
+  const now = Math.floor(Date.now() / 1000), M = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), two = (n) => String(n).padStart(2, "0");
+  const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
+  const out = [];
+  const add = (ago, ip, p, ua = chrome, ref = "-") => { const d = new Date((now - ago) * 1000); out.push([ago, `${ip} - - [${two(d.getUTCDate())}/${M[d.getUTCMonth()]}/${d.getUTCFullYear()}:${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} +0000] "GET ${p} HTTP/1.1" 200 100 "${ref}" "${ua}"\n`]); };
+  const pages = ["circ/circulation.pl", "circ/circulation.pl", "circ/returns.pl", "catalogue/search.pl", "cataloguing/addbiblio.pl", "members/member.pl", "tools/stage-marc-import.pl", "reports/guided_reports.pl", "acqui/acqui-home.pl", "admin/preferences.pl", "mainpage.pl"];
+  for (let i = 0; i < 900; i++) add(60 + i * 90, `10.20.0.${11 + (i % 5)}`, "/intranet/" + pages[(i * 7) % pages.length]);
+  for (let i = 0; i < 300; i++) add(90 + i * 270, `10.20.0.${11 + (i % 5)}`, "/api/v1/app.pl/api/v1/patrons", chrome, "https://staff.example.org/cgi-bin/koha/members/members-home.pl");
+  for (let i = 0; i < 420; i++) add(1800 + (i % 90), "10.20.0.40", "/api/v1/app.pl/api/v1/biblios", "python-requests/2.32.3");
+  for (let i = 0; i < 640; i++) add(3000 + (i % 100), "10.20.0.41", "/api/v1/app.pl/api/v1/items", "libwww-perl/6.77");
+  for (let i = 0; i < 24; i++) add(5000 + i * 9, "10.20.0.13", "/intranet/svc/new_bib", "MarcEdit/7.7");
+  for (let i = 0; i < 2600; i++) add(30 + i * 32, `198.51.100.${i % 60}`, "/opac/opac-search.pl");
+  const file = path.join(stateDir, "plack.log");
+  writeFileSync(file, out.sort((a, b) => b[0] - a[0]).map((x) => x[1]).join(""));
+  const child = execFile("perl", ["-I", root, "-I", path.join(root, "tests/plugin/stubs"), "-MJSON::PP", "-MKoha::Plugin::Com::LightwaveLibrary::Sentinel::Staff", "-e", `
+    package Gate; sub admin { return { ok => 1, json => { result => { events => $_[2] =~ /10\\.20\\.0\\.40/ ? [ { user_agent => "python-requests/2.32.3" } ] : [] } } } }
+    package main; local $/; my $a = decode_json(<STDIN>); $a->{gatekeeper} = bless {}, "Gate";
+    print encode_json( Koha::Plugin::Com::LightwaveLibrary::Sentinel::Staff::report(%$a) );`], (err, text) => {
+    if (err) return resolve({ error: String(err) });
+    const r = JSON.parse(text);
+    r.jobs = [{ type: "update_elastic_index", jobs: 214, records: 5310, waiting: 1, running: 1, failed: 0, last: now - 40 }, { type: "marc_import_commit_batch", jobs: 3, records: 1840, waiting: 0, running: 0, failed: 1, last: now - 5200 }, { type: "batch_item_record_modification", jobs: 2, records: 96, waiting: 0, running: 0, failed: 0, last: now - 9000 }];
+    const ran = { "fines.pl": [1, 30000], "overdue_notices.pl": [1, 29000], "process_message_queue.pl": [96, 700], "cleanup_database.pl": [1, 28000], "build_holds_queue.pl": [24, 1500] };
+    for (const p of r.programs) { if (ran[p.name]) [p.runs, p.last] = [ran[p.name][0], now - ran[p.name][1]]; if (["background_jobs_worker.pl", "es_indexer_daemon.pl"].includes(p.name)) p.running = 1; }
+    r.programs.push({ name: "nightly_sis_sync.pl", group: "other", running: 0, runs: 1, last: now - 31000 });
+    r.koha = { version: "25.05.17", two_factor: "enabled", two_factor_key: 1, staff_accounts: 42, staff_two_factor: 9, lock_after: 0, failure_log: fake.failureLog ? 1 : 0 };
+    r.alerts = staffAlerts();
+    resolve(r);
+  });
+  child.stdin.end(JSON.stringify({ secs, log_files: [file], settings, cron_log: 1, proc: "/nonexistent" }));
+});
+
+const staff = () => admin("POST", "/api/v1/staff", { forwarded: "198.18.77.7", library: ["198.18.78.0/28"] });
 let upload = null;   // settings arriving in parts
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -113,7 +168,7 @@ http.createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer sk-dev-0123456789abcdef") return send(401, { error: { message: "Incorrect API key provided" } });
     if (req.method === "POST") { aiAsked = json; aiPolls = 0; return send(200, { id: "resp_dev0123456789", status: "queued" }); }
     if (url.pathname.includes("/models/")) return send(200, { id: "dev" });
-    return send(200, ++aiPolls < 2 ? { status: "in_progress" } : { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(AI_ANSWER) }] }] });
+    return send(200, ++aiPolls < 2 ? { status: "in_progress" } : { status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(aiAsked?.text?.format?.name === "staff_report" ? STAFF_AI_ANSWER : AI_ANSWER) }] }] });
   }
   if (!url.pathname.startsWith(API)) return send(404, { error: "not found" });
   // Stand-in for a web firewall in front of Koha (ModSecurity, as in
@@ -124,7 +179,7 @@ http.createServer(async (req, res) => {
     return res.end("<html><head><style>:root{--color-bg-primary:#07354a}</style></head><body><h1>400 | Bad Request</h1><p>Too many arguments</p></body></html>");
   }
   if (req.method !== "GET" && req.headers["csrf-token"] !== "dev-token") return send(403, { error: "Wrong CSRF token" });
-  const p = url.pathname.slice(API.length);
+  const p = url.pathname.slice(API.length), check = json.check;
   const relay = (r) => r.ok ? send(200, r.json) : send(r.status === 400 ? 400 : r.status ? 500 : 503, { error: r.json?.error ?? "The gatekeeper is not running." });
   if (p === "/dashboard") {
     const r = await admin("GET", `/api/v1/dashboard?since=${Number(url.searchParams.get("since")) || 0}&window=300&limit=300&top=15`);
@@ -152,6 +207,11 @@ http.createServer(async (req, res) => {
   }
   if ((p === "/settings" && req.method === "PUT") || (p === "/settings/part" && json.policy)) {
     json.server = { ...settings.server, mode: json.server?.mode ?? settings.server.mode, upstream_timeout_secs: json.server?.upstream_timeout_secs };
+    await staff();
+    if (check) {
+      const v = await admin("POST", "/api/v1/config/validate", json);
+      return v.ok ? send(200, { ok: v.json.ok ? 1 : 0, checks: v.json.checks }) : send(400, { error: "The gatekeeper is not running." });
+    }
     const r = await admin("PUT", "/api/v1/config", json);
     if (!r.ok) return send(400, { error: r.json?.error ?? "The gatekeeper is not running." });
     settings = json; return send(200, { ok: 1, live: 1, settings });
@@ -165,6 +225,20 @@ http.createServer(async (req, res) => {
     execFileSync("python3", [path.join(root, "tests/ui/mktables.py"), path.join(root, "target/debug/koha-sentinel"), path.join(stateDir, "geo")]);
     return send(200, { ok: 1, month: "2026-12", bytes: 1 });
   }
+  if (p === "/staff-activity") { const r = await staffActivity(Number(url.searchParams.get("secs")) || 86400); return r.error ? send(500, r) : send(200, r); }
+  if (p === "/dev/staff") { if (json.mail !== undefined) settings.alerts = { enabled: json.mail, to: ["it@library.example.org"] }; if (json.log !== undefined) fake.failureLog = json.log; return send(200, {}); }
+  if (p === "/staff-alerts") {
+    const now = staffAlerts();
+    if (json.on && (!now.mail || now.ready[json.kind])) return send(400, { error: "This alert can't work yet. Reload the page to see what it needs." });
+    staffOn[json.kind] = json.on ? 1 : 0; return send(200, staffAlerts());
+  }
+  if (p === "/known-bad" && req.method === "POST") {
+    if (fake.offline) return send(500, { error: "Could not download the list of known-bad networks from Spamhaus (HTTP 503). The server needs to reach www.spamhaus.org over HTTPS." });
+    mkdirSync(path.join(stateDir, "geo"), { recursive: true });
+    writeFileSync(path.join(stateDir, "geo", "known-bad.txt"), "198.18.99.0/24\n198.18.100.0/24\n");
+    return send(200, { ok: 1, entries: 2 });
+  }
+  if (p === "/alerts/test" && req.method === "POST") return fake.offline ? send(500, { error: "Connection refused" }) : send(200, { ok: 1, sent: json.to.length });
   if (p === "/ai") return send(200, { key_set: aiKey ? 1 : 0 });
   if (p === "/ai/key") {
     if (json.key && json.key !== "sk-dev-0123456789abcdef") return send(400, { error: "OpenAI did not accept this key, so it was not saved." });
@@ -172,6 +246,10 @@ http.createServer(async (req, res) => {
   }
   if (p === "/ai/report") {
     const r = req.method === "POST" ? await ai("start", { secs: json.secs, lang: json.lang }) : await ai("report", { id: url.searchParams.get("id"), home: ["US"] });
+    return r.error ? send(500, r) : send(200, r);
+  }
+  if (p === "/staff-ai") {
+    const r = req.method === "POST" ? await staffAi("start", { secs: json.secs, lang: json.lang, preview: json.preview }) : await staffAi("report", { id: url.searchParams.get("id") });
     return r.error ? send(500, r) : send(200, r);
   }
   if (p === "/dev/ai-asked") return send(200, aiAsked ?? {});

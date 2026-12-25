@@ -45,6 +45,16 @@ await clickButton("Allowed"); await wait(300);
     check("then its allowed rows leave the table", await page.evaluate((ip) => ![...document.querySelectorAll(".feed tbody tr")].some((r) => r.cells[1].querySelector(".ks-mono").textContent === ip && r.querySelector("td:nth-child(3)").textContent.includes("Allowed")), ip));
   }
 }
+await page.setViewport({ width: 820, height: 1180 }); await wait(300);
+{
+  const cut = await page.$$eval(".feed .acts", (cells) => { const box = document.querySelector(".feed").getBoundingClientRect(); return cells.filter((c) => [...c.querySelectorAll("button")].some((b) => b.getBoundingClientRect().right > box.right + 1 || b.offsetWidth > 180)).length; });
+  check("on a tablet the feed's buttons are whole and no wider than they need", cut === 0, cut + " rows");
+  const wide = await page.$$eval(".groups", (t) => t.filter((x) => x.getBoundingClientRect().right > x.closest(".ks-card").getBoundingClientRect().right).length).catch(String);
+  check("and the crawler groups stay inside their card", wide === 0, String(wide));
+  check("the Under-attack tile is not coloured like an Attack tag", await page.$eval(".tile.attack:not(.on)", (e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelectorAll(".tile")[1]).backgroundColor));
+  await shot("live-tablet");
+}
+await page.setViewport({ width: 1320, height: 900 });
 await clickButton("Stopped"); await wait(300);
 check("top offenders listed", (await page.$$eval(".ks-grid2 .ks-card:first-child tbody tr", (r) => r.length)) > 2);
 // Crawler-group members carry a tag instead of a Block button, so use the first row that has one.
@@ -74,9 +84,45 @@ check("? bubble opens on keyboard focus", (await page.$$eval('[role="tooltip"]',
   check("the Logs tab itself starts unfiltered", (await page.$eval('.filters input[placeholder="198.51.100.0/24"]', (i) => i.value)) === "");
 }
 
+console.log("Staff activity");
+await tab("Staff activity"); await wait(1500);
+{
+  const rows = await page.$$eval(".clients tbody tr", (r) => r.map((x) => [...x.cells].map((c) => c.textContent.trim())));
+  const row = (ip) => rows.find((r) => r[0] === ip) ?? [];
+  check("a program over the limit at the catalog address stands out", row("10.20.0.40")[2] === "Catalog address" && row("10.20.0.40")[6] === "Over the limit", JSON.stringify(row("10.20.0.40")));
+  check("a busier one at the staff address has no limit", row("10.20.0.41")[2] === "Staff address" && row("10.20.0.41")[6] === "No limit", JSON.stringify(row("10.20.0.41")));
+  check("it says how to fix that", (await text(".clients .ks-note.warn")).includes("Trusted applications"));
+  check("readers' requests are counted apart", (await page.$$eval(".tiles .tile", (t) => t.map((x) => x.textContent)))[3].includes("Catalog requests"));
+  check("background jobs are listed", (await text(".jobs")).includes("Marc import commit batch"));
+  const all = await page.$$eval(".programs tbody tr", (r) => r.length);
+  check("Koha's own programs are explained", all > 40 && (await text(".programs")).includes("Calculates fines on overdue items."));
+  const dev = (b) => page.evaluate((u, x) => fetch(u, { method: "POST", body: x, headers: { "CSRF-TOKEN": "dev-token" } }), "/api/v1/contrib/sentinel/dev/staff", JSON.stringify(b));
+  const refresh = async () => { await clickButton("Refresh"); await wait(1500); };
+  const setting = (id) => text(`[data-setting="${id}"]`);
+  const box = (k) => page.$eval(`[data-alert="${k}"] input`, (i) => [i.checked, i.disabled].join());
+  check("Koha's own sign-in settings are shown with what they mean", /Optional.*9 of 42 accounts/s.test(await setting("two")) && /Off.*could then lock that account/s.test(await setting("lock")) && (await setting("version")).includes("25.05.17"), await text(".signin"));
+  check("each links to the setting in Koha", (await page.$$eval(".signin a", (a) => a.map((x) => x.getAttribute("href").split("searchfield=")[1]).join())) === "TwoFactorAuthentication,FailedLoginAttempts,AuthFailureLog");
+  check("staff alerts are off and say what they need first", (await box("burst")) === "false,true" && (await text(".staffalerts")).includes("First turn on e-mail alerts"));
+  await dev({ mail: true }); await refresh();
+  check("one that can't work can't be turned on", (await box("logins")) === "false,true" && (await box("addresses")) === "false,false" && (await text('[data-alert="logins"]')).includes("AuthFailureLog"));
+  await dev({ log: true }); await refresh();
+  await page.$eval('[data-alert="logins"] input', (i) => i.click()); await wait(500); await refresh();
+  check("a switch is kept", (await box("logins")) === "true,false" && (await box("addresses")) === "false,false");
+  await dev({ log: false }); await refresh();
+  check("one that stopped working says so and can be turned off", (await box("logins")) === "true,false" && !!(await page.$('[data-alert="logins"] .ks-note.warn')));
+  await shot("staff");
+  await page.$eval(".programs .ks-switch input", (i) => i.click()); await wait(200);
+  check("and can be narrowed to those seen", (await page.$$eval(".programs tbody tr", (r) => r.length)) === 8);
+  await page.setViewport({ width: 390, height: 844 }); await wait(300);
+  check("the tab fits a phone", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await shot("staff-phone");
+  await page.setViewport({ width: 1320, height: 900 });
+  await dev({ mail: false, log: false });
+}
+
 console.log("Settings");
 await tab("Settings");
-check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch):not(.apiswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
+check("rule switches reflect saved state (all on)", await page.$$eval(".switchrow:not(.dbswitch):not(.cabswitch):not(.apiswitch):not(.alertswitch) input", (i) => i.length >= 7 && i.every((x) => x.checked)));
 check("public API protection starts off", await page.$eval(".apiswitch input", (i) => !i.checked));
 check("the login limit shows 10 per five minutes", await page.$$eval(".field", (fs) => fs.some((f) => /^\s*Login attempts/.test(f.textContent) && f.querySelector("input[type=number]")?.value === "10")));
 check("nothing to save at first", (await text(".savebar .msg")) === "All changes are saved.");
@@ -298,6 +344,22 @@ console.log("Ai Log Analysis");
   check("the report is still there afterwards", !!(await page.$(".ai .headline")));
   const ip = await text(".ai .addr .ks-mono"); await page.click(".ai .addr .ks-mono"); await wait(1000);
   check("its addresses open in the log", await page.$$eval(".results tbody tr td:nth-child(2) .ks-mono", (c, ip) => c.length > 0 && c.every((x) => x.textContent.trim() === ip), ip));
+  await tab("Staff activity"); await wait(1800);
+  const askedNow = () => page.evaluate(async () => await (await fetch("/api/v1/contrib/sentinel/dev/ai-asked")).json());
+  check("the staff report says what is sent before anything is", /What OpenAI receives:.*What it never receives:.*IP addresses/s.test(await text(".staffai")) && (await askedNow()).text.format.name === "log_report");
+  await clickButton("Show exactly what is sent"); await wait(1500);
+  const shown = await text(".staffai .preview");
+  check("and can show it, still without sending", shown.includes('"ADDR-1"') && (await askedNow()).text.format.name === "log_report", shown.slice(0, 200));
+  await shot("staff-ai-preview");
+  await clickButton("Hide"); await clickButton("Ai Staff Log Analysis");
+  await page.waitForSelector(".ai .headline", { timeout: 20000 });
+  const staffAsked = await askedNow();
+  const leak = staffAsked.input.match(/(?<![\/\d.])\d{1,3}(\.\d{1,3}){3}|Windows NT|example\.org|lightwave/i);
+  check("no address, full browser string or library name was sent", !leak && JSON.parse(staffAsked.input).addresses[0].label === "ADDR-1", leak?.[0]);
+  check("what was shown is what was sent", JSON.stringify(Object.keys(JSON.parse(shown)).sort()) === JSON.stringify(Object.keys(JSON.parse(staffAsked.input)).sort()));
+  check("the staff report has real addresses, advice and a link to Koha's setting", !/ADDR-/.test(await text(".ai")) && (await page.$$eval(".ai .advice li", (l) => l.length)) === 2 && (await page.$eval(".ai .advice a", (a) => a.href)).endsWith("searchfield=AuthFailureLog"));
+  check("and no button that blocks or changes anything", (await page.$$eval(".ai button", (b) => b.map((x) => x.textContent.trim()).join())) === "Close");
+  await shot("staff-ai");
   await tab("Settings"); await wait(300); await clickButton("Remove key"); await wait(500);
   await tab("Logs"); await wait(800);
   check("removing the key grays the button out again", (await button()).off);
@@ -320,15 +382,63 @@ check("status pill explains", (await text(".top .ks-badge")).startsWith("Running
 await shot("setup");
 await page.evaluate(() => fetch("/api/v1/contrib/sentinel/dev/fake", { method: "POST", headers: { "CSRF-TOKEN": "dev-token" }, body: JSON.stringify({ apache: 1 }) }));
 
+await clickButton("Check again"); await wait(800);
+check("once connected, the setup script is out of the way", !(await page.$(".steps .cmd")) && (await text(".steps .script")).includes("Run it once more"));
+await clickButton("Show shell script"); await wait(200);
+check("and one button shows it", (await text(".steps .cmd pre")).includes("KOHA_SENTINEL_SETUP"));
+await shot("setup-again");
+
 console.log("Languages");
 const KEYLIKE = /\b(?:[a-z]+_){1,3}[a-z0-9]+\b/g;
+console.log("New protections and the safety check");
+{
+  await page.goto(URL + "?view=settings", { waitUntil: "networkidle0" }); await wait(600);
+  const pickMode = (name, value) => page.evaluate((n, v) => document.querySelector(`input[name="${n}"][value="${v}"]`).click(), name, value);
+  const report = () => page.evaluate(() => document.querySelector(".report")?.textContent.replace(/\s+/g, " ") ?? "");
+  const buttons = () => page.$$eval(".report button", (b) => b.map((x) => x.textContent.trim()));
+  const stored = () => page.evaluate(async () => (await (await fetch("/api/v1/contrib/sentinel/settings")).json()).settings);
+  const lines = (label, v) => page.evaluate((l, text) => { const t = [...document.querySelectorAll("textarea")].find((x) => x.getAttribute("aria-label") === l); t.value = text; t.dispatchEvent(new Event("input", { bubbles: true })); }, label, v);
+  const saveIt = async () => { await clickButton("Save changes"); await wait(1500); };
+  check("the new protections start off", (await page.$$eval('input[name="ks-probes"]:checked, input[name="ks-knownbad"]:checked', (i) => i.map((x) => x.value).join())) === "off,off" && !(await page.$eval(".alertswitch input", (i) => i.checked)));
+  await clickButton("Run safety check"); await wait(1200);
+  check("the safety check can be run at any time", /Nothing stands in the way|look at this first/.test(await report()) && /address(es)? your library uses/.test(await report()), await report());
+  await pickMode("ks-probes", "block"); await pickMode("ks-knownbad", "block"); await wait(200);
+  check("a change clears the old report", (await report()) === "");
+  await saveIt();
+  check("Block without watching first is asked about", /without watching first/.test(await report()) && (await buttons()).includes("Save anyway"), await report());
+  check("the warning about the server script names the button that shows it", /You can save now/.test(await report()) && /“Show shell script”/.test(await report()) && !/\{\w+\}/.test(await report()), await report());
+  check("and the report is brought into view", await page.$eval(".report", (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }));
+  check("and nothing is saved yet", !((await stored()).policy.probes?.mode === "block"));
+  await shot("safety-check-warning");
+  await clickButton("Save anyway"); await wait(1500);
+  check("Save anyway saves", (await stored()).policy.probes.mode === "block" && (await stored()).policy.known_bad.mode === "block" && (await text(".savebar .msg")).startsWith("Saved."), await text(".savebar .msg"));
+  check("the list was fetched on the way", /networks on the list/.test(await page.$eval(".knownbad", (e) => e.textContent)) || /not been downloaded/.test(await page.$eval(".knownbad", (e) => e.textContent)));
+  await wait(6200);
+  const denied = (await stored()).policy.deny_cidrs;
+  await lines("Always blocked networks", [...denied, "198.18.77.0/24"].join("\n")); await wait(200);
+  await saveIt();
+  check("blocking the staff's own address is refused, with the address and rule", /could lock people out/.test(await report()) && /198\.18\.77\.7/.test(await report()) && !(await buttons()).includes("Save anyway"), await report());
+  check("nothing was saved", (await stored()).policy.deny_cidrs.length === denied.length);
+  await shot("safety-check-stop");
+  await clickButton("Discard changes"); await wait(300);
+  await page.evaluate(() => document.querySelector(".alertswitch input").click()); await wait(200); await saveIt();
+  check("alerts need an address", /no address to send them to/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  await lines("Send to", "it@library.example.org\nnot an address"); await saveIt();
+  check("a mistyped one is named", /"not an address"/.test(await text(".savebar .msg")), await text(".savebar .msg"));
+  await lines("Send to", "it@library.example.org"); await wait(200); await clickButton("Send a test"); await wait(600);
+  check("a test mail can be sent before saving", /Test sent/.test(await page.$eval(".alerts", (e) => e.textContent)));
+  await saveIt(); if ((await buttons()).includes("Save anyway")) { await clickButton("Save anyway"); await wait(1500); }
+  check("alerts save", (await stored()).alerts?.enabled === true, await text(".savebar .msg"));
+  await shot("settings-new");
+}
+
 for (const [lang, live, settings] of [["es-ES", "En directo", "Ajustes"], ["fr-FR", "En direct", "Réglages"], ["cy-GB", "Byw", "Gosodiadau"], ["gd", "Beò", "Roghainnean"], ["ga", "Beo", "Socruithe"]]) {
-  for (const view of ["live", "logs", "settings", "advanced", "setup"]) {
+  for (const view of ["live", "logs", "staff", "settings", "advanced", "setup"]) {
     await page.goto(URL + `?view=${view}&lang=${lang}`, { waitUntil: "networkidle0" });
     await wait(view === "live" ? 2500 : 900);
     if (view === "advanced") await page.evaluate(() => document.querySelector(".rule .name")?.click());
     const body = await page.$eval("#koha-sentinel", (e) => e.innerText);
-    const leaks = (body.match(KEYLIKE) || []).filter((w) => !/^(koha|opac|cgi|ks|search|rate|catalog|deep|ai|no|under|verified|facet|scripted|api|overall)/.test(w));
+    const leaks = (body.replace(/[\w.-]+\.p[lm]\b/g, "").match(KEYLIKE) || []).filter((w) => !/^(koha|opac|cgi|ks|search|rate|catalog|deep|ai|no|under|verified|facet|scripted|api|overall)/.test(w));
     if (view === "live") check(`${lang}: tabs translated`, ((t) => t.includes(live) && t.includes(settings))(await page.$$eval('[role="tab"]', (t) => t.map((x) => x.textContent.trim()))));
     check(`${lang} ${view}: no untranslated keys showing`, leaks.length === 0, leaks.slice(0, 5).join(", "));
   }

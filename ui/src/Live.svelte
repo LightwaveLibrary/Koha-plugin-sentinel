@@ -76,7 +76,7 @@
   const stoppedTotal = $derived(Math.max(0, (totals?.challenge ?? 0) - (totals?.solved ?? 0)) + (totals?.deny ?? 0) + (totals?.throttle ?? 0));
   const reached = $derived(data?.stats?.reached ?? []);
   const reachedSum = $derived(reached.reduce((a, r) => a + r.count, 0));
-  const ATTACK = { "sql-injection": "atk_sql", xss: "atk_xss" };
+  const ATTACK = { "sql-injection": "atk_sql", xss: "atk_xss", "exploit-probe": "atk_probe", "known-bad": "atk_bad" };
   const WHY = { pass: "reach_pass", default: "reach_default", "allow-list": "reach_allow_list", api: "reach_api", "verified-search-engines": "reach_verified", monitor: "reach_monitor" };
   const whyLabel = (w) => (WHY[w] ? T(WHY[w]) : String(w).startsWith("app: ") ? T("why_app", { name: String(w).slice(5) }) : w);
   const pageLabel = (p) => ({ home: T("page_home"), search: T("page_search"), record: T("page_record"), api: T("page_api"), account: T("page_account") })[p] || T("page_other");
@@ -330,7 +330,7 @@
                 <td class="ks-mono">{clock(e.ts)}</td>
                 <td title={e.forwarded ? T("forwarded_title", { chain: e.forwarded }) : ""}><span class="ks-mono">{e.ip}</span>{#if e.country}<span class="cc" title={placeTitle(e)}>{e.country}</span>{/if}{#if e.vpn}<span class="vpn" class:sure={e.vpn.sure} title={T(e.vpn.sure ? "vpn_title" : "vpn_maybe_title", { network: e.vpn.network })}>{T(e.vpn.sure ? "vpn_tag" : "vpn_maybe_tag")}</span>{/if}{#if e.city || e.region}<div class="place">{placeTitle(e)}</div>{/if}</td>
                 <td><span class="ks-badge {a.tone}">{T(a.key)}</span>{#if e.monitor}<span class="would" title={T("not_enforced_title")}>{T("not_enforced")}</span>{/if}</td>
-                <td>{why(e)}{#if ATTACK[e.rule]}<span class="attack" title={T("atk_title", { type: T(ATTACK[e.rule]) })}>{T("atk_tag")}</span>{/if}</td>
+                <td>{why(e)}{#if ATTACK[e.rule]}<span class="attack" title={T(e.rule === "exploit-probe" || e.rule === "known-bad" ? "atk_title_probe" : "atk_title", { type: T(ATTACK[e.rule]) })}>{T("atk_tag")}</span>{/if}</td>
                 <td class="ks-clip ks-mono" title="{e.method} {e.path}{e.query ? '?' + e.query : ''}">{e.method} {e.path}{e.query ? "?" + e.query : ""}</td>
                 <td class="ks-clip" title={e.user_agent}>{e.user_agent || T("none_sent")}</td>
                 <td class="nowrap acts">
@@ -354,7 +354,9 @@
 <style>
   tr.leaving { opacity: 0.45; transition: opacity 3.5s ease-in; }
   .nowrap { white-space: nowrap; }
-  .acts .ks-btn { display: block; width: 100%; }
+  /* !important: the shared button style names the page's id, which wins over
+     a class. Without it both buttons take the full width side by side. */
+  .acts .ks-btn { display: flex !important; justify-content: center; width: 100%; }
   .acts .ks-btn + .ks-btn { margin-top: 4px; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .proxy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
@@ -373,11 +375,12 @@
   .tile.attack.on .v { color: var(--ks-stop); }
   .ua { color: var(--ks-muted); font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .groups .gua { max-width: 640px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  @media (max-width: 1100px) { .groups .gua { max-width: 42vw; } }
   .groups .cc:first-child { margin-left: 0; }
   .groups td.r { white-space: nowrap; vertical-align: top; }
   .place { font-size: 11px; color: var(--ks-muted); max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cc { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ks-muted); border: 1px solid var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
-  .attack { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--ks-stop); border-radius: 4px; padding: 0 5px; }
+  span.attack { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--ks-stop); border-radius: 4px; padding: 0 5px; }
   .vpn { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ks-muted); border: 1px dashed var(--ks-line-strong); border-radius: 4px; padding: 0 4px; }
   .vpn.sure { color: var(--ks-check); background: var(--ks-check-soft); border: 1px solid transparent; }
   .would { margin-left: 6px; font-size: 11.5px; color: var(--ks-muted); }

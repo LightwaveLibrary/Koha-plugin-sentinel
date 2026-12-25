@@ -9,25 +9,26 @@ import { countryName } from "./countries.js";
  * Has a report made about the last secs seconds. The answer names addresses
  * by labels (ADDR-1); the real ones stay on this side and are put back here.
  */
-export async function analyse(secs, { every = 2500, limit = 300000 } = {}) {
-  const job = await post("/ai/report", { secs, lang: LANG });
+export async function analyse(secs, { path = "/ai/report", every = 2500, limit = 300000 } = {}) {
+  const job = await post(path, { secs, lang: LANG });
   const until = Date.now() + limit;
   while (Date.now() < until) {
     await new Promise((r) => setTimeout(r, every));
-    const r = await get("/ai/report?id=" + encodeURIComponent(job.id));
+    const r = await get(path + "?id=" + encodeURIComponent(job.id));
     if (r.status === "done") return { ...named(r.report, job.labels), from: job.from, to: job.to, requests: job.requests, compared: job.compared };
   }
   throw new Error(T("ai_slow"));
 }
 
 export function named(report, labels) {
-  const real = (s) => s.replace(/\b(?:ADDR|NET)-\d+\b/g, (l) => labels[l] ?? l);
+  const real = (s) => s.replace(/\b(?:ADDR|NET|PROG)-\d+\b/g, (l) => labels[l] ?? l);
   return {
     ...report,
     headline: real(report.headline),
     summary: real(report.summary),
     findings: report.findings.map((f) => ({ ...f, title: real(f.title), detail: real(f.detail), addresses: [...new Set(f.addresses.map((l) => labels[l]).filter(Boolean))] })),
-    recommendations: report.recommendations.map((r) => ({ ...r, reason: real(r.reason) })),
+    recommendations: (report.recommendations ?? []).map((r) => ({ ...r, reason: real(r.reason) })),
+    advice: (report.advice ?? []).map((a) => ({ ...a, title: real(a.title), detail: real(a.detail) })),
   };
 }
 
@@ -38,7 +39,7 @@ const RULES = {
 const NAMES = {
   mode: "protection", strictness: "profile_title", pass_budget: "f_pass_budget", reject_automation: "reject_automation",
   "limit:search": "ai_limit_search", "limit:catalog": "ai_limit_catalog", "limit:everything": "ai_limit_everything",
-  not_found_block: "nf_auto", not_found_after: "ai_not_found_after", trap: "trap_auto", cloud_check: "cloud_auto", public_api: "pa_auto", injection: "inj_title", country_auto_block: "cab_auto",
+  not_found_block: "nf_auto", not_found_after: "ai_not_found_after", trap: "trap_auto", cloud_check: "cloud_auto", public_api: "pa_auto", injection: "inj_title", probes: "pr_title", known_bad: "kb_title", country_auto_block: "cab_auto",
   country_daily_limit: "ai_country_limit", under_attack_auto: "attack_auto", spike_level: "f_spike", check_country: "ai_check_country", block_country: "ai_block_country",
 };
 
@@ -47,7 +48,7 @@ export const settingName = (id) => T(id.startsWith("rule:") ? RULES[id.slice(5)]
 
 export function settingValue(id, v) {
   if (id === "mode") return T({ monitor: "mode_monitor", enforce: "mode_enforce" }[v] ?? "mode_off");
-  if (id === "injection") return T({ watch: "mode_monitor", block: "inj_block" }[v] ?? "mode_off");
+  if (id === "injection" || id === "probes" || id === "known_bad") return T({ watch: "mode_monitor", check: "kb_check", block: "inj_block" }[v] ?? "mode_off");
   if (id === "strictness") return `${v} (${T(`profile_${v}`)})`;
   if (id.endsWith("_country")) return `${countryName(v)} (${v})`;
   if (v === "on" || v === "off") return T(`ai_${v}`);
@@ -75,7 +76,7 @@ export function applySuggestions(d, list) {
     else if (id === "trap") d.policy.trap.enabled = on;
     else if (id === "cloud_check") d.policy.cloud_check.enabled = on;
     else if (id === "public_api") d.policy.public_api.enabled = on;
-    else if (id === "injection") d.policy.injection.mode = value;
+    else if (id === "injection" || id === "probes" || id === "known_bad") d.policy[id].mode = value;
     else if (id === "country_auto_block") d.policy.country_auto_block.enabled = on;
     else if (id === "country_daily_limit") d.policy.country_auto_block.requests = n;
     else if (id === "under_attack_auto") d.adaptive.enabled = on;

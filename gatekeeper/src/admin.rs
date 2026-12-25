@@ -2,7 +2,8 @@
 //! Listens on a private unix socket or loopback port and needs a bearer token.
 
 use crate::app::{App, Ban, Runtime, VERSION, parse_ban_target, plain};
-use crate::config::Config;
+use crate::config::{Config, Mode};
+use crate::safety::{self, Finding};
 use crate::policy::Verdict;
 use crate::proxy::{Body, BoxError, full};
 use crate::util::{now_secs, query_param};
@@ -80,6 +81,12 @@ fn status_json(app: &App) -> Value {
         "hot_rps": app.adaptive.last_rps.load(Relaxed),
         "difficulty": rt.cfg.challenge.difficulty,
         "rules": rt.policy.rule_names().iter().map(|r| r.to_string()).collect::<Vec<_>>(),
+        "attack_began": app.adaptive.began.load(Relaxed),
+        "attack_detected": app.adaptive.until.load(Relaxed) > now && rt.cfg.adaptive.enabled,
+        "problem": app.problem.lock().unwrap().clone(),
+        "known_bad": app.bad.status(now),
+        "staff_addresses": app.staff.samples(now).len(),
+        "needs_apache_lines": app.needs_apache_lines(),
         "in_flight": app.in_flight.load(Relaxed),
         "last_seq": app.events.last_seq(),
     })
@@ -93,6 +100,9 @@ pub fn ban_would_lock_out(app: &App, net: &ipnet::IpNet) -> Option<String> {
     }
     if app.relays.forwarded_through(net) {
         return Some(format!("{net} passes other visitors' addresses on, so it is a relay in front of Koha. Blocking it would block everyone who comes through it. Add it to Trusted proxies instead."));
+    }
+    if app.staff.overlaps(net, now_secs()) {
+        return Some(format!("{net} includes an address your library's staff use. Blocking it would shut them out of the catalog."));
     }
     let (share, total) = app.events.share_of(net);
     if total >= 50 && share >= 0.5 {
@@ -318,26 +328,22 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
         (&Method::GET, "/api/v1/config") => json_resp(StatusCode::OK, serde_json::to_value(&app.rt.load().cfg).unwrap_or(Value::Null)),
         (&Method::POST, "/api/v1/config/validate") => {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
-            match validate(&body) {
-                Ok(_) => json_resp(StatusCode::OK, json!({ "ok": true })),
-                Err(e) => json_resp(StatusCode::OK, json!({ "ok": false, "error": e })),
-            }
+            let checks = tokio::task::block_in_place(|| examine(&app, &body));
+            json_resp(StatusCode::OK, verdict(&checks))
         }
         // Validate, write atomically, then switch over. A bad config never lands.
         (&Method::PUT, "/api/v1/config") => {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
-            if let Err(e) = validate(&body) {
-                return bad(e);
-            }
-            if let Some(e) = country_lockout(&app, &body).or_else(|| relay_in_deny_list(&app, &body)) {
-                return bad(e);
+            let checks = tokio::task::block_in_place(|| examine(&app, &body));
+            if let Some(f) = checks.iter().find(|f| f.level == "stop") {
+                return json_resp(StatusCode::BAD_REQUEST, json!({ "error": f.text, "checks": checks }));
             }
             let tmp = app.config_path.with_extension("tmp");
             if let Err(e) = std::fs::write(&tmp, &body).and_then(|_| std::fs::rename(&tmp, &app.config_path)) {
                 return json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": format!("writing config: {e}") }));
             }
             match app.reload() {
-                Ok(()) => json_resp(StatusCode::OK, json!({ "ok": true })),
+                Ok(()) => json_resp(StatusCode::OK, json!({ "ok": true, "checks": checks })),
                 Err(e) => json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": e })),
             }
         }
@@ -345,6 +351,34 @@ pub async fn handle(app: Arc<App>, req: Request<Incoming>) -> Response<Body> {
             Ok(()) => json_resp(StatusCode::OK, json!({ "ok": true })),
             Err(e) => bad(e),
         },
+        // Where a member of staff is right now, as Koha's staff pages saw it:
+        // {"forwarded": "X-Forwarded-For", "cloudflare": "CF-Connecting-IP",
+        //  "library": ["branch networks"]}. Only the address is kept.
+        (&Method::POST, "/api/v1/staff") => {
+            let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
+            let Ok(v) = serde_json::from_slice::<Value>(&body) else { return bad("body must be JSON") };
+            if let Some(list) = v["library"].as_array() {
+                app.staff.set_library(list.iter().filter_map(|x| parse_ban_target(x.as_str()?.trim()).ok()).collect());
+            }
+            let mut h = http::HeaderMap::new();
+            for (from, to) in [("forwarded", "x-forwarded-for"), ("cloudflare", "cf-connecting-ip")] {
+                if let Some(x) = v[from].as_str().and_then(|s| HeaderValue::from_str(s).ok()) {
+                    h.insert(to, x);
+                }
+            }
+            let mut noted = None;
+            if h.contains_key("x-forwarded-for") {
+                let ip = app.rt.load().ips.resolve_with(None, &h, &app.relays.auto.load()).ip;
+                // Never a relay: that would exempt everyone behind it.
+                let net = ipnet::IpNet::from(ip);
+                if !ip.is_loopback() && !ip.is_unspecified() && !app.relay_trusted(&net) && !app.relays.forwarded_through(&net) {
+                    app.staff.note(ip, app.geo.lookup(&ip), now_secs());
+                    noted = Some(ip.to_string());
+                }
+            }
+            json_resp(StatusCode::OK, json!({ "ok": true, "noted": noted }))
+        }
+        (&Method::GET, "/api/v1/staff") => json_resp(StatusCode::OK, json!({ "seen": app.staff.outside(now_secs()) })),
         (&Method::GET, "/api/v1/bans") => json_resp(StatusCode::OK, json!({ "bans": app.bans.list() })),
         (&Method::POST, "/api/v1/bans") => {
             let body = match read_body(req).await { Ok(b) => b, Err(r) => return r };
@@ -495,8 +529,32 @@ fn relay_in_deny_list(app: &App, body: &[u8]) -> Option<String> {
     None
 }
 
-fn validate(body: &[u8]) -> Result<(), String> {
+fn build(body: &[u8]) -> Result<Runtime, String> {
     let text = std::str::from_utf8(body).map_err(|_| "config is not UTF-8".to_string())?;
-    let cfg = Config::parse(text).map_err(|e| e.to_string())?;
-    Runtime::build(cfg).map(|_| ())
+    Runtime::build(Config::parse(text).map_err(|e| e.to_string())?)
+}
+
+/// The safety check every change goes through before it takes effect.
+fn examine(app: &App, body: &[u8]) -> Vec<Finding> {
+    let new = match build(body) {
+        Ok(rt) => rt,
+        Err(e) => return vec![safety::stop("invalid", e)],
+    };
+    // A list downloaded a moment ago counts.
+    app.bad.refresh();
+    let mut out = Vec::new();
+    if new.cfg.server.mode != Mode::Off {
+        out.extend(country_lockout(app, body).map(|e| safety::stop("country", e)));
+        out.extend(relay_in_deny_list(app, body).map(|e| safety::stop("relay", e)));
+    }
+    let old = app.rt.load();
+    out.extend(safety::report(&new, &safety::Situation { staff: &app.staff, now: now_secs(), old: Some(&old), app: Some(app) }));
+    out
+}
+
+pub fn verdict(checks: &[Finding]) -> Value {
+    match checks.iter().find(|f| f.level == "stop") {
+        Some(f) => json!({ "ok": false, "error": f.text, "checks": checks }),
+        None => json!({ "ok": true, "checks": checks }),
+    }
 }

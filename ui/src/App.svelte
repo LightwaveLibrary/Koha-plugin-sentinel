@@ -1,11 +1,14 @@
 <script>
   import { onMount } from "svelte";
-  import { get, post, putSettings, setBase } from "./lib/api.js";
+  import { get, post, putSettings, checkSettings, setBase } from "./lib/api.js";
   import Live from "./Live.svelte";
   import Settings from "./Settings.svelte";
   import Advanced from "./Advanced.svelte";
   import Setup from "./Setup.svelte";
   import Logs from "./Logs.svelte";
+  import Staff from "./Staff.svelte";
+  import Report from "./lib/Report.svelte";
+  import { checkText, checkKey } from "./lib/checks.js";
   import { T } from "./lib/i18n.js";
   import { applySuggestions } from "./lib/ai.js";
   import { problems } from "./lib/validate.js";
@@ -17,6 +20,7 @@
   const TABS = [
     { id: "live", label: T("tab_live") },
     { id: "logs", label: T("tab_logs") },
+    { id: "staff", label: T("tab_staff") },
     { id: "settings", label: T("tab_settings") },
     { id: "advanced", label: T("tab_advanced") },
     { id: "setup", label: T("tab_setup") },
@@ -31,6 +35,7 @@
   // The last AI report, kept while the page is open so a look at Settings
   // doesn't lose it. It is stored nowhere else.
   let ai = $state({ report: null, busy: false, error: "" });
+  let staffAi = $state({ report: null, busy: false, error: "" });
   function reviewSuggestions(list) { applySuggestions(draft, list); saveError = ""; savedNote = ""; tab = "settings"; window.scrollTo(0, 0); }
 
   // Fill in lists a gatekeeper older than this page does not send yet, so
@@ -45,6 +50,9 @@
     s.policy.cloud_check = { enabled: true, extra_asns: [], exempt_asns: [], ...(s.policy.cloud_check ?? {}) };
     s.policy.public_api = { enabled: false, ...(s.policy.public_api ?? {}) };
     s.policy.injection = { mode: "watch", ...(s.policy.injection ?? {}) };
+    s.policy.known_bad = { mode: "off", ...(s.policy.known_bad ?? {}) };
+    s.policy.probes = { mode: "off", ...(s.policy.probes ?? {}) };
+    s.alerts = { enabled: false, to: [], ...(s.alerts ?? {}) };
     s.client_ip.trusted_proxies ??= [];
     s.policy.country_auto_block = { enabled: false, requests: 300, exempt: [], ...(s.policy.country_auto_block ?? {}) };
     s.policy.not_found_block = { enabled: true, after: 3, window_secs: 600, block_secs: 86400, ...(s.policy.not_found_block ?? {}) };
@@ -81,7 +89,31 @@
     setTimeout(loadSetup, 2000);
   }
 
-  async function save() {
+  // The safety check: nothing goes live before it passes. Warnings are asked
+  // about once; what would lock people out can't be saved at all.
+  let report = $state(null);
+  let checking = $state(false);
+  const accepted = new Set();
+  $effect(() => { JSON.stringify(draft); report = null; });
+
+  async function examine() {
+    const next = $state.snapshot(draft);
+    // The list is needed for a meaningful answer. If it can't be fetched the
+    // check says so.
+    if (next.policy.known_bad.mode !== "off" && setup?.status?.live && !setup.status.live.known_bad?.ready) {
+      try { await post("/known-bad"); } catch { /* reported as a missing list */ }
+    }
+    return checkSettings(next);
+  }
+
+  async function runCheck() {
+    checking = true; saveError = ""; savedNote = "";
+    try { report = { ...(await examine()), ask: false }; }
+    catch (e) { saveError = e.message; }
+    finally { checking = false; }
+  }
+
+  async function save(anyway = false) {
     // Plain answers for the common mistakes, before anything is sent.
     const found = problems($state.snapshot(draft), { home: setup?.status?.live?.country_main ?? [] });
     if (found.length) {
@@ -91,6 +123,13 @@
     }
     saving = true; saveError = ""; savedNote = "";
     try {
+      const warnings = (r) => (r.checks ?? []).filter((c) => c.level === "warn");
+      if (anyway) warnings(report ?? {}).forEach((c) => accepted.add(checkKey(c)));
+      const found = await examine();
+      const stop = (found.checks ?? []).find((c) => c.level === "stop");
+      if (stop) { report = found; saveError = checkText(stop); return; }
+      if (warnings(found).some((c) => !accepted.has(checkKey(c)))) { report = { ...found, ask: true }; return; }
+      report = null;
       const data = await putSettings($state.snapshot(draft));
       saved = withDefaults(data.settings);
       draft = structuredClone(withDefaults(data.settings));
@@ -115,10 +154,11 @@
       const keepMode = draft?.server?.mode;
       draft = structuredClone(withDefaults(data.settings));
       if (keepMode) draft.server.mode = keepMode;
+      if (saved?.alerts) draft.alerts = structuredClone($state.snapshot(saved.alerts));
       saveError = "";
     } catch (e) { saveError = e.message; return; }
     await save();
-    if (saveError) return;
+    if (saveError || report) return;
     try { await post("/start-over"); savedNote = T("start_over_done"); }
     catch { savedNote = T("start_over_saved_only"); }
     setTimeout(() => (savedNote = ""), 8000);
@@ -199,12 +239,17 @@
   {/each}
 </div>
 
+{#if setup?.status?.live?.problem}
+  <div class="ks-note error"><b>{T("sc_problem")}</b> {setup.status.live.problem}</div>
+{/if}
+
 <div role="tabpanel" aria-labelledby="ks-tab-{tab}">
   {#if tab === "live"}
     <Live {setup} goSetup={() => (tab = "setup")} {trustProxy} {alwaysBlock} {openLogs} />
   {:else if tab === "logs"}
     <Logs {setCountry} bind:ai review={draft ? reviewSuggestions : null} start={logStart} back={() => (tab = "live")} />
-
+  {:else if tab === "staff"}
+    <Staff bind:ai={staffAi} />
   {:else if tab === "setup"}
     <Setup bind:setup {version} {guides} reload={loadSetup} />
   {:else if loadError && setup?.status && !setup.status.installed_version}
@@ -221,6 +266,7 @@
 </div>
 
 {#if (tab === "settings" || tab === "advanced") && draft}
+  {#if report}<Report {report} {saving} saveAnyway={() => save(true)} close={() => (report = null)} />{/if}
   <div class="savebar" class:dirty>
     <div class="msg" aria-live="polite">
       {#if saveError}<span class="err">{T("not_saved", { reason: saveError })}</span>
@@ -228,8 +274,9 @@
       {:else if dirty}{T("unsaved")}
       {:else}{T("all_saved")}{/if}
     </div>
+    <button type="button" class="ks-btn" disabled={checking || saving} onclick={runCheck}>{checking ? T("sc_running") : T("sc_run")}</button>
     <button type="button" class="ks-btn" disabled={!dirty || saving} onclick={discard}>{T("discard")}</button>
-    <button type="button" class="ks-btn primary" disabled={!dirty || saving} onclick={save}>{saving ? T("saving") : T("save")}</button>
+    <button type="button" class="ks-btn primary" disabled={!dirty || saving} onclick={() => save()}>{saving ? T("saving") : T("save")}</button>
   </div>
 {/if}
 
@@ -249,6 +296,7 @@
     position: sticky; bottom: 0; z-index: 20; margin-top: 18px; display: flex; align-items: center; gap: 10px;
     padding: 12px 16px; background: var(--ks-surface); border: 1px solid var(--ks-line); border-radius: 10px;
   }
+  @media (max-width: 760px) { .savebar { flex-wrap: wrap; } .savebar .msg { flex-basis: 100%; } }
   .savebar.dirty { border-color: var(--ks-accent); box-shadow: 0 -2px 14px rgba(20, 60, 50, 0.1); }
   .savebar .msg { flex: 1; color: var(--ks-muted); font-size: 13px; min-width: 0; }
   .savebar .err { color: var(--ks-stop); font-weight: 600; }

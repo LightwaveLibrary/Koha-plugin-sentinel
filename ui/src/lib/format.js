@@ -2,6 +2,9 @@ import { LANG, T } from "./i18n.js";
 
 const nf = new Intl.NumberFormat(LANG);
 const cf = new Intl.NumberFormat(LANG, { notation: "compact", maximumFractionDigits: 1 });
+/** Where one of Koha's own system preferences is changed. */
+export const prefLink = (name) => "/cgi-bin/koha/admin/preferences.pl?op=search&searchfield=" + name;
+
 export const num = (n) => nf.format(n ?? 0);
 export const compact = (n) => ((n ?? 0) < 10000 ? nf.format(n ?? 0) : cf.format(n));
 

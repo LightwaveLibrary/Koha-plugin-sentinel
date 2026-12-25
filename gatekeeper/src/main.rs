@@ -4,6 +4,7 @@
 
 mod admin;
 mod app;
+mod badlist;
 mod challenge;
 mod clientip;
 mod cloud;
@@ -17,11 +18,13 @@ mod events;
 mod geo;
 mod history;
 mod policy;
+mod probe;
 mod proxy;
 mod publicapi;
 mod ratelimit;
 mod safety;
 mod server;
+mod staff;
 mod util;
 
 use app::{App, Runtime, VERSION};
@@ -49,6 +52,13 @@ enum Cmd {
     Check {
         #[arg(short, long)]
         config: PathBuf,
+        /// The gatekeeper's folder: also check that the file would not shut
+        /// out the staff addresses recorded there.
+        #[arg(long)]
+        state: Option<PathBuf>,
+        /// Print the whole report as JSON.
+        #[arg(long)]
+        json: bool,
     },
     /// Break-glass: switch protection off (everything passes straight
     /// through) and drop all manual blocks. Works on a running gatekeeper
@@ -89,8 +99,9 @@ const EXIT_RESTART: i32 = 75;
 fn main() {
     let cli = Cli::parse();
     match cli.cmd {
-        Cmd::Check { config } => match config::Config::load(&config).map_err(|e| e.to_string()).and_then(Runtime::build) {
-            Ok(rt) => println!("OK: instance {:?}, {} rules, mode {:?}", rt.cfg.instance, rt.cfg.rules.len(), rt.cfg.server.mode),
+        Cmd::Check { config, state, json } => match check(&config, state.as_deref(), json) {
+            Ok(None) => {}
+            Ok(Some(rt)) => println!("OK: instance {:?}, {} rules, mode {:?}", rt.cfg.instance, rt.cfg.rules.len(), rt.cfg.server.mode),
             Err(e) => {
                 eprintln!("error: {e}");
                 std::process::exit(1);
@@ -183,8 +194,32 @@ fn main() {
     }
 }
 
+/// The safety check without a running gatekeeper. None: already printed.
+fn check(config: &std::path::Path, state: Option<&std::path::Path>, json: bool) -> Result<Option<Runtime>, String> {
+    let built = config::Config::load(config).map_err(|e| e.to_string()).and_then(Runtime::build);
+    let mut checks = Vec::new();
+    match (&built, state) {
+        (Err(e), _) => checks.push(safety::stop("invalid", e.clone())),
+        (Ok(rt), Some(dir)) => {
+            let staff = staff::Staff::load(dir.join("staff.json"));
+            let old = config::Config::load(&dir.join(app::LAST_GOOD)).ok().and_then(|c| Runtime::build(c).ok());
+            checks = safety::report(rt, &safety::Situation { staff: &staff, now: util::now_secs(), old: old.as_ref(), app: None });
+        }
+        _ => {}
+    }
+    if json {
+        println!("{}", admin::verdict(&checks));
+        return Ok(None);
+    }
+    match checks.iter().find(|f| f.level == "stop") {
+        Some(f) => Err(f.text.clone()),
+        None => built.map(Some),
+    }
+}
+
 async fn run(config: PathBuf) -> i32 {
     inject::warm_up();
+    probe::warm_up();
     let app = match App::new(config) {
         Ok(a) => a,
         Err(e) => {

@@ -282,6 +282,7 @@ pub struct Query {
     pub before_ms: Option<u64>,
     pub net: Option<ipnet::IpNet>,
     pub actions: Vec<String>,
+    /// One rule, or several separated by commas without blanks.
     pub rule: Option<String>,
     pub country: Option<String>,
     /// `CC:Region`.
@@ -293,9 +294,6 @@ pub struct Query {
     pub text: Option<String>,
     pub limit: usize,
 }
-
-/// As a rule filter: every rule of the injection checks (see `inject`).
-const ANY_ATTACK: &str = "sql-injection,xss";
 
 impl Query {
     fn matches(&self, ev: &Value) -> bool {
@@ -318,7 +316,7 @@ impl Query {
                 return false;
             }
         }
-        if self.rule.as_deref().is_some_and(|r| r != s("rule") && !(r == ANY_ATTACK && matches!(s("rule"), "sql-injection" | "xss"))) {
+        if self.rule.as_deref().is_some_and(|r| r != s("rule") && !(!r.contains(' ') && r.split(',').any(|x| x == s("rule")))) {
             return false;
         }
         if self.country.as_deref().is_some_and(|c| !c.eq_ignore_ascii_case(s("country"))) {

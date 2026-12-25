@@ -2,11 +2,14 @@
 //! before they can take effect, with a reason an administrator can act on.
 
 use crate::clientip::parse_net;
-use crate::config::{Action, Config, RuleConfig};
+use crate::app::{App, Runtime};
+use crate::config::{Action, Config, InjectionMode, KnownBadMode, Mode, RuleConfig};
 use crate::dnsverify::DnsVerifier;
 use crate::policy::{Policy, RequestView, Verdict};
 use crate::ratelimit::RateLimiter;
+use crate::staff::Staff;
 use http::{HeaderMap, Method};
+use serde::Serialize;
 use std::future::Future;
 use std::net::IpAddr;
 use std::pin::pin;
@@ -155,6 +158,195 @@ fn check_apps(cfg: &Config) -> Result<(), String> {
         return Err(format!("The trusted applications list {total} addresses; the most allowed is {MAX_APP_ADDRESSES}."));
     }
     Ok(())
+}
+
+pub fn check_alerts(cfg: &Config) -> Result<(), String> {
+    let a = &cfg.alerts;
+    if a.enabled && a.to.is_empty() {
+        return Err("E-mail alerts are on, but there is no address to send them to.".into());
+    }
+    if a.to.len() > 10 {
+        return Err("Alerts can go to at most 10 e-mail addresses.".into());
+    }
+    for t in &a.to {
+        let ok = t.len() <= 254
+            && t.split_once('@').is_some_and(|(user, host)| {
+                !user.is_empty()
+                    && user.bytes().all(|b| b.is_ascii_alphanumeric() || b".!#$%&'*+/=?^_`{|}~-".contains(&b))
+                    && host.contains('.')
+                    && host.split('.').all(|l| !l.is_empty() && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+            });
+        if !ok {
+            return Err(format!("\"{t}\" is not an e-mail address."));
+        }
+    }
+    Ok(())
+}
+
+/// The rule that would keep someone at `ip` out of the catalog, if any. A
+/// browser check they can pass doesn't count.
+pub fn refused(policy: &Policy, ip: IpAddr, country: Option<&str>, region: Option<&str>) -> Option<String> {
+    let headers = HeaderMap::new();
+    for has_pass in [false, true] {
+        let (limiter, dns) = (RateLimiter::new(1024), DnsVerifier::disabled());
+        for (path, query) in VISIT {
+            let req = RequestView { method: &Method::GET, path, query, headers: &headers, user_agent: BROWSERS[0], ip, country, region, has_pass, under_attack: false, login: false };
+            let Some(d) = run_now(policy.evaluate(&req, &limiter, &dns, 1_000_000)) else { continue };
+            match d.verdict {
+                Verdict::Deny | Verdict::Throttle => return Some(d.rule.to_string()),
+                Verdict::Challenge if has_pass => return Some(d.rule.to_string()),
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+/// The country and region of a staff address, when known.
+fn at(rt: &Runtime, ip: IpAddr, country: Option<&str>) -> Option<String> {
+    refused(&rt.policy, ip, country, None)
+}
+
+/// Staff addresses that `new` would keep out of the catalog, each with the
+/// rule that does it.
+fn staff_refused(new: &Runtime, staff: &Staff, now: u64, lookup: impl Fn(&IpAddr) -> Option<String>) -> Vec<(IpAddr, Option<String>, String)> {
+    let mut out = Vec::new();
+    for (ip, country) in staff.samples(now) {
+        let country = country.or_else(|| lookup(&ip));
+        if let Some(rule) = at(new, ip, country.as_deref()) {
+            out.push((ip, country, rule));
+        }
+    }
+    out
+}
+
+/// Why `new` may not go live: it would shut out an address the library uses,
+/// which the settings in use now do not.
+pub fn staff_lockout(new: &Runtime, old: Option<&Runtime>, staff: &Staff, now: u64, lookup: impl Fn(&IpAddr) -> Option<String>) -> Option<(IpAddr, String)> {
+    if new.cfg.server.mode != Mode::Enforce {
+        return None;
+    }
+    staff_refused(new, staff, now, lookup)
+        .into_iter()
+        .find(|(ip, country, _)| !old.is_some_and(|o| o.cfg.server.mode == Mode::Enforce && at(o, *ip, country.as_deref()).is_some()))
+        .map(|(ip, _, rule)| (ip, rule))
+}
+
+pub fn lockout_text((ip, rule): &(IpAddr, String)) -> String {
+    format!("These settings would block {ip}, an address your library's staff use (rule \"{rule}\"). Nothing was changed. Take the address, or its country or region, off the blocked list, or add it to Always allowed.")
+}
+
+/// One line of the report shown before settings go live.
+#[derive(Debug, Serialize)]
+pub struct Finding {
+    /// "ok", "warn" (the administrator decides) or "stop" (refused).
+    pub level: &'static str,
+    /// Names the text on the settings page; `text` is the English one.
+    pub code: &'static str,
+    pub args: Vec<String>,
+    pub text: String,
+}
+
+fn finding(level: &'static str, code: &'static str, args: &[&dyn std::fmt::Display], text: impl Into<String>) -> Finding {
+    Finding { level, code, args: args.iter().map(|a| a.to_string()).collect(), text: text.into() }
+}
+
+pub fn stop(code: &'static str, text: impl Into<String>) -> Finding {
+    let text = text.into();
+    finding("stop", code, &[&text.clone()], text)
+}
+
+/// Everything known about the running gatekeeper that a new configuration is
+/// held against. The command line check has no traffic to look at.
+pub struct Situation<'a> {
+    pub staff: &'a Staff,
+    pub now: u64,
+    pub old: Option<&'a Runtime>,
+    pub app: Option<&'a App>,
+}
+
+/// Goes through settings that are valid in themselves and reports what they
+/// would do to the people who use the catalog today.
+pub fn report(new: &Runtime, s: &Situation) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let mode = new.cfg.server.mode;
+    if mode == Mode::Off {
+        out.push(finding("ok", "off", &[], "Protection is off: everyone is let through."));
+        return out;
+    }
+    out.push(finding("ok", "readers", &[], "Ordinary browsers can search and open records."));
+
+    let lookup = |ip: &IpAddr| s.app.and_then(|a| a.geo.lookup(ip));
+    let known = s.staff.samples(s.now).len();
+    if let Some(e) = staff_lockout(new, s.old, s.staff, s.now, lookup) {
+        out.push(finding("stop", "staff_blocked", &[&e.0, &e.1], lockout_text(&e)));
+    } else {
+        let hit = staff_refused(new, s.staff, s.now, lookup);
+        match hit.first() {
+            Some((ip, _, rule)) if mode == Mode::Enforce => out.push(finding("warn", "staff_still_blocked", &[ip, rule], format!("{ip}, an address your staff use, is blocked by the rule \"{rule}\", as it is now."))),
+            Some((ip, _, rule)) => out.push(finding("warn", "staff_would_block", &[ip, rule], format!("{ip}, an address your staff use, would be blocked by the rule \"{rule}\" under Protect."))),
+            None if known == 0 => out.push(finding("warn", "staff_unknown", &[], "No staff address is known yet, so the check for staff could not run.")),
+            None => out.push(finding("ok", "staff", &[&known], format!("None of the {known} addresses your library uses would be blocked."))),
+        }
+    }
+
+    let p = &new.cfg.policy;
+    let before = s.old.map(|o| &o.cfg);
+    let was_enforced = before.is_some_and(|b| b.server.mode == Mode::Enforce);
+    // Rules that begin to refuse people with this change.
+    let mut begins: Vec<(&'static str, &'static str, bool)> = Vec::new();
+    if mode == Mode::Enforce {
+        if p.known_bad.mode == KnownBadMode::Block && !(was_enforced && before.is_some_and(|b| b.policy.known_bad.mode == KnownBadMode::Block)) {
+            begins.push(("known_bad", crate::app::KNOWN_BAD, before.is_some_and(|b| b.policy.known_bad.mode != KnownBadMode::Off)));
+        }
+        if p.probes.mode == InjectionMode::Block && !(was_enforced && before.is_some_and(|b| b.policy.probes.mode == InjectionMode::Block)) {
+            begins.push(("probes", crate::probe::RULE, before.is_some_and(|b| b.policy.probes.mode != InjectionMode::Off)));
+        }
+    }
+    for (what, rule, watched) in begins {
+        if !watched {
+            let text = if what == "known_bad" { "Known-bad networks" } else { "Exploit probes" };
+            let code = if what == "known_bad" { "unwatched_known_bad" } else { "unwatched_probes" };
+            out.push(finding("warn", code, &[], format!("{text}: you chose Block without watching first. Watch only for a few days shows who it would affect.")));
+            continue;
+        }
+        let Some(h) = s.app.and_then(|a| a.events.history.get()) else { continue };
+        let ask = |rule: Option<String>, actions: Vec<String>| {
+            let now = s.now * 1000 + 999;
+            h.search(&crate::history::Query { from_ms: now.saturating_sub(7 * 86_400_000), to_ms: now, before_ms: None, net: None, actions, rule, country: None, region: None, city: None, page: None, text: None, limit: 1000 })
+        };
+        let ips = |v: serde_json::Value| -> std::collections::BTreeSet<String> {
+            v["events"].as_array().into_iter().flatten().filter_map(|e| e["ip"].as_str().map(str::to_string)).collect()
+        };
+        let hits = ips(serde_json::to_value(ask(Some(rule.into()), vec![])).unwrap_or_default());
+        let people = ips(serde_json::to_value(ask(None, vec!["solved".into()])).unwrap_or_default());
+        let both: Vec<&String> = hits.intersection(&people).collect();
+        let name = if what == "known_bad" { "Known-bad networks" } else { "Exploit probes" };
+        if both.is_empty() {
+            let code = if what == "known_bad" { "watched_known_bad" } else { "watched_probes" };
+            out.push(finding("ok", code, &[&hits.len()], format!("{name}: {} addresses were noted in the last 7 days, none of them someone who passed the browser check.", hits.len())));
+        } else {
+            let some = both.iter().take(3).map(|x| x.as_str()).collect::<Vec<_>>().join(", ");
+            let code = if what == "known_bad" { "people_known_bad" } else { "people_probes" };
+            out.push(finding("warn", code, &[&both.len(), &some], format!("{name}: in the last 7 days this would have refused {} addresses that passed the browser check, so they may be readers: {some}.", both.len())));
+        }
+    }
+
+    if let Some(app) = s.app {
+        if p.known_bad.mode != KnownBadMode::Off && !app.bad.ready(s.now) {
+            out.push(finding("warn", "no_list", &[], "The list of known-bad networks has not been downloaded yet, so that check does nothing until it has."));
+        }
+        if p.probes.mode != InjectionMode::Off && app.needs_apache_lines() {
+            out.push(finding("warn", "apache_lines", &[], "Probes for files outside the catalog, such as /.env, can't be seen yet. You can save now; to see them, run the script under Setup & updates once more."));
+        }
+        if let Some(ban) = app.bans.list().into_iter().find(|b| (b.expires == 0 || b.expires > s.now) && !crate::app::automatic(&b.reason) && s.staff.overlaps(&b.net, s.now)) {
+            out.push(finding("warn", "staff_banned", &[&ban.net], format!("{} is on your list of manual blocks and is an address your staff use.", ban.net)));
+        }
+    }
+    if new.cfg.alerts.enabled && !new.cfg.adaptive.enabled {
+        out.push(finding("warn", "alerts_no_detection", &[], "Alerts are on, but noticing attacks automatically is off, so you will only hear when the gatekeeper stops."));
+    }
+    out
 }
 
 pub fn check(cfg: &Config, policy: &Policy) -> Result<(), String> {
@@ -385,6 +577,17 @@ mod tests {
         let mut v = base();
         v["rules"].as_array_mut().unwrap().push(json!({"name": "pages", "action": "limit", "limit": "login"}));
         assert!(verdict(v).is_err(), "it would also slow ordinary pages");
+    }
+
+    #[test]
+    fn alerts_need_a_real_address() {
+        let mut v = base();
+        v["alerts"] = json!({"enabled": true, "to": ["it@library.example.org", "o'brien+koha@example.org"]});
+        verdict(v).unwrap();
+        rejects(|v| v["alerts"] = json!({"enabled": true}), "no address");
+        for bad in ["it", "it@library", "a b@example.org", "a@example.org\nBcc: x@example.org", "a@example.org,b@example.org"] {
+            rejects(|v| v["alerts"] = json!({"enabled": true, "to": [bad]}), "is not an e-mail address");
+        }
     }
 
     #[test]

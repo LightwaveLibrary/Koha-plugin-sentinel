@@ -47,6 +47,10 @@ export function problems(d, { home = [] } = {}) {
     if (bad) out.push({ key: "v_address", vars: { value: bad, field } });
   }
 
+  const al = d?.alerts ?? {};
+  if (al.enabled && !(al.to ?? []).length) out.push({ key: "v_email_none", vars: {} });
+  for (const a of al.to ?? []) if (!/^[^\s@,;<>"]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(String(a))) out.push({ key: "v_email", vars: { value: a } });
+
   const names = [];
   for (const a of p.apps ?? []) {
     const name = String(a?.name ?? "").trim();
